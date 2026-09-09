@@ -17,10 +17,16 @@ graph TD
     end
 
     subgraph L3["System Services & Overlays"]
-        THM[Titan Hardware Manager]
+        THM[Titan Hardware Manager v3.9]
         TS[Titan Sandbox]
         HUD[Titan Media HUD Dynamic Island]
-        Slices[titan-*.slice cgroups]
+        TSM[Titan System Monitor]
+        TQ[Titan Quick Settings]
+        TM[Titan Menu]
+        THZ[Titan Hotzones & Zone OSD]
+        TWP[Titan Wallpaper Picker]
+        TT[Titan Tour v2]
+        Slices[archtitan.slice cgroups]
     end
 
     subgraph L2["Desktop Environment Layer"]
@@ -46,7 +52,7 @@ graph TD
 | :--- | :--- | :--- |
 | **Base** | Bootable rootfs, kernel, firmware, networking | archiso, pacstrap, mkinitcpio, systemd |
 | **Desktop** | Wayland session, input, visuals, session management | Hyprland, Waybar, Rofi, SDDM, PipeWire |
-| **Services & Overlays** | Workload-aware resource control, app isolation, media overlays | C++17 daemons, cgroups v2, PSI, seccomp, QML Dynamic Island |
+| **Services & Overlays** | Workload-aware resource control, app isolation, LayerShell overlays & sidebars | C++17/C++20 daemons, cgroups v2, PSI, seccomp, Qt6 LayerShell overlays |
 | **Application** | User-facing tools, browser, settings GUI, and installer | TitanBrowser (Qt6 WebEngine), ArchTitan Settings (Qt6), TitanFetch (Qt6), Calamares |
 
 ---
@@ -81,65 +87,22 @@ sequenceDiagram
 | `pacman.conf` | Mirror and repo configuration for the build |
 | `airootfs/` | Overlay copied onto the rootfs (configs, systemd units, binaries) |
 | `grub/` / `efiboot/` | Bootloader configuration & unicode font resources |
-| `subsystems/` | Dedicated directories for all 9 group subsystems (THM, Sandbox, Media HUD, etc.) |
+| `subsystems/` | Dedicated directories for group subsystems (THM integration stubs, Sandbox, Media HUD, Quick Settings, Menu, Sysmon, Hotzones, Wallpaper Picker, Tour) |
 | `titan-browser-source/` | First-party TitanBrowser Qt6 WebEngine source |
 | `archtitan-settings/` | ArchTitan Settings C++/Qt6 control center source |
-| `titan-hwm-source/` | Titan Hardware Manager C++ daemon source |
+| `titan-hwm-v3/` | Titan Hardware Manager private Git submodule (proprietary C++ resource management daemon) |
 | `titanfetch-src/` | TitanFetch C++/Qt6 application source |
 | `sandbox/` | Titan Sandbox C++ daemon & policy loader source |
+| `airootfs/usr/share/plymouth/themes/` | Plymouth boot splash themes (including "Rise, Titan." ceremony) |
 | `.github/` | GitHub Actions CI workflows, CODEOWNERS, and PR template |
 
 ---
 
-## Titan Hardware Manager — Control Loop
+## Titan Hardware Manager (`titan-hwm`)
 
-THM is the central intelligence service. It watches Hyprland workspace state, running processes, and memory pressure, then assigns processes to cgroup slices and applies escalation when PSI thresholds are crossed.
+THM is ArchTitan's autonomous C++ background resource management service running under `archtitan.slice`. It coordinates with the Hyprland session and Linux kernel resource controls to keep interactive foreground workflows responsive during heavy CPU, memory, and I/O load while publishing live telemetry to desktop widgets and `titan-sysmon`.
 
-```mermaid
-flowchart LR
-    subgraph Inputs
-        WS[Hyprland workspaces]
-        PROC[Process tree / window titles]
-        PSI["/proc/pressure/memory"]
-        TH["/sys/class/thermal"]
-    end
-
-    subgraph THM["Titan Hardware Manager"]
-        CLS[Workload classifier]
-        POL[Policy engine]
-        ESC[PSI escalation ladder]
-    end
-
-    subgraph Outputs
-        SL[titan-active.slice]
-        BG[titan-background.slice]
-        FR[titan-frozen.slice]
-        GOV[CPU governor hints]
-    end
-
-    WS --> CLS
-    PROC --> CLS
-    CLS --> POL
-    PSI --> ESC
-    POL --> SL
-    POL --> BG
-    ESC --> FR
-    TH --> POL
-```
-
-### Workload profiles
-
-THM classifies activity into five profiles:
-
-| Profile | Typical triggers | Resource bias |
-| :--- | :--- | :--- |
-| **Casual** | TitanBrowser, media player, workspace 1 | Balanced; background apps deprioritized |
-| **Web Dev** | Node, Vite, webpack, workspace 2 | Higher CPU/memory for build daemons & LSPs |
-| **Android Dev** | adb, gradle, Android Studio, ws 3 | Protects emulator + build toolchain |
-| **System Dev** | clangd, cargo, cmake, IDE, ws 4–5 | Aggressive protection for compilers & LSPs |
-| **Neutral** | No strong signal | Default policy |
-
-Classification uses a **3-signal fusion** approach: process names, window titles, and working directories — not workspace number alone.
+Source code and internal design specifications are maintained in the private `titan-hwm-v3/` submodule. For user-facing CLI commands and service integration details, see the [Titan Hardware Manager](Titan-Hardware-Manager) guide.
 
 ---
 
@@ -169,8 +132,8 @@ Policies define filesystem allowlists, network access, device nodes, and syscall
 
 | Path | Purpose |
 | :--- | :--- |
-| `/tmp/titan_hwm.sock` | THM UNIX socket — CLI commands (`titan-hwm switch`, etc.) |
-| `/tmp/titan_hwm_state` | Current profile and last action (read by CLI/Waybar/Media HUD) |
+| `/tmp/titan_hwm.sock` | THM UNIX socket — CLI queries (`titan-hwm status`) |
+| `/run/archtitan/thm-state.json` | Live telemetry (pressure, memory, workloads) read by CLI/Waybar/titan-sysmon/titanfetch |
 | `/usr/local/bin/titan-hud-gpu` | Telemetry provider script for Titan Media HUD |
 | `/usr/local/bin/titan-hud-context` | Workspace focus & THM state reader for Titan Media HUD |
 | `/var/log/titan-sandbox/sandbox.log` | Sandbox launch and policy resolution logs |
@@ -179,10 +142,20 @@ Policies define filesystem allowlists, network access, device nodes, and syscall
 
 ## Security Model
 
-- **THM runs as root** — required for cgroup management, cross-user signals, and governor writes. It is scoped to graphical-session lifecycle via systemd.
+- **THM runs as root** — required for cgroup management, cross-user signals, and governor writes. It is managed via `titan-hwm.service` and scoped to `graphical-session.target` lifecycle with OOMScoreAdjust=-1000 immunity.
 - **Sandbox runs per-app** — reduces blast radius of compromised GUI apps; not a replacement for firejail/bubblewrap for untrusted code review.
 - **Live ISO Immutability Guard** — `archtitan-immutable-guard.service` handles squashfs/overlayfs immutability with non-blocking error flags (`ExecStart=-`, `SuccessExitStatus=0 1 2 255`) ensuring live booting never hangs.
 - **Live ISO** — screen lock is disabled (`Super+L` noop) to prevent lockout; Calamares runs via `launch-installer` handling Wayland/XWayland root socket permissions.
+
+---
+
+## TitanShare Architecture & Storage Path Resolution
+
+TitanShare operates as a native C++ daemon coupled with an Android Jetpack Compose application:
+* **Base Storage Resolution**: Root execution defaults to `/var/lib/titanshare`, normal user to `$HOME/.local/share/titanshare`, and fallback to `/tmp/titanshare`.
+* **Sanitized File Layout**: Received files are saved in `<DATA_DIR>/received_files` with strict path traversal sanitization; outgoing files are staged in `<DATA_DIR>/send_to_android`.
+* **Systemd Sandboxing & IPC**: Runs under systemd with `ProtectSystem=strict`, `StateDirectory=titanshare`, and `RuntimeDirectory=titanshare`. Generates runtime pairing PINs at `/run/titanshare/titanshare-pin.json` monitored by ArchTitan Settings GUI (`QFileSystemWatcher`).
+* **Protected Status**: Protected by THM to prevent disruption during high-volume LAN transfers. See [Titan Share](Titan-Share) for full specs.
 
 ---
 
@@ -190,7 +163,7 @@ Policies define filesystem allowlists, network access, device nodes, and syscall
 
 These components appear in project documentation and FYP materials and are organized in `subsystems/`:
 
-- **TitanShare** — mDNS P2P file transfer (Linux daemon + Android app)
+- **TitanShare** — mDNS P2P file transfer daemon & Android app ([Titan Share](Titan-Share))
 - **TitanMirror** — Wayland-native Android screen mirroring
 - **Auto GPU Switcher** — automated iGPU/dGPU PRIME routing
 - **TITAN AI** — OS-level project introspection and developer AI assistant
