@@ -1,37 +1,93 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# titan-workspace-hud — Delegates to Quickshell Workspace Overview (Image 2)
+# titan-workspace-hud — Toggles the Quickshell workspace overview
 # ==============================================================================
+# Super+Tab goes through this wrapper. It tries Quickshell's global shortcut
+# first and verifies that a layer actually appeared/disappeared. If the global
+# shortcut is a no-op, it falls back to Quickshell IPC. It also starts
+# Quickshell when it is not running yet.
+set -u
 
 ACTION="${1:-toggle}"
+QML_CONFIG="${QML_CONFIG:-ii}"
+LOG="${TITAN_HUD_DEBUG_LOG:-${HOME:-/tmp}/.local/state/titan-hud-debug.log}"
+
+mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
+log() {
+    printf '%s workspace: %s\n' "$(date +%H:%M:%S)" "$*" >> "$LOG" 2>/dev/null || true
+}
+
+shortcut_registered() {
+    hyprctl -j globalshortcuts 2>/dev/null \
+        | grep -q "\"name\"[[:space:]]*:[[:space:]]*\"quickshell:$1\""
+}
+
+panel_present() {
+    hyprctl -j layers 2>/dev/null \
+        | grep -qE '"namespace"[[:space:]]*:[[:space:]]*"quickshell:(overview|wTaskView)"'
+}
 
 ensure_qs() {
-    if ! pgrep -x qs >/dev/null && ! pgrep -x quickshell >/dev/null; then
-        qs -c ii &
-        sleep 0.4
+    if pgrep -x qs >/dev/null 2>&1 || pgrep -x quickshell >/dev/null 2>&1; then
+        log "quickshell already running"
+        return 0
     fi
+    log "quickshell not running -> starting detached"
+    titan-qs-start
+    for _ in $(seq 1 40); do
+        shortcut_registered "overviewWorkspacesToggle" && return 0
+        sleep 0.15
+    done
+    return 0
 }
+
+try_global() {
+    local shortcut="$1"
+    if ! shortcut_registered "$shortcut"; then
+        log "global $shortcut not registered"
+        return 1
+    fi
+    local before=0 after=0
+    panel_present && before=1
+    hyprctl dispatch "hl.dsp.global(\"quickshell:$shortcut\")" >/dev/null 2>&1
+    sleep 0.3
+    panel_present && after=1
+    if [ "$before" != "$after" ]; then
+        log "global $shortcut worked ($before -> $after)"
+        return 0
+    fi
+    log "global $shortcut was a no-op ($before -> $after)"
+    return 1
+}
+
+toggle_panel() {
+    local shortcut="$1"
+    shift
+    if try_global "$shortcut"; then
+        return 0
+    fi
+    log "falling back to IPC: qs -c $QML_CONFIG ipc call $*"
+    if qs -c "$QML_CONFIG" ipc call "$@" >/dev/null 2>&1; then
+        log "IPC succeeded"
+        return 0
+    fi
+    log "IPC failed"
+    return 1
+}
+
+log "invoked: $ACTION"
+ensure_qs
 
 case "$ACTION" in
     --daemon|-d)
-        ensure_qs
         ;;
     --close|-c)
-        ensure_qs
-        hyprctl dispatch 'hl.dsp.global("quickshell:overviewWorkspacesClose")' 2>/dev/null \
-            || hyprctl dispatch global quickshell:overviewWorkspacesClose 2>/dev/null \
-            || qs -c ii ipc call search close 2>/dev/null || true
+        toggle_panel "overviewWorkspacesClose" search close
         ;;
     --open|-o)
-        ensure_qs
-        hyprctl dispatch 'hl.dsp.global("quickshell:overviewWorkspacesToggle")' 2>/dev/null \
-            || hyprctl dispatch global quickshell:overviewWorkspacesToggle 2>/dev/null \
-            || qs -c ii ipc call search open 2>/dev/null || true
+        toggle_panel "overviewWorkspacesToggle" search open
         ;;
     --toggle-overview|-t|toggle|*)
-        ensure_qs
-        hyprctl dispatch 'hl.dsp.global("quickshell:overviewWorkspacesToggle")' 2>/dev/null \
-            || hyprctl dispatch global quickshell:overviewWorkspacesToggle 2>/dev/null \
-            || qs -c ii ipc call search workspacesToggle 2>/dev/null || true
+        toggle_panel "overviewWorkspacesToggle" search workspacesToggle
         ;;
 esac
