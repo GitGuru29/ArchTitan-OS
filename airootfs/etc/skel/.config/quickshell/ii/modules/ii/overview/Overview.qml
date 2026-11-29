@@ -83,12 +83,13 @@ Scope {
                 }
             }
 
-            SearchWidget {
+            // ArchTitan minimal mode: workspaces only, no search bar.
+            Item {
                 id: searchWidget
-                anchors.horizontalCenter: parent.horizontalCenter
-                Synchronizer on searchingText {
-                    property alias source: panelWindow.searchingText
-                }
+                function disableExpandAnimation() {}
+                function cancelSearch() {}
+                function setSearchingText(text) {}
+                function focusFirstItem() {}
             }
 
             Loader {
