@@ -18,14 +18,20 @@ case "$ACTION" in
         ;;
     --close|-c)
         ensure_qs
-        qs -c ii ipc call search close 2>/dev/null || true
+        hyprctl dispatch 'hl.dsp.global("quickshell:overviewWorkspacesClose")' 2>/dev/null \
+            || hyprctl dispatch global quickshell:overviewWorkspacesClose 2>/dev/null \
+            || qs -c ii ipc call search close 2>/dev/null || true
         ;;
     --open|-o)
         ensure_qs
-        qs -c ii ipc call search open 2>/dev/null || true
+        hyprctl dispatch 'hl.dsp.global("quickshell:overviewWorkspacesToggle")' 2>/dev/null \
+            || hyprctl dispatch global quickshell:overviewWorkspacesToggle 2>/dev/null \
+            || qs -c ii ipc call search open 2>/dev/null || true
         ;;
     --toggle-overview|-t|toggle|*)
         ensure_qs
-        qs -c ii ipc call search workspacesToggle 2>/dev/null || true
+        hyprctl dispatch 'hl.dsp.global("quickshell:overviewWorkspacesToggle")' 2>/dev/null \
+            || hyprctl dispatch global quickshell:overviewWorkspacesToggle 2>/dev/null \
+            || qs -c ii ipc call search workspacesToggle 2>/dev/null || true
         ;;
 esac
