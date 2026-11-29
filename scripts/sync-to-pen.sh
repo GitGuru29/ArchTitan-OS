@@ -60,8 +60,8 @@ for bin in "${BINARIES[@]}"; do
         if [ "$was_immutable" -eq 1 ]; then
             sudo chattr +i "$dest"
         fi
-        # Also sync to /usr/bin if present on target
-        if [ -d "$PEN_ROOT/usr/bin" ] && [ -e "$PEN_ROOT/usr/bin/$bin" ]; then
+        # Also sync to /usr/bin on target
+        if [ -d "$PEN_ROOT/usr/bin" ]; then
             sudo cp -f "$src" "$PEN_ROOT/usr/bin/$bin"
             sudo chmod 755 "$PEN_ROOT/usr/bin/$bin"
         fi
@@ -92,6 +92,10 @@ if ls "$REPO_DIR/airootfs/usr/lib/libjemalloc.so"* 1>/dev/null 2>&1; then
 fi
 if ls "$REPO_DIR/airootfs/usr/lib/libcpptrace.so"* 1>/dev/null 2>&1; then
     sudo cp -P "$REPO_DIR/airootfs/usr/lib/libcpptrace.so"* "$PEN_ROOT/usr/lib/" 2>/dev/null || true
+fi
+if ls "$REPO_DIR/airootfs/usr/lib/libdwarf.so"* 1>/dev/null 2>&1; then
+    sudo cp -P "$REPO_DIR/airootfs/usr/lib/libdwarf"* "$PEN_ROOT/usr/lib/" 2>/dev/null || true
+    echo "  -> Installed libdwarf for quickshell"
 fi
 if [ -d "$REPO_DIR/airootfs/usr/share/fonts/TTF/illogical-impulse-google-sans-flex" ]; then
     sudo mkdir -p "$PEN_ROOT/usr/share/fonts/TTF"
