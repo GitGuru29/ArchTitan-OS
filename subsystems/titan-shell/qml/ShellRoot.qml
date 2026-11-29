@@ -243,16 +243,10 @@ QtObject {
         }
     }
 
-    // ── 5. Workspace HUD ──────────────────────────────────────────────────────
+    // ── 5. Workspace HUD (Legacy disabled in favor of Quickshell Overview) ─────
     property Instantiator wsInst: Instantiator {
-        active: shell.workspaceHudActive
-        model: 1
-        delegate: Qt.createComponent("qrc:/workspacehud/qml/WorkspaceHudWindow.qml")
-
-        onObjectAdded: (index, item) => {
-            shell.registerWorkspaceHudWindow(item)
-            item.openHud()
-        }
+        active: false
+        model: 0
     }
 
     property Connections wsReq: Connections {
