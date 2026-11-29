@@ -100,14 +100,14 @@ int main(int argc, char *argv[])
         } else if (arg == QStringLiteral("--workspace-hud") || arg == QStringLiteral("-w") ||
                    arg == QStringLiteral("--toggle-workspace-hud") ||
                    arg == QStringLiteral("--toggle-overview") || arg == QStringLiteral("--overview")) {
-            if (ShellIpc::sendCommand(QStringLiteral("workspace-hud-toggle"))) return 0;
-            break;
+            QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("workspacesToggle")});
+            return 0;
         } else if (arg == QStringLiteral("--show-workspace-hud")) {
-            if (ShellIpc::sendCommand(QStringLiteral("workspace-hud-show"))) return 0;
-            break;
+            QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("open")});
+            return 0;
         } else if (arg == QStringLiteral("--hide-workspace-hud")) {
-            if (ShellIpc::sendCommand(QStringLiteral("workspace-hud-hide"))) return 0;
-            break;
+            QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("close")});
+            return 0;
         }
     }
 
