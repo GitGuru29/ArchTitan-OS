@@ -3,6 +3,7 @@
 #include <QQuickWindow>
 #include <QGuiApplication>
 #include <QScreen>
+#include <QProcess>
 #include <LayerShellQt/window.h>
 #include <iostream>
 
@@ -194,27 +195,17 @@ void ShellController::hideMenu()
 
 void ShellController::toggleWorkspaceHud()
 {
-    if (!m_workspaceHudActive) {
-        setWorkspaceHudActive(true);
-    } else {
-        emit reqWorkspaceHudToggle();
-    }
+    QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("workspacesToggle")});
 }
 
 void ShellController::showWorkspaceHud()
 {
-    if (!m_workspaceHudActive) {
-        setWorkspaceHudActive(true);
-    } else {
-        emit reqWorkspaceHudShow();
-    }
+    QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("open")});
 }
 
 void ShellController::hideWorkspaceHud()
 {
-    if (m_workspaceHudActive) {
-        emit reqWorkspaceHudHide();
-    }
+    QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("close")});
 }
 
 void ShellController::registerSpotlightWindow(QObject *obj)
