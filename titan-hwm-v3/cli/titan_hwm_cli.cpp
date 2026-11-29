@@ -1,3 +1,12 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Titan Hardware Manager (THM) v3
+ * Client CLI & Telemetry Tools
+ *
+ * Copyright (C) 2026 ArchTitan OS Project
+ */
+
 // =============================================================================
 // titan-hwm-v3/cli/titan_hwm_cli.cpp
 //
