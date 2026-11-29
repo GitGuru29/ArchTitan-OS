@@ -71,11 +71,21 @@ for bin in "${BINARIES[@]}"; do
 done
 
 echo ""
+echo "[*] Super+M  -> titan-media-hud --toggle (native media HUD)"
+echo "[*] Super+Tab -> titan-workspace-hud --toggle-overview (native overview)"
+
+echo ""
 echo "[1b/3] Installing Quickshell runtime libraries & QML modules..."
 if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/Quickshell" ]; then
     sudo mkdir -p "$PEN_ROOT/usr/lib/qt6/qml"
     sudo cp -rP "$REPO_DIR/airootfs/usr/lib/qt6/qml/Quickshell" "$PEN_ROOT/usr/lib/qt6/qml/"
     echo "  -> Installed Quickshell QML modules"
+fi
+# Native media HUD / workspace overview import ArchTitan.TitanUI at runtime.
+if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/ArchTitan" ]; then
+    sudo mkdir -p "$PEN_ROOT/usr/lib/qt6/qml"
+    sudo cp -rP "$REPO_DIR/airootfs/usr/lib/qt6/qml/ArchTitan" "$PEN_ROOT/usr/lib/qt6/qml/"
+    echo "  -> Installed ArchTitan TitanUI QML modules"
 fi
 if ls "$REPO_DIR/airootfs/usr/lib/libjemalloc.so"* 1>/dev/null 2>&1; then
     sudo cp -P "$REPO_DIR/airootfs/usr/lib/libjemalloc.so"* "$PEN_ROOT/usr/lib/" 2>/dev/null || true
