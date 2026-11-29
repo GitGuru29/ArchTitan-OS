@@ -18,14 +18,20 @@ case "$ACTION" in
         ;;
     --open|-o)
         ensure_qs
-        qs -c ii ipc call mediaControls open 2>/dev/null || true
+        hyprctl dispatch 'hl.dsp.global("quickshell:mediaControlsOpen")' 2>/dev/null \
+            || hyprctl dispatch global quickshell:mediaControlsOpen 2>/dev/null \
+            || qs -c ii ipc call mediaControls open 2>/dev/null || true
         ;;
     --close|-c)
         ensure_qs
-        qs -c ii ipc call mediaControls close 2>/dev/null || true
+        hyprctl dispatch 'hl.dsp.global("quickshell:mediaControlsClose")' 2>/dev/null \
+            || hyprctl dispatch global quickshell:mediaControlsClose 2>/dev/null \
+            || qs -c ii ipc call mediaControls close 2>/dev/null || true
         ;;
     --toggle|-t|toggle|*)
         ensure_qs
-        qs -c ii ipc call mediaControls toggle 2>/dev/null || true
+        hyprctl dispatch 'hl.dsp.global("quickshell:mediaControlsToggle")' 2>/dev/null \
+            || hyprctl dispatch global quickshell:mediaControlsToggle 2>/dev/null \
+            || qs -c ii ipc call mediaControls toggle 2>/dev/null || true
         ;;
 esac
