@@ -110,7 +110,7 @@
           "showDate": true,
           "vertical": false
         },
-        "enable": true,
+        "enable": false,
         "placementStrategy": "free",
         "quote": {
           "enable": false,
@@ -328,7 +328,7 @@
     "rows": 2,
     "scale": 0.18
   },
-  "panelFamily": "ii",
+  "panelFamily": "titan",
   "policies": {
     "ai": 1,
     "weeb": 1
