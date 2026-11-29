@@ -35,7 +35,9 @@ hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Classic")
 hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
+hl.env("qsConfig", "ii")
 hl.env("WLR_NO_HARDWARE_CURSORS", "1")
 hl.env("WLR_RENDERER_ALLOW_SOFTWARE", "1")
 hl.env("AQ_NO_MODIFIERS", "1")
@@ -55,10 +57,10 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
     hl.exec_cmd("systemctl --user restart xdg-desktop-portal-hyprland 2>/dev/null || true")
-    hl.exec_cmd("qs -c ii")
+    hl.exec_cmd("bash -c 'sleep 1 && qs -c ii'")
     hl.exec_cmd("titan-shell --daemon")
     hl.exec_cmd("titan-focus --daemon")
-    -- hl.exec_cmd("bash -c 'sleep 1 && waybar'")  -- Host Quickshell bar is active
+    hl.exec_cmd("bash -c 'sleep 1 && waybar'")
     hl.exec_cmd("titan-wallpaper-restore")
     hl.exec_cmd("titan-hotzones")
     hl.exec_cmd("swayosd-server")
@@ -97,7 +99,7 @@ end
 -- the same physical key. Binding more than one variant runs the command twice
 -- and `--toggle` closes the window it just opened.
 superBind(mainMod .. " + Space", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Super+Space: Titan Spotlight
-hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:overviewWorkspacesToggle"), { description = "Shell: Toggle overview" })
+superBind(mainMod .. " + Tab", hl.dsp.exec_cmd("titan-workspace-hud"), { description = "Shell: Toggle overview" })
 hl.bind(mainMod .. " + D", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Window: Maximize" })
 superBind(mainMod .. " + R", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Super+R: Secondary App runner (Spotlight)
 superBind(mainMod .. " + slash", hl.dsp.exec_cmd("titan-menu --toggle"))        -- Help & Shortcuts Cheat Sheet (Super+/)
@@ -443,7 +445,7 @@ hl.layer_rule({ match = { namespace = "quickshell:mediaControls" }, ignore_alpha
 hl.layer_rule({ match = { namespace = "quickshell:popup" }, ignore_alpha = 1 })
 
 -- Host Quickshell Media Controls -- SUPER+M toggle
-hl.bind(mainMod .. " + M", hl.dsp.global("quickshell:mediaControlsToggle"), { description = "Shell: Toggle media controls" })
+superBind(mainMod .. " + M", hl.dsp.exec_cmd("titan-media-hud"), { description = "Shell: Toggle media controls" })
 -- Media keys & shortcuts (Matched to Host OS)
 hl.bind(mainMod .. " + ALT + P", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play/pause media" })
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Media: Next track" })
