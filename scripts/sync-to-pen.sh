@@ -71,8 +71,8 @@ for bin in "${BINARIES[@]}"; do
 done
 
 echo ""
-echo "[*] Super+M  -> titan-media-hud --toggle (native media HUD)"
-echo "[*] Super+Tab -> titan-workspace-hud --toggle-overview (native overview)"
+echo "[*] Super+M  -> Host Quickshell media controls"
+echo "[*] Super+Tab -> Host Quickshell overview (Image 2)"
 
 echo ""
 echo "[1b/3] Installing Quickshell runtime libraries & QML modules..."
