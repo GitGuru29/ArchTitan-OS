@@ -1,3 +1,12 @@
+/*
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Titan Hardware Manager (THM) v3
+ * Core Kernel Daemon & Resource Enforcement Plane
+ *
+ * Copyright (C) 2026 ArchTitan OS Project
+ */
+
 // =============================================================================
 // titan-hwm-v3/policy/reclaim_engine.hpp
 // Phase 10 — Reclaim Engine (safety-checked termination sequence)
