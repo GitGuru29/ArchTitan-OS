@@ -58,7 +58,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c ii")
     hl.exec_cmd("titan-shell --daemon")
     hl.exec_cmd("titan-focus --daemon")
-    hl.exec_cmd("bash -c 'sleep 1 && waybar'")
+    -- hl.exec_cmd("bash -c 'sleep 1 && waybar'")  -- Host Quickshell bar is active
     hl.exec_cmd("titan-wallpaper-restore")
     hl.exec_cmd("titan-hotzones")
     hl.exec_cmd("swayosd-server")
@@ -434,9 +434,22 @@ hl.layer_rule({ match = { namespace = "^swayosd$" }, blur = true, ignore_alpha =
 -- animated inside the surface, so suppress the compositor's map/unmap fade.
 hl.layer_rule({ name = "titan-zone-osd", match = { namespace = "^titan-zone-osd$" }, no_anim = true })
 
+-- Quickshell Layer Rules (Matched to Host OS)
+hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur_popups = true })
+hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur = true })
+hl.layer_rule({ match = { namespace = "quickshell:.*" }, ignore_alpha = 0.79 })
+hl.layer_rule({ match = { namespace = "quickshell:background" }, blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:bar" }, animation = "slide" })
+hl.layer_rule({ match = { namespace = "quickshell:overview" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "quickshell:mediaControls" }, ignore_alpha = 1 })
+hl.layer_rule({ match = { namespace = "quickshell:popup" }, ignore_alpha = 1 })
+
 -- Host Quickshell Media Controls -- SUPER+M toggle
 hl.bind(mainMod .. " + M", hl.dsp.global("quickshell:mediaControlsToggle"), { description = "Shell: Toggle media controls" })
--- Media keys (XF86) & SwayOSD OSD bindings
+-- Media keys & shortcuts (Matched to Host OS)
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play/pause media" })
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Media: Next track" })
+hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Media: Previous track" })
 hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"))
 hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"))
 hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"))

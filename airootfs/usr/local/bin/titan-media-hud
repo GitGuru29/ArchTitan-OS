@@ -21,3 +21,4 @@ case "$ACTION" in
         qs -c ii ipc call mediaControls toggle 2>/dev/null || hyprctl dispatch global quickshell:mediaControlsToggle 2>/dev/null || true
         ;;
 esac
+
