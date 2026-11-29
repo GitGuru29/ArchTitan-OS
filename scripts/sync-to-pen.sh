@@ -135,19 +135,19 @@ EOF
 
     # Sync Hyprland configs if present
     if [ -d "$TARGET_USER_HOME/.config/hypr" ]; then
-        cp -f "$REPO_DIR/airootfs/home/archtitan/.config/hypr/hyprland.conf" "$TARGET_USER_HOME/.config/hypr/" 2>/dev/null || true
-        cp -f "$REPO_DIR/airootfs/home/archtitan/.config/hypr/hyprland.lua" "$TARGET_USER_HOME/.config/hypr/" 2>/dev/null || true
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/hypr/hyprland.conf" "$TARGET_USER_HOME/.config/hypr/" 2>/dev/null || true
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/hypr/hyprland.lua" "$TARGET_USER_HOME/.config/hypr/" 2>/dev/null || true
     fi
 
     # Sync Quickshell and Illogical Impulse configs
     if [ -d "$REPO_DIR/airootfs/home/archtitan/.config/quickshell" ]; then
-        mkdir -p "$TARGET_USER_HOME/.config/quickshell"
-        cp -rP "$REPO_DIR/airootfs/home/archtitan/.config/quickshell/"* "$TARGET_USER_HOME/.config/quickshell/" 2>/dev/null || true
+        sudo mkdir -p "$TARGET_USER_HOME/.config/quickshell"
+        sudo cp -rP "$REPO_DIR/airootfs/home/archtitan/.config/quickshell/"* "$TARGET_USER_HOME/.config/quickshell/" 2>/dev/null || true
         echo "  -> Synced quickshell config to user"
     fi
     if [ -d "$REPO_DIR/airootfs/home/archtitan/.config/illogical-impulse" ]; then
-        mkdir -p "$TARGET_USER_HOME/.config/illogical-impulse"
-        cp -rP "$REPO_DIR/airootfs/home/archtitan/.config/illogical-impulse/"* "$TARGET_USER_HOME/.config/illogical-impulse/" 2>/dev/null || true
+        sudo mkdir -p "$TARGET_USER_HOME/.config/illogical-impulse"
+        sudo cp -rP "$REPO_DIR/airootfs/home/archtitan/.config/illogical-impulse/"* "$TARGET_USER_HOME/.config/illogical-impulse/" 2>/dev/null || true
         echo "  -> Synced illogical-impulse config to user"
     fi
 
@@ -158,11 +158,20 @@ fi
 
 # Sync /etc/skel configs
 if [ -d "$PEN_ROOT/etc/skel" ]; then
-    mkdir -p "$PEN_ROOT/etc/skel/.config/hypr" "$PEN_ROOT/etc/skel/.config/quickshell" "$PEN_ROOT/etc/skel/.config/illogical-impulse"
+    sudo mkdir -p "$PEN_ROOT/etc/skel/.config/hypr" "$PEN_ROOT/etc/skel/.config/quickshell" "$PEN_ROOT/etc/skel/.config/illogical-impulse"
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.conf" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/quickshell/"* "$PEN_ROOT/etc/skel/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/illogical-impulse/"* "$PEN_ROOT/etc/skel/.config/illogical-impulse/" 2>/dev/null || true
+fi
+
+# Sync /root configs if present
+if [ -d "$PEN_ROOT/root" ]; then
+    sudo mkdir -p "$PEN_ROOT/root/.config/hypr" "$PEN_ROOT/root/.config/quickshell" "$PEN_ROOT/root/.config/illogical-impulse"
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.conf" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.lua" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
+    sudo cp -rP "$REPO_DIR/airootfs/root/.config/quickshell/"* "$PEN_ROOT/root/.config/quickshell/" 2>/dev/null || true
+    sudo cp -rP "$REPO_DIR/airootfs/root/.config/illogical-impulse/"* "$PEN_ROOT/root/.config/illogical-impulse/" 2>/dev/null || true
 fi
 
 echo ""
