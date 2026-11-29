@@ -8,7 +8,7 @@ ACTION="${1:-toggle}"
 ensure_qs() {
     if ! pgrep -x qs >/dev/null && ! pgrep -x quickshell >/dev/null; then
         qs -c ii &
-        sleep 0.5
+        sleep 0.4
     fi
 }
 
@@ -18,7 +18,7 @@ case "$ACTION" in
         ;;
     --close|-c)
         ensure_qs
-        qs -c ii ipc call search close 2>/dev/null || hyprctl dispatch 'hl.dsp.global("quickshell:overviewWorkspacesClose")' 2>/dev/null || true
+        qs -c ii ipc call search close 2>/dev/null || true
         ;;
     --open|-o)
         ensure_qs
@@ -26,6 +26,6 @@ case "$ACTION" in
         ;;
     --toggle-overview|-t|toggle|*)
         ensure_qs
-        qs -c ii ipc call search workspacesToggle 2>/dev/null || hyprctl dispatch 'hl.dsp.global("quickshell:overviewWorkspacesToggle")' 2>/dev/null || true
+        qs -c ii ipc call search workspacesToggle 2>/dev/null || true
         ;;
 esac
