@@ -119,7 +119,7 @@ superBind(mainMod .. " + Escape", hl.dsp.exec_cmd("titan-powermenu"))           
 hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("titan-powermenu"))             -- Ctrl+Alt+Del: Power menu fallback
 superBind(mainMod .. " + ALT + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock || swaylock -f -c 0b0e14 || loginctl lock-session"))  -- Lock Screen
 hl.bind("CTRL + ALT + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock || swaylock -f -c 0b0e14 || loginctl lock-session"))        -- Lock Screen fallback
-superBind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("systemctl suspend -i || loginctl suspend"))  -- Sleep
+superBind(mainMod .. " + ALT + SHIFT + L", hl.dsp.exec_cmd("systemctl suspend -i || loginctl suspend"))  -- Sleep
 hl.bind("XF86Sleep", hl.dsp.exec_cmd(":"))  -- swallow sleep key on live ISO
 
 -- Apps
@@ -142,10 +142,8 @@ superBind(mainMod .. " + Q", hl.dsp.window.close())                             
 superBind(mainMod .. " + SHIFT + Q", hl.dsp.window.close())                      -- Close (Super+Shift+Q)
 hl.bind("ALT + F4", hl.dsp.window.close())                                     -- Close (Alt+F4)
 superBind(mainMod .. " + SHIFT + ALT + Q", hl.dsp.exec_cmd("hyprctl kill"))      -- Forcefully zap a window
-superBind(mainMod .. " + SHIFT + space", hl.dsp.window.float({ action = "toggle" }))  -- Super+Shift+Space: Float/Tile
-superBind(mainMod .. " + SHIFT + Space", hl.dsp.window.float({ action = "toggle" }))
-superBind(mainMod .. " + ALT + space", hl.dsp.window.float({ action = "toggle" }))    -- Super+Alt+Space: Float/Tile
-superBind(mainMod .. " + ALT + Space", hl.dsp.window.float({ action = "toggle" }))
+superBind(mainMod .. " + SHIFT + Space", hl.dsp.window.float({ action = "toggle" }))  -- Super+Shift+Space: Float/Tile
+superBind(mainMod .. " + ALT + Space", hl.dsp.window.float({ action = "toggle" }))    -- Super+Alt+Space: Float/Tile
 superBind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))    -- Fullscreen
 superBind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "maximized" })) -- Maximize (fullscreen with gaps)
 superBind(mainMod .. " + ALT + F", hl.dsp.exec_cmd("titan-focus --toggle"))        -- Super+Alt+F: Toggle TitanFocus pill
@@ -447,7 +445,7 @@ hl.layer_rule({ match = { namespace = "quickshell:popup" }, ignore_alpha = 1 })
 -- Host Quickshell Media Controls -- SUPER+M toggle
 hl.bind(mainMod .. " + M", hl.dsp.global("quickshell:mediaControlsToggle"), { description = "Shell: Toggle media controls" })
 -- Media keys & shortcuts (Matched to Host OS)
-hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play/pause media" })
+hl.bind(mainMod .. " + ALT + P", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play/pause media" })
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Media: Next track" })
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Media: Previous track" })
 hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"))
