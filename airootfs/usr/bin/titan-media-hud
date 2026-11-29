@@ -5,19 +5,27 @@
 
 ACTION="${1:-toggle}"
 
+ensure_qs() {
+    if ! pgrep -x qs >/dev/null && ! pgrep -x quickshell >/dev/null; then
+        qs -c ii &
+        sleep 0.4
+    fi
+}
+
 case "$ACTION" in
     --daemon|-d)
-        if ! pgrep -x qs >/dev/null && ! pgrep -x quickshell >/dev/null; then
-            exec qs -c ii &
-        fi
+        ensure_qs
         ;;
     --open|-o)
-        qs -c ii ipc call mediaControls open 2>/dev/null || hyprctl dispatch global quickshell:mediaControlsOpen 2>/dev/null || true
+        ensure_qs
+        qs -c ii ipc call mediaControls open 2>/dev/null || true
         ;;
     --close|-c)
-        qs -c ii ipc call mediaControls close 2>/dev/null || hyprctl dispatch global quickshell:mediaControlsClose 2>/dev/null || true
+        ensure_qs
+        qs -c ii ipc call mediaControls close 2>/dev/null || true
         ;;
     --toggle|-t|toggle|*)
-        qs -c ii ipc call mediaControls toggle 2>/dev/null || hyprctl dispatch global quickshell:mediaControlsToggle 2>/dev/null || true
+        ensure_qs
+        qs -c ii ipc call mediaControls toggle 2>/dev/null || true
         ;;
 esac
