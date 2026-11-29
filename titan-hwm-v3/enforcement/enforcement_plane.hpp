@@ -1,3 +1,12 @@
+/*
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Titan Hardware Manager (THM) v3
+ * Core Kernel Daemon & Resource Enforcement Plane
+ *
+ * Copyright (C) 2026 ArchTitan OS Project
+ */
+
 // =============================================================================
 // titan-hwm-v3/enforcement/enforcement_plane.hpp
 // Phase 9 — Enforcement Plane
