@@ -132,14 +132,12 @@ Detailed reports live in [`titan-hwm-v3/docs/benchmark-results/`](titan-hwm-v3/d
 
 A real-enforcement live-USB kit is also available for the bootable pen:
 [`scripts/thm-live-usb-prepare.sh`](scripts/thm-live-usb-prepare.sh) builds and
-stages the current daemon, and the bundled
-`thm-live-usb-run.sh` runs it from the booted ISO with destructive reclaim and
-`io.max` forced off. Instructions are in
-[`LIVE_USB_REAL_RUN.md`](titan-hwm-v3/docs/LIVE_USB_REAL_RUN.md). A QEMU real-enforcement rehearsal passed on 2026-11-30 (archiso `cgroup2fs`,
-60 ticks, clean exit, 5 observed burners moved to `archtitan-background.slice`
-with `cpu.weight=10`/`cpu.max=25000`, latency/frozen/`io.max` guardrails clean);
-the physical pen boot is still pending. See
-[`2026-11-30-v3.11-live-usb-qemu-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-live-usb-qemu-real-enforcement.md).
+stages the current daemon to a writable location on the pen, and the bundled
+`thm-live-usb-run.sh` runs it from the booted ArchTitan pen with destructive
+reclaim and `io.max` forced off. Instructions are in
+[`LIVE_USB_REAL_RUN.md`](titan-hwm-v3/docs/LIVE_USB_REAL_RUN.md). A QEMU rehearsal and a physical pen run both passed on 2026-11-30: 60 ticks, clean exit, burners moved to `archtitan-background.slice` (`cpu.max=max 25000` is a 25 ms CFS period, not a hard cap), latency/frozen/`io.max` guardrails clean, and evidence archive written. See
+[`2026-11-30-v3.11-live-usb-qemu-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-live-usb-qemu-real-enforcement.md) and
+[`2026-11-30-v3.11-physical-live-pen-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-physical-live-pen-real-enforcement.md).
 
 ### 2.  ArchTitan Settings (`archtitan-settings`)
 * **Lead:** `@GitGuru29` | **Location:** `archtitan-settings/`

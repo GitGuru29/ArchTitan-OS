@@ -558,7 +558,8 @@ schema.
 - `systemd-oomd` coexistence audit.
 - Quiet-host QEMU A/B after v3.8/v3.9 features.
 - ~~Current daemon CPU/RSS reprofile~~ — done in the v3.11 tick-cost A/B.
-- ~~Live USB harness rehearsal~~ — QEMU real-enforcement rehearsal passed on 2026-11-30: cgroup2fs detected, 60 ticks clean exit, 5 observed burners moved to `archtitan-background.slice` (`cpu.weight=10`, `cpu.max=25000`), latency/frozen/`io.max` guardrails clean. Physical pen boot still pending.
+- ~~Live USB harness rehearsal~~ — QEMU real-enforcement rehearsal passed on 2026-11-30: cgroup2fs detected, 60 ticks clean exit, 5 observed burners moved to `archtitan-background.slice` (`cpu.weight=10`, `cpu.max=max 25000` = 25 ms period/no hard quota), latency/frozen/`io.max` guardrails clean.
+- ~~Physical live-USB real-enforcement run~~ — PASS on 2026-11-30 from the installed ArchTitan pen (`239597e`, run `20261130T164427Z`): 60 ticks clean exit, 4 uid-1000 burners moved to `archtitan-background.slice`, Hyprland present but burners correctly headless (`workspace=-2`), latency/frozen/`io.max` guardrails clean, evidence archive written.
 - Browser positive-path test on a live session.
 
 ---
@@ -593,6 +594,7 @@ compile A/B. The core orchestration and reclaim guardrails are in place.
 - `docs/benchmark-results/2026-11-30-v3.11-daemon-tick-cost.md`
 - `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`
 - `docs/benchmark-results/2026-11-30-v3.11-live-usb-qemu-real-enforcement.md`
+- `docs/benchmark-results/2026-11-30-v3.11-physical-live-pen-real-enforcement.md`
 - `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`
 - `docs/benchmark-results/2026-11-30-v3.11-daemon-tick-cost.md`
 - `docs/LIVE_USB_REAL_RUN.md` — physical live-USB enforcement harness.
