@@ -130,6 +130,23 @@ struct TelemetrySnapshot {
     unsigned long long bg_nr_throttled = 0;
     unsigned long long bg_throttled_usec = 0;
 
+    // v3.11 I/O pressure (HC-IO-1: bandwidth priority only, never a signal)
+    std::string io_pressure_level   = "NORMAL";
+    std::string io_summary;
+    bool        io_psi_valid        = false;
+    float       io_psi_some_avg10   = 0.0f;
+    float       io_psi_some_avg60   = 0.0f;
+    float       io_psi_some_avg300  = 0.0f;
+    float       io_psi_full_avg10   = 0.0f;
+    float       io_psi_full_avg60   = 0.0f;
+    float       io_psi_full_avg300  = 0.0f;
+    int         background_io_weight = 100;
+    int         throttled_io_weight  = 100;
+    bool        io_max_enabled       = false;
+    int         io_max_devices       = 0;
+    float       throttled_io_read_bps  = 0.0f;
+    float       throttled_io_write_bps = 0.0f;
+
     // Orchestration
     std::string governor = "schedutil";      // powersave|schedutil|performance
     int         workload_count      = 0;     // all tracked entries

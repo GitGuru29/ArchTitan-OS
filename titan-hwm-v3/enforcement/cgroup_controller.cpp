@@ -84,7 +84,7 @@ std::string CgroupController::slice_path(const std::string& slice_name) {
 // stop the daemon, so it is logged and the caller continues.
 // ─────────────────────────────────────────────────────────────────────────────
 void CgroupController::enable_controllers() {
-    static const char* kWanted[] = { "cpu", "cpuset", "memory", "pids" };
+    static const char* kWanted[] = { "cpu", "cpuset", "io", "memory", "pids" };
 
     const std::string subtree = std::string(SLICE_ROOT) + "/cgroup.subtree_control";
 
@@ -278,6 +278,36 @@ bool CgroupController::read_cpu_stat(const std::string& slice_name,
         else if (key == "throttled_usec") out.throttled_usec = val;
     }
     return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// v3.11 I/O plumbing — bandwidth priority only, no signals.
+// ─────────────────────────────────────────────────────────────────────────────
+bool CgroupController::set_io_weight(const std::string& slice_name, int weight) {
+    const std::string path = slice_path(slice_name) + "/io.weight";
+    // A kernel without the blk-io controller simply has no interface file.
+    if (!fs::exists(path)) return true;
+    weight = std::max(1, std::min(10000, weight));
+    return write_file(path, std::to_string(weight));
+}
+
+bool CgroupController::set_io_max(const std::string& slice_name,
+                                  const std::string& device,
+                                  const IoMaxLimit& limit) {
+    const std::string path = slice_path(slice_name) + "/io.max";
+    if (!fs::exists(path)) return true;
+    if (device.empty() || device.find(':') == std::string::npos) return false;
+
+    const bool unlimited = limit.rbps == 0 && limit.wbps == 0 &&
+                           limit.riops == 0 && limit.wiops == 0;
+    return write_file(path, device + " " +
+                            (unlimited ? limit.serialize_reset()
+                                       : limit.serialize()));
+}
+
+bool CgroupController::read_io_stat(const std::string& slice_name,
+                                    IoStatMap& out) const {
+    return ::thm::read_io_stat(slice_path(slice_name) + "/io.stat", out);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

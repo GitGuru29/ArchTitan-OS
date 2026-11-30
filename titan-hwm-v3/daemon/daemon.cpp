@@ -38,6 +38,7 @@
 #include "../resources/pressure_level.hpp"
 #include "../resources/smt_topology.hpp"
 #include "../resources/input_feedforward.hpp"
+#include "../resources/io_pressure.hpp"
 #include "../ipc/workspace_monitor.hpp"
 #include "../ipc/telemetry_publisher.hpp"
 #include "../ipc/command_server.hpp"
@@ -240,6 +241,13 @@ static std::string format_status(const thm::TelemetrySnapshot& s) {
       << "%, load_ratio " << std::setprecision(2) << s.load_ratio
       << " across " << s.online_cpus << " CPUs)\n";
     o << std::setprecision(1);
+    o << "  I/O pressure:    " << s.io_pressure_level
+      << "  (PSI full " << s.io_psi_full_avg10
+      << "% / some " << s.io_psi_some_avg10 << "%)\n";
+    o << "  I/O weights:     B:" << s.background_io_weight
+      << " / T:" << s.throttled_io_weight
+      << " (P/A/L fixed at 100)"
+      << (s.io_max_enabled ? " + io.max" : "") << "\n";
     o << "  Slice weights:   P:" << s.protected_cpu_weight
       << " / A:" << s.active_cpu_weight
       << " / L:" << s.latency_cpu_weight
@@ -386,6 +394,23 @@ static std::string format_pressure(const thm::TelemetrySnapshot& s) {
         o << "unavailable (/proc/pressure/cpu missing)";
     }
     o << "\n";
+    o << "I/O pressure:    " << s.io_pressure_level << "\n";
+    o << "I/O PSI:         ";
+    if (s.io_psi_valid) {
+        o << "full " << s.io_psi_full_avg10 << "%  (avg60 "
+          << s.io_psi_full_avg60 << "%, avg300 " << s.io_psi_full_avg300
+          << "%)  some " << s.io_psi_some_avg10 << "%";
+    } else {
+        o << "unavailable (/proc/pressure/io missing)";
+    }
+    o << "\n";
+    o << "I/O weights:     protected=100  active=100  latency=100  background="
+      << s.background_io_weight << "  throttled=" << s.throttled_io_weight << "\n";
+    if (s.io_max_enabled)
+        o << "I/O io.max:      active on " << s.io_max_devices
+          << " throttled device(s)\n";
+    else
+        o << "I/O io.max:      off (weights only)\n";
     o << "Load average:    " << s.load1 << " " << s.load5 << " " << s.load15
       << "   (ratio " << s.load_ratio << " across " << s.online_cpus << " CPUs, "
       << s.runnable_procs << " runnable / " << s.total_procs << ")\n";
@@ -799,6 +824,14 @@ int main(int argc, char* argv[]) {
     if (allow_destructive_reclaim)
         std::cout << "[THM] WARNING: destructive reclaim explicitly enabled.\n";
 
+    // v3.11: io.max is deliberately opt-in. Weight-only arbitration is the
+    // default so an unmodelled device cannot starve bulk work unexpectedly.
+    const char* io_max_env = std::getenv("THM_ALLOW_IO_MAX");
+    const bool allow_io_max =
+        io_max_env != nullptr && std::string(io_max_env) == "1";
+    if (allow_io_max)
+        std::cout << "[THM] WARNING: io.max explicitly enabled (throttled slice only).\n";
+
     // ── Phase 0: Protected Domain Registry ──────────────────────────────────
     thm::ProtectedRegistry registry;
     registry.register_pid(getpid(), "THM-self");
@@ -990,6 +1023,13 @@ int main(int argc, char* argv[]) {
 
     // Dual-signal CPU pressure controller: 15 ticks x 200ms = 3.0s release hysteresis
     thm::CpuPressureController cpu_pressure_ctrl(15);
+    // v3.11: I/O pressure is a separate plane. It never feeds the memory or CPU
+    // controllers and never produces a process-lifetime signal (HC-IO-1).
+    thm::IoPressureController io_pressure_ctrl(5);
+    thm::IoStatMap prev_throttled_io_stat;
+    thm::IoRateMap throttled_io_rates;
+    thm::IoSlicePolicy io_policy;
+    thm::PressureLevel prev_io_level = thm::PressureLevel::NORMAL;
     const int online_cpus        = thm::read_online_cpus();
     float cpu_temp_c             = 0.0f;
     bool  thermally_constrained  = false;
@@ -1056,6 +1096,22 @@ int main(int argc, char* argv[]) {
             mem, psi, cpu_psi, loadavg, online_cpus, pressure_elapsed_us);
         // HC-CPU-1: memory plane receives strictly memory_plane_pressure(sys_pressure)
         thm::PressureLevel pressure = thm::memory_plane_pressure(sys_pressure);
+
+        // ── (c2) I/O pressure (v3.11) ───────────────────────────────────────
+        // Completely separate from the memory/CPU channels above: it may only
+        // change io.weight on bulk slices (and opt-in io.max on throttled).
+        const thm::IoPsiStats io_psi = thm::read_io_psi();
+        const thm::PressureLevel io_level = io_pressure_ctrl.update(io_psi);
+
+        thm::IoStatMap cur_throttled_io_stat;
+        if (cgroup.read_io_stat(thm::SLICE_THROTTLED, cur_throttled_io_stat)) {
+            throttled_io_rates = thm::diff_io_stat(
+                prev_throttled_io_stat, cur_throttled_io_stat,
+                static_cast<double>(pressure_elapsed_us) / 1'000'000.0);
+            prev_throttled_io_stat = cur_throttled_io_stat;
+        } else {
+            throttled_io_rates.clear();
+        }
 
         // ── (d) Classify + assign new processes (observation-aware) ─────────
         // Counters feed the telemetry `processes` block and `titan-hwm scan`,
@@ -1611,6 +1667,25 @@ int main(int argc, char* argv[]) {
                 smt_topo, demand, sys_pressure.cpu, unattended_idle);
         }
 
+        // ── (f4) I/O arbitration plane (HC-IO-1: bandwidth priority only) ────
+        io_policy = dry_run
+            ? thm::compute_io_slice_policy(io_level, allow_io_max, throttled_io_rates)
+            : enforcement.apply_io_pressure_policy(io_level, throttled_io_rates,
+                                                    allow_io_max);
+
+        if (io_level != prev_io_level) {
+            std::lock_guard<std::mutex> lk(snap_mutex);
+            std::ostringstream line;
+            line << wall_clock_hms()
+                 << "  io_pressure=" << thm::to_string(io_level)
+                 << "  psi_full=" << std::fixed << std::setprecision(1)
+                 << io_psi.full_avg10 << "%  " << io_policy.summary();
+            decision_log.push_back(line.str());
+            if (decision_log.size() > kMaxDecisionLog)
+                decision_log.pop_front();
+            prev_io_level = io_level;
+        }
+
         thm::CpuSliceStat bg_cpu_stat;
         cgroup.read_cpu_stat(thm::SLICE_BACKGROUND, bg_cpu_stat);
 
@@ -1776,6 +1851,28 @@ int main(int argc, char* argv[]) {
             snap.bg_nr_periods          = bg_cpu_stat.nr_periods;
             snap.bg_nr_throttled        = bg_cpu_stat.nr_throttled;
             snap.bg_throttled_usec      = bg_cpu_stat.throttled_usec;
+
+            snap.io_pressure_level = thm::to_string(io_level);
+            snap.io_summary        = io_policy.summary();
+            snap.io_psi_valid      = io_psi.valid;
+            snap.io_psi_some_avg10  = io_psi.some_avg10;
+            snap.io_psi_some_avg60  = io_psi.some_avg60;
+            snap.io_psi_some_avg300 = io_psi.some_avg300;
+            snap.io_psi_full_avg10  = io_psi.full_avg10;
+            snap.io_psi_full_avg60  = io_psi.full_avg60;
+            snap.io_psi_full_avg300 = io_psi.full_avg300;
+            snap.background_io_weight = io_policy.background_weight;
+            snap.throttled_io_weight  = io_policy.throttled_weight;
+            snap.io_max_enabled       = io_policy.io_max_enabled;
+            snap.io_max_devices       = static_cast<int>(io_policy.throttled_max.size());
+            double io_read_bps = 0.0, io_write_bps = 0.0;
+            for (const auto& [dev, rate] : throttled_io_rates) {
+                (void)dev;
+                io_read_bps  += rate.read_bps;
+                io_write_bps += rate.write_bps;
+            }
+            snap.throttled_io_read_bps  = static_cast<float>(io_read_bps);
+            snap.throttled_io_write_bps = static_cast<float>(io_write_bps);
 
             snap.governor        = applied_gov;
             snap.workload_count  = static_cast<int>(workload_mgr.all_ids().size());
