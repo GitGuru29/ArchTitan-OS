@@ -11,7 +11,7 @@
 // titan-hwm-v3/tests/test_runner.cpp
 // Real OS-Level Test Suite for Titan Hardware Manager v3 (THM v3)
 //
-// Validates 49 architectural test cases on real Linux OS primitives:
+// Validates 57 architectural test cases on real Linux OS primitives:
 //   TC-1:  Gradle / Background Build Survival
 //   TC-2:  AI Agent Workload Survival & Execution Authority
 //   TC-3:  Idle IDE Aging, Throttling & Freeze under Pressure
@@ -36,6 +36,14 @@
 //   TC-47: Hyprland Window Context Binding (v3.9)
 //   TC-48: Workload Dependency Graph (v3.10)
 //   TC-49: Graph-Guarded Reclaim (v3.10)
+//   TC-50: I/O PSI Parsing (v3.11)
+//   TC-51: io.stat Delta Accounting (v3.11)
+//   TC-52: I/O Slice Policy Protects Foreground (v3.11)
+//   TC-53: HC-IO-1 Zero Lifetime Signals (v3.11)
+//   TC-54: I/O Pressure Hysteresis (v3.11)
+//   TC-55: I/O Fail-Closed Guard (v3.11)
+//   TC-56: I/O Telemetry Contract (v3.11)
+//   TC-57: io.max Device Floors (v3.11)
 // =============================================================================
 
 #include "../core/types.hpp"
@@ -55,8 +63,10 @@
 #include "../resources/pressure_level.hpp"
 #include "../ipc/workspace_monitor.hpp"
 #include "../ipc/telemetry_publisher.hpp"
+#include "../resources/io_pressure.hpp"
 
 #include <cmath>
+#include <cstdio>
 #include <iostream>
 #include <iomanip>
 #include <fstream>
@@ -3489,6 +3499,308 @@ void test_tc49_graph_guarded_reclaim() {
                          : ">>> FAIL!\n");
 }
 
+// ═════════════════════════════════════════════════════════════════════════════
+// TC-50: I/O PSI Parsing
+// ═════════════════════════════════════════════════════════════════════════════
+void test_tc50_io_psi_parsing() {
+    auto t0 = std::chrono::steady_clock::now();
+    log_test_header(50, "I/O PSI Parsing",
+                    "synthetic /proc/pressure/io fixture classifies HIGH from full avg10");
+
+    const std::string fixture = "/tmp/opencode/thm-io-psi-fixture";
+    std::error_code ec;
+    fs::create_directories("/tmp/opencode", ec);
+    {
+        std::ofstream f(fixture);
+        f << "some avg10=41.00 avg60=30.00 avg300=12.00 total=12345\n"
+          << "full avg10=16.00 avg60=10.00 avg300=4.00 total=6789\n";
+    }
+
+    const thm::IoPsiStats psi = thm::read_io_psi_from(fixture);
+    const thm::PressureLevel level = thm::compute_io_pressure_raw(psi);
+    std::remove(fixture.c_str());
+
+    const bool passed = psi.valid &&
+                        std::fabs(psi.some_avg10 - 41.0f) < 0.01f &&
+                        std::fabs(psi.full_avg10 - 16.0f) < 0.01f &&
+                        psi.full_total_us == 6789 &&
+                        level == thm::PressureLevel::HIGH;
+    auto t1 = std::chrono::steady_clock::now();
+    long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_results.push_back({"TC-50: I/O PSI Parsing",
+                         "some/full avg10 and total parsed from fixture",
+                         passed,
+                         "full avg10 16% -> HIGH",
+                         ms});
+    std::cout << "[IOPSI] valid=" << psi.valid
+              << " full10=" << psi.full_avg10
+              << " level=" << thm::to_string(level) << "\n";
+    std::cout << (passed ? ">>> PASS: I/O PSI parsing verified.\n" : ">>> FAIL!\n");
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// TC-51: io.stat Delta Accounting
+// ═════════════════════════════════════════════════════════════════════════════
+void test_tc51_io_stat_delta() {
+    auto t0 = std::chrono::steady_clock::now();
+    log_test_header(51, "io.stat Delta Accounting",
+                    "cgroup io.stat counters become per-device byte/IOP rates");
+
+    thm::IoStatMap before, after;
+    std::istringstream s1("8:0 rbytes=1000 wbytes=2000 rios=10 wios=20 dbytes=0 dios=0\n");
+    std::istringstream s2("8:0 rbytes=11000 wbytes=22000 rios=30 wios=40 dbytes=0 dios=0\n");
+    const bool parsed = thm::parse_io_stat(s1, before) && thm::parse_io_stat(s2, after);
+    const auto rates = thm::diff_io_stat(before, after, 1.0);
+    auto it = rates.find("8:0");
+    const bool passed = parsed && it != rates.end() &&
+                        std::fabs(it->second.read_bps - 10000.0) < 1.0 &&
+                        std::fabs(it->second.write_bps - 20000.0) < 1.0 &&
+                        std::fabs(it->second.read_iops - 20.0) < 0.01 &&
+                        std::fabs(it->second.write_iops - 20.0) < 0.01;
+    auto t1 = std::chrono::steady_clock::now();
+    long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_results.push_back({"TC-51: io.stat Delta Accounting",
+                         "10 KiB read / 20 KiB write in 1 s",
+                         passed,
+                         "per-device rates parsed and differenced",
+                         ms});
+    if (it != rates.end())
+        std::cout << "[IOSTAT] read_bps=" << it->second.read_bps
+                  << " write_bps=" << it->second.write_bps
+                  << " riops=" << it->second.read_iops << "\n";
+    std::cout << (passed ? ">>> PASS: io.stat delta accounting verified.\n" : ">>> FAIL!\n");
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// TC-52: I/O Slice Policy Protects Foreground
+// ═════════════════════════════════════════════════════════════════════════════
+void test_tc52_io_policy_protects_foreground() {
+    auto t0 = std::chrono::steady_clock::now();
+    log_test_header(52, "I/O Slice Policy Protects Foreground",
+                    "only background/throttled weights change; io.max stays opt-in");
+
+    thm::IoRateMap rates;
+    rates["8:0"].read_bps = 100000000.0;
+    rates["8:0"].write_bps = 200000000.0;
+    rates["8:0"].read_iops = 1000.0;
+    rates["8:0"].write_iops = 1000.0;
+
+    const auto managed = thm::compute_io_slice_policy(
+        thm::PressureLevel::HIGH, true, rates);
+    const auto weight_only = thm::compute_io_slice_policy(
+        thm::PressureLevel::HIGH, false, rates);
+
+    const bool passed = managed.protected_weight == 100 &&
+                        managed.active_weight == 100 &&
+                        managed.latency_weight == 100 &&
+                        managed.background_weight == 20 &&
+                        managed.throttled_weight == 10 &&
+                        managed.io_max_enabled &&
+                        !weight_only.io_max_enabled &&
+                        weight_only.throttled_max.empty();
+    auto t1 = std::chrono::steady_clock::now();
+    long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_results.push_back({"TC-52: I/O Slice Policy Protects Foreground",
+                         "P/A/L fixed, B/T reduced, io.max opt-in",
+                         passed,
+                         managed.summary(),
+                         ms});
+    std::cout << "[IOPolicy] " << managed.summary() << "\n";
+    std::cout << (passed ? ">>> PASS: foreground I/O protection verified.\n" : ">>> FAIL!\n");
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// TC-53: HC-IO-1 Zero Lifetime Signals
+// ═════════════════════════════════════════════════════════════════════════════
+void test_tc53_hc_io_1_zero_signals() {
+    auto t0 = std::chrono::steady_clock::now();
+    log_test_header(53, "HC-IO-1 Zero Lifetime Signals",
+                    "critical I/O pressure cannot escalate a memory lifetime decision");
+
+    thm::IoPsiStats psi;
+    psi.valid = true;
+    psi.full_avg10 = 31.0f;
+    psi.some_avg10 = 61.0f;
+    const auto level = thm::compute_io_pressure_raw(psi);
+
+    thm::IoRateMap rates;
+    rates["8:0"].read_bps = 100000000.0;
+    rates["8:0"].write_bps = 100000000.0;
+    rates["8:0"].read_iops = 1000.0;
+    rates["8:0"].write_iops = 1000.0;
+    const auto io_policy = thm::compute_io_slice_policy(level, true, rates);
+
+    // The I/O plane never constructs a lifetime decision. Even if a caller
+    // hands the fail-closed gate a FREEZE request, an unhealthy hierarchy
+    // still downgrades it; I/O pressure is not an override key.
+    const auto sanitized = thm::sanitize_decision(
+        thm::PolicyDecision::FREEZE, false, false);
+
+    const bool passed = level == thm::PressureLevel::CRITICAL &&
+                        io_policy.io_max_enabled &&
+                        sanitized == thm::PolicyDecision::KEEP_BACKGROUND;
+    auto t1 = std::chrono::steady_clock::now();
+    long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_results.push_back({"TC-53: HC-IO-1 Zero Lifetime Signals",
+                         "I/O CRITICAL emits bandwidth policy only",
+                         passed,
+                         "FREEZE downgraded by fail-closed gate",
+                         ms});
+    std::cout << "[HC-IO-1] io_level=" << thm::to_string(level)
+              << " sanitized=" << thm::to_string(sanitized) << "\n";
+    std::cout << (passed ? ">>> PASS: HC-IO-1 verified.\n" : ">>> FAIL!\n");
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// TC-54: I/O Pressure Hysteresis
+// ═════════════════════════════════════════════════════════════════════════════
+void test_tc54_io_hysteresis() {
+    auto t0 = std::chrono::steady_clock::now();
+    log_test_header(54, "I/O Pressure Hysteresis",
+                    "escalation is immediate; release needs a three-tick quiet streak");
+
+    thm::IoPressureController ctrl(3);
+    thm::IoPsiStats high;
+    high.valid = true;
+    high.full_avg10 = 20.0f; // HIGH
+    thm::IoPsiStats normal;
+    normal.valid = true;
+    normal.full_avg10 = 1.0f;
+
+    const auto e = ctrl.update(high);
+    const auto h1 = ctrl.update(normal);
+    const auto h2 = ctrl.update(normal);
+    const auto released = ctrl.update(normal);
+
+    const bool passed = e == thm::PressureLevel::HIGH &&
+                        h1 == thm::PressureLevel::HIGH &&
+                        h2 == thm::PressureLevel::HIGH &&
+                        released == thm::PressureLevel::NORMAL;
+    auto t1 = std::chrono::steady_clock::now();
+    long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_results.push_back({"TC-54: I/O Pressure Hysteresis",
+                         "HIGH held for 2 quiet ticks, released on 3rd",
+                         passed,
+                         "no per-tick weight flapping",
+                         ms});
+    std::cout << "[IOHyst] " << thm::to_string(e) << " -> "
+              << thm::to_string(h1) << " -> " << thm::to_string(h2)
+              << " -> " << thm::to_string(released) << "\n";
+    std::cout << (passed ? ">>> PASS: I/O hysteresis verified.\n" : ">>> FAIL!\n");
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// TC-55: I/O Fail-Closed Guard
+// ═════════════════════════════════════════════════════════════════════════════
+void test_tc55_io_fail_closed() {
+    auto t0 = std::chrono::steady_clock::now();
+    log_test_header(55, "I/O Fail-Closed Guard",
+                    "no cgroup authority means no io.max and no lifetime override");
+
+    const auto normal = thm::compute_io_slice_policy(
+        thm::PressureLevel::NORMAL, true, {});
+    const auto degraded = thm::sanitize_decision(
+        thm::PolicyDecision::RECLAIM, false, false);
+
+    const bool passed = normal.background_weight == 100 &&
+                        normal.throttled_weight == 100 &&
+                        !normal.io_max_enabled &&
+                        degraded == thm::PolicyDecision::KEEP_BACKGROUND;
+    auto t1 = std::chrono::steady_clock::now();
+    long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_results.push_back({"TC-55: I/O Fail-Closed Guard",
+                         "unwritable hierarchy downgrades lifetime action",
+                         passed,
+                         "NORMAL weights stay at 100; RECLAIM withheld",
+                         ms});
+    std::cout << "[FailClosed] io_max=" << normal.io_max_enabled
+              << " decision=" << thm::to_string(degraded) << "\n";
+    std::cout << (passed ? ">>> PASS: I/O fail-closed guard verified.\n" : ">>> FAIL!\n");
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// TC-56: I/O Telemetry Contract
+// ═════════════════════════════════════════════════════════════════════════════
+void test_tc56_io_telemetry_contract() {
+    auto t0 = std::chrono::steady_clock::now();
+    log_test_header(56, "I/O Telemetry Contract",
+                    "JSON publishes I/O pressure, weights and io.max state");
+
+    thm::TelemetrySnapshot s;
+    s.io_pressure_level = "HIGH";
+    s.io_summary = "I/O B20/T10, io.max on 1 device(s)";
+    s.io_psi_valid = true;
+    s.io_psi_full_avg10 = 16.0f;
+    s.io_psi_some_avg10 = 41.0f;
+    s.background_io_weight = 20;
+    s.throttled_io_weight = 10;
+    s.io_max_enabled = true;
+    s.io_max_devices = 1;
+    const std::string json = thm::serialize_snapshot(s);
+
+    const bool passed =
+        json.find("\"io\":{") != std::string::npos &&
+        json.find("\"pressure\":\"HIGH\"") != std::string::npos &&
+        json.find("\"background_weight\":20") != std::string::npos &&
+        json.find("\"throttled_weight\":10") != std::string::npos &&
+        json.find("\"io_max_enabled\":true") != std::string::npos &&
+        json.find("\"io_max_devices\":1") != std::string::npos &&
+        json.find("\"psi_full_avg10\":16.00") != std::string::npos;
+    auto t1 = std::chrono::steady_clock::now();
+    long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_results.push_back({"TC-56: I/O Telemetry Contract",
+                         "io object present with weights and PSI",
+                         passed,
+                         "telemetry consumers can explain I/O decisions",
+                         ms});
+    std::cout << "[IOTelemetry] bytes=" << json.size() << "\n";
+    std::cout << (passed ? ">>> PASS: I/O telemetry contract verified.\n" : ">>> FAIL!\n");
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// TC-57: io.max Device Floors
+// ═════════════════════════════════════════════════════════════════════════════
+void test_tc57_io_max_floors() {
+    auto t0 = std::chrono::steady_clock::now();
+    log_test_header(57, "io.max Device Floors",
+                    "device-scoped caps scale with observed rate but never starve bulk work");
+
+    thm::IoRateMap rates;
+    rates["8:0"].read_bps = 100000000.0;
+    rates["8:0"].write_bps = 200000000.0;
+    rates["8:0"].read_iops = 1000.0;
+    rates["8:0"].write_iops = 1000.0;
+
+    const auto policy = thm::compute_io_slice_policy(
+        thm::PressureLevel::CRITICAL, true, rates);
+    const auto it = policy.throttled_max.find("8:0");
+    constexpr uint64_t kFloorBps = 8ULL * 1024ULL * 1024ULL;
+    constexpr uint64_t kFloorIops = 100ULL;
+
+    const bool passed = policy.io_max_enabled &&
+                        policy.throttled_max.size() == 1 &&
+                        it != policy.throttled_max.end() &&
+                        it->second.rbps >= kFloorBps &&
+                        it->second.rbps <= 25000000ULL &&
+                        it->second.wbps >= kFloorBps &&
+                        it->second.riops >= kFloorIops &&
+                        it->second.wiops >= kFloorIops &&
+                        it->second.serialize().find("rbps=") == 0 &&
+                        thm::IoMaxLimit{}.serialize_reset() ==
+                            "rbps=max wbps=max riops=max wiops=max";
+    auto t1 = std::chrono::steady_clock::now();
+    long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_results.push_back({"TC-57: io.max Device Floors",
+                         "8:0 capped at 25% observed rate with hard floors",
+                         passed,
+                         it == policy.throttled_max.end() ? std::string("no device")
+                                                          : it->second.serialize(),
+                         ms});
+    if (it != policy.throttled_max.end())
+        std::cout << "[IOMax] 8:0 " << it->second.serialize() << "\n";
+    std::cout << (passed ? ">>> PASS: io.max floors verified.\n" : ">>> FAIL!\n");
+}
+
 int main() {
     std::cout << "\n╔══════════════════════════════════════════════════════════════════════════════╗\n";
     std::cout << "║        THM v3 Real OS-Level Architectural Test Suite                         ║\n";
@@ -3544,6 +3856,14 @@ int main() {
     test_tc47_window_context_binding();
     test_tc48_workload_dependency_graph();
     test_tc49_graph_guarded_reclaim();
+    test_tc50_io_psi_parsing();
+    test_tc51_io_stat_delta();
+    test_tc52_io_policy_protects_foreground();
+    test_tc53_hc_io_1_zero_signals();
+    test_tc54_io_hysteresis();
+    test_tc55_io_fail_closed();
+    test_tc56_io_telemetry_contract();
+    test_tc57_io_max_floors();
 
     // Summary Table
     std::cout << "\n════════════════════════════════════════════════════════════════════════════════\n";

@@ -121,6 +121,23 @@ std::string serialize_snapshot(const TelemetrySnapshot& s) {
       << ",\"bg_nr_throttled\":" << s.bg_nr_throttled
       << ",\"bg_throttled_usec\":" << s.bg_throttled_usec
       << '}';
+    o << ",\"io\":{"
+      << "\"psi_valid\":" << (s.io_psi_valid ? "true" : "false")
+      << ",\"pressure\":\"" << esc(s.io_pressure_level) << '"'
+      << ",\"summary\":\"" << esc(s.io_summary) << '"'
+      << ",\"psi_some_avg10\":"  << f2(s.io_psi_some_avg10)
+      << ",\"psi_some_avg60\":"  << f2(s.io_psi_some_avg60)
+      << ",\"psi_some_avg300\":" << f2(s.io_psi_some_avg300)
+      << ",\"psi_full_avg10\":"  << f2(s.io_psi_full_avg10)
+      << ",\"psi_full_avg60\":"  << f2(s.io_psi_full_avg60)
+      << ",\"psi_full_avg300\":" << f2(s.io_psi_full_avg300)
+      << ",\"background_weight\":" << s.background_io_weight
+      << ",\"throttled_weight\":"  << s.throttled_io_weight
+      << ",\"io_max_enabled\":"    << (s.io_max_enabled ? "true" : "false")
+      << ",\"io_max_devices\":"    << s.io_max_devices
+      << ",\"throttled_read_bps\":"  << f2(s.throttled_io_read_bps)
+      << ",\"throttled_write_bps\":" << f2(s.throttled_io_write_bps)
+      << '}';
     o << ",\"governor\":\"" << esc(s.governor) << '"';
     o << ",\"workload_count\":" << s.workload_count;
     o << ",\"active_workloads\":" << s.active_workloads;

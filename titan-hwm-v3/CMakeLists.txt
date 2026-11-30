@@ -55,6 +55,9 @@ set(CORE_SRC
     # Phase 11: Pressure Level Engine
     resources/pressure_level.cpp
 
+    # v3.11: I/O pressure awareness (weight-only by default)
+    resources/io_pressure.cpp
+
     # Phase 13: Telemetry publisher (system monitor sidecar)
     ipc/telemetry_publisher.cpp
 

@@ -21,9 +21,11 @@
 #include "../core/protected_registry.hpp"
 #include "../resources/smt_topology.hpp"
 #include "../resources/input_feedforward.hpp"
+#include "../resources/io_pressure.hpp"
 #include "cgroup_controller.hpp"
 
 #include <csignal>
+#include <map>
 #include <unordered_map>
 
 namespace thm {
@@ -107,6 +109,16 @@ public:
 
     const CpuSlicePolicy& current_cpu_policy() const { return effective_policy_; }
 
+    // ── v3.11 I/O pressure (HC-IO-1: bandwidth priority only, never a signal) ─
+    // Applies io.weight to background/throttled slices and, only when
+    // explicitly allowed, device-scoped io.max to the throttled slice.
+    // Protected, active and latency slices are never touched.
+    IoSlicePolicy apply_io_pressure_policy(PressureLevel io_pressure,
+                                           const IoRateMap& throttled_rates,
+                                           bool allow_io_max);
+
+    const IoSlicePolicy& current_io_policy() const { return effective_io_policy_; }
+
     // v3.5: place latency work on whole physical cores and keep their SMT
     // siblings out of the bulk background slice. Change-detected: in steady
     // state this performs no cgroup writes. Never signals a process.
@@ -137,6 +149,16 @@ private:
 
     CpuSlicePolicy effective_policy_;
     CpuIsolationState isolation_;
+
+    // v3.11 I/O state is intentionally separate from CPU write-backoff.
+    struct IoWrittenState {
+        int background_weight = -1;
+        int throttled_weight  = -1;
+        std::map<std::string, IoMaxLimit> throttled_max;
+    } io_written_;
+    IoSlicePolicy effective_io_policy_;
+    int io_write_backoff_ = 0;
+
     bool cpuset_written_ = false;
     std::string written_latency_cpuset_;
     std::string written_bg_cpuset_;

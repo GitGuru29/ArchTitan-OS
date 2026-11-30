@@ -1,4 +1,4 @@
-# Titan Hardware Manager (THM v3.10)
+# Titan Hardware Manager (THM v3.11)
 
 The **Titan Hardware Manager (`titan-hwm`)** is ArchTitan OS's flagship workload-centric resource orchestration daemon. Written in **C++17** for the daemon/core/CLI (the empirical bench harness is C++20), THM autonomously governs Linux kernel primitives—including **cgroups v2**, **Pressure Stall Information (PSI)**, process scheduling weights, and memory reclaim—by tracking real-time developer workflows across Wayland (Hyprland) workspaces.
 
@@ -11,13 +11,15 @@ Rather than relying on naive memory kill thresholds (`oomd`) or static governors
 - **Workload Classification (Multi-Signal Fusion)**: Combines process tree walking, Hyprland window/workspace focus, CWD project signatures (`package.json`, `Cargo.toml`, `CMakeLists.txt`), GUI window titles, and dynamic cmdline drift detection. Since v3.9 the active Hyprland class/title is bound to the matching workload **root**; a title alone never binds a headless compiler.
 - **cgroup v2 Resource Slices**: Dynamically routes processes across `archtitan-active.slice`, `archtitan-latency.slice`, `archtitan-background.slice`, `archtitan-throttled.slice`, and `archtitan-frozen.slice`. `archtitan-latency.slice` is never capped or idled.
 - **CPU Guardrail (HC-CPU-1)**: CPU pressure changes scheduling only — no kill, stop, or freeze signal may originate from the CPU plane.
+- **I/O Guardrail (HC-IO-1)**: I/O pressure changes bandwidth priority only — no kill, stop, or freeze signal may originate from the I/O plane.
 - **First-Class Service & VM Immunity**: Dedicated `WorkloadType::SERVICE` and `WorkloadType::VM` classifications guarantee databases, container runtimes, QEMU, and Android emulators are never frozen or killed.
 - **Browser-Safe Enforcement**: Browser roots are marked latency-sensitive; background renderer processes are frozen exclusively via cgroups (`cgroup.freeze`), strictly bypassing POSIX signals to prevent UI deadlock.
 - **Recent-Focus Context**: A bounded 30-second window keeps a just-left workspace foreground, preventing downgrades during rapid workspace switches.
 - **Stall-Aware Bandwidth Loan (v3.8)**: Idle foreground reservation is lent to bulk work only after five quiet ticks; input, PSI stalls, or foreground growth reclaim it immediately.
 - **Orphan Thaw Sweep**: On daemon startup, `startup_thaw_sweep()` scans `/proc` and automatically revives (`SIGCONT`) any user processes left suspended in `T` state by previous crashes or sessions.
 - **Dependency Graph (v3.10)**: window-bound roots are linked to LSP/build children, shared-CWD processes, and ancestry; an active dependent blocks reclaim of its root even without a shared PID.
-- **Rigorous Real-World Validation**: 100% pass rate across **49 architectural test cases** (TC-01 through TC-49) plus CPU headroom, cgroup RAM-pressure, and QEMU/KVM A/B benchmarks.
+- **I/O Pressure Plane (v3.11)**: `/proc/pressure/io` and cgroup `io.stat` drive `io.weight` on bulk slices only; opt-in `io.max` is device-scoped and floored at 8 MiB/s / 100 IOPS.
+- **Rigorous Real-World Validation**: 100% pass rate across **57 architectural test cases** (TC-01 through TC-57), plus CPU headroom and cgroup RAM-pressure benchmarks. The latest full QEMU/KVM compile A/B remains the v3.4-R6 regression run.
 
 ## Dependency Graph (v3.10)
 
@@ -31,6 +33,28 @@ telemetry publishes providers, dependents, and `protected_by_dependents`.
 Browser tab groups, `waits-on`, and reclassification history are not modelled
 yet; current browser roots are shielded by the protected-root invariant.
 
+## I/O Pressure Plane (v3.11)
+
+THM samples `/proc/pressure/io` and per-device `io.stat` from
+`archtitan-throttled.slice` every 200ms. Escalation thresholds are MODERATE
+(`full>=5` or `some>=20`), HIGH (`full>=15` or `some>=40`), and CRITICAL
+(`full>=30` or `some>=60`); release requires three quiet ticks.
+
+| Slice | `io.weight` | `io.max` |
+| :--- | :--- | :--- |
+| Protected / Active / Latency | fixed at 100 | never |
+| Background | 100 → 50 → 20 → 10 | never |
+| Throttled | 100 → 25 → 10 | opt-in on HIGH/CRITICAL, device-scoped |
+
+`io.max` is disabled unless `THM_ALLOW_IO_MAX=1`. HIGH caps observed throttled
+rates at 50%, CRITICAL at 25%, with hard floors of 8 MiB/s and 100 IOPS per
+device so bulk work still progresses. Telemetry exposes an `io` object, and
+`status` / `pressure` print the current decision.
+
+No live I/O A/B is claimed: `fio` was unavailable and `archtitan.slice` was not
+writable from the development session. The deterministic TC-50–TC-57 evidence
+is documented in `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`.
+
 ---
 
 ## System Architecture & Control Loop
@@ -42,12 +66,13 @@ flowchart TD
     subgraph Inputs["Telemetry & Ingestion (200ms Tick)"]
         HYPR["Hyprland IPC<br>(Active Window, Workspaces)"]
         PROC["/proc Tree Walk<br>(CPU/IO, PIDs, Cmdlines)"]
-        PSI["/proc/pressure/memory<br>(Pressure Stall Information)"]
+        PSI["/proc/pressure/memory<br>(Memory PSI)"]
+        IOPSI["/proc/pressure/io<br>+ cgroup io.stat"]
         THERM["/sys/class/thermal<br>(Core Temperatures)"]
         DRIFT["Cmdline Drift Detector<br>(Fork/Exec Tracking)"]
     end
 
-    subgraph Core["THM v3.10 Autonomous Core"]
+    subgraph Core["THM v3.11 Autonomous Core"]
         FUS["Multi-Signal Fusion Classifier<br>(Process, Title, CWD, Trees)"]
         DET["Execution Detector<br>(is_persistent_service, CPU/IO)"]
         WM["Workload Manager & State Machine<br>(30s recent-focus, state machine)"]
@@ -58,7 +83,8 @@ flowchart TD
         ACT["archtitan-active.slice<br>(cpu.weight, memory.low)"]
         LAT["archtitan-latency.slice<br>(protected; never cpu.max/cpu.idle)"]
         BG["archtitan-background.slice<br>(cpu.weight, bulk work)"]
-        THR["archtitan-throttled.slice<br>(cpu.max during pressure)"]
+        THR["archtitan-throttled.slice<br>(cpu.max / opt-in io.max)"]
+        IOW["Bulk I/O Plane<br>(io.weight + opt-in io.max)"]
         FRZ["archtitan-frozen.slice<br>(cgroup.freeze; browser-safe)"]
         THAW["Startup Thaw Sweep<br>(Revives orphaned T-state procs)"]
     end
@@ -77,6 +103,7 @@ flowchart TD
     FUS --> WM
     DET --> WM
     PSI --> POL
+    IOPSI --> POL
     THERM --> POL
     WM --> POL
 
@@ -84,6 +111,7 @@ flowchart TD
     POL --> LAT
     POL --> BG
     POL --> THR
+    POL --> IOW
     POL --> FRZ
     THAW --> ACT
 
@@ -147,9 +175,9 @@ THM solves this by coupling **cgroup PSI monitoring** with **compositor focus se
 
 ---
 
-## THM v3.10 Hardcore Resilience Matrix & 10h Stress-Test Remediations
+## THM v3.11 Hardcore Resilience Matrix & 10h Stress-Test Remediations
 
-THM v3.10 incorporates empirical architectural solutions developed to resolve 11 critical edge cases discovered during real-world stress testing, along with 7 major system-level remediations validated over 10-hour continuous stress runs:
+THM v3.11 carries forward empirical architectural solutions developed to resolve 11 critical edge cases discovered during real-world stress testing, along with 7 major system-level remediations validated over 10-hour continuous stress runs:
 
 | Category | Component | Failure Condition / Hazard | Architectural Remediation |
 | :--- | :--- | :--- | :--- |
@@ -359,10 +387,11 @@ sudo systemctl enable --now titan-hwm.service
 
 ## Standalone Test Suite & Source Verification
 
-THM v3.10 is verified using an independent, auditable test harness:
+THM v3.11 is verified using an independent, auditable test harness:
 
 - **Standalone Test Repository**: [`https://github.com/GitGuru29/titan-hardware-manager-test-system`](https://github.com/GitGuru29/titan-hardware-manager-test-system)
 - **Source Code in OS Repo**: `titan-hwm-v3/` (subsystem in `archtitan-os`)
 - **Systemd Service**: `titan-hwm.service` (`/etc/systemd/system/titan-hwm.service`)
 - **Binary Target**: `/usr/local/bin/titan-hwm-daemon` and `/usr/local/bin/titan-hwm`
+- **Latest Regression Guard**: TC-50–TC-57 for the I/O plane; v3.11 CPU scorecard **8/8** at 43.0°C (wake-up p99 **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput **89.3% retained**); dry-run peak RSS **4564 kB**.
 

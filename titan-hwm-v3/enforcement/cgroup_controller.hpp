@@ -18,6 +18,7 @@
 #pragma once
 
 #include "../core/types.hpp"
+#include "../resources/io_pressure.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -229,9 +230,9 @@ public:
     // Safe to call multiple times (idempotent).
     bool setup_slices();
 
-    // Delegate the controllers THM needs (cpu, memory, pids) into the slice's
-    // subtree_control so the sub-slices actually get cpu.weight / memory.high.
-    // Best-effort; called from setup_slices() before the sub-slices are made.
+    // Delegate the controllers THM needs (cpu, io, memory, pids) into the
+    // slice's subtree_control so the sub-slices actually get cpu.weight /
+    // io.weight / memory.high. Best-effort; called from setup_slices().
     static void enable_controllers();
 
     // Move a list of PIDs into a named slice (cgroup.procs write)
@@ -265,6 +266,21 @@ public:
 
     // Read CFS bandwidth counters. Returns false when cpu.stat is unavailable.
     bool read_cpu_stat(const std::string& slice_name, CpuSliceStat& out) const;
+
+    // v3.11: I/O bandwidth priority. io.weight is change-detected by the caller.
+    // Kernels without blk-io support are a successful no-op so CPU/memory policy
+    // is never degraded by an absent io.weight file.
+    bool set_io_weight(const std::string& slice_name, int weight);
+
+    // v3.11: device-scoped io.max. An all-zero limit restores per-key "max"
+    // values for the device. Missing io.max is a no-op; callers keep opt-in
+    // gating.
+    bool set_io_max(const std::string& slice_name,
+                    const std::string& device,
+                    const IoMaxLimit& limit);
+
+    // Read a slice's io.stat counters.
+    bool read_io_stat(const std::string& slice_name, IoStatMap& out) const;
 
     // Set memory.high limit (bytes; 0 = remove limit / restore to max)
     bool set_memory_high(const std::string& slice_name, long bytes);

@@ -139,4 +139,3 @@ titan-adaptive-wallpaper daemon
 2. **Untouched Original Assets**: Source wallpaper files are opened read-only.
 3. **No UI Freezes**: Image transformations run multithreaded (OpenMP / QThreadPool) off the Wayland UI thread.
 4. **Flicker-Free Transitions**: Applied via `titan-set-wallpaper` with graceful background process transitions.
-

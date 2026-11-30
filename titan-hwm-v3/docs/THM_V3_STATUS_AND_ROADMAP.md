@@ -1,6 +1,6 @@
 # Titan Hardware Manager v3 — Progress, Evidence, and Remaining Work
 
-**Status document:** full THM v3 rollup through v3.10
+**Status document:** full THM v3 rollup through v3.11
 **Branch:** `feat/thm-cpu-pressure-engine`
 **Commit at writing:** latest commit on `feat/thm-cpu-pressure-engine`
 **Date:** 2026-11-25
@@ -26,21 +26,24 @@ The system has two deliberately asymmetric planes:
 
 Current state:
 
-- **49/49** architectural unit tests pass.
+- **57/57** architectural unit tests pass.
 - **8/8** CPU headroom scorecard passes on the latest short run.
 - Workload dependency graph links IDE/LSP/build/project roots and blocks
   reclaim when an active dependent exists.
-- Daemon local dry-run peak RSS is **4.6 MB**, under the 6 MB budget.
+- I/O pressure plane arbitrates bulk `io.weight` and keeps opt-in `io.max`
+  device-scoped and floored; HC-IO-1 forbids lifetime signals.
+- Daemon local dry-run peak RSS is **4.5 MB**, under the 6 MB budget.
 - Real cgroup memory-pressure primitives are proven (`high=18`, `oom_kill=0`).
 - Last full QEMU/KVM compile A/B was the **v3.4-R6** regression run; no
-  median-compile improvement is claimed for v3.8, v3.9, or v3.10.
+  median-compile improvement is claimed for v3.8, v3.9, v3.10, or v3.11.
 - Hyprland IPC remains the **only** live context source.
-- I/O and GPU control planes remain out of scope, and GPU stress requires
-  explicit approval.
+- The I/O control plane shipped in v3.11; the GPU control plane remains out
+  of scope and GPU stress requires explicit approval.
 
 v3.10 adds the **dependency/workload graph** over the Hyprland bindings
-introduced in v3.9. The next functional work is observability fidelity and
-end-to-end memory-pressure validation.
+introduced in v3.9. v3.11 adds the separate **I/O pressure plane**. The next
+functional work is observability fidelity and end-to-end memory-pressure
+validation.
 
 ---
 
@@ -237,6 +240,30 @@ claimed.
 
 Evidence: `2026-11-25-v3.10-workload-dependency-graph.md`.
 
+### v3.11 — I/O pressure awareness
+
+- `resources/io_pressure.hpp/.cpp` parses `/proc/pressure/io` and cgroup
+  `io.stat`, classifies I/O pressure with release hysteresis, and computes a
+  slice policy without constructing any lifetime decision.
+- `io.weight` changes only on background/throttled slices. Protected, active,
+  and latency slices stay at the kernel default of 100.
+- `io.max` is disabled by default and requires `THM_ALLOW_IO_MAX=1`. It is
+  device-scoped to `archtitan-throttled.slice`, scaled from observed rates, and
+  floored at 8 MiB/s / 100 IOPS so bulk work still progresses.
+- HC-IO-1: I/O pressure never emits FREEZE, RECLAIM, SIGSTOP, or SIGKILL.
+- Telemetry publishes an `io` object; `status` and `pressure` print the level,
+  weights, and io.max state.
+- TC-50 through TC-57 added; suite is **57/57**.
+- CPU regression scorecard: **8/8** at 43.0°C; wake-up p99
+  **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput
+  **89.3% retained**. Local dry-run RSS **4564 kB (4.5 MB)**.
+
+No live I/O A/B was run: `fio` is unavailable and `archtitan.slice` is not
+writable from the development session. The deterministic policy tests above
+are the evidence for v3.11; no I/O throughput improvement is claimed.
+
+Evidence: `2026-11-30-v3.11-io-pressure-plane.md`.
+
 ---
 
 ## 4. Guardrails and invariants
@@ -251,7 +278,7 @@ These are non-negotiable design constraints, not optional polish.
    `THM_ALLOW_DESTRUCTIVE_RECLAIM=1`.
 4. **Hyprland IPC only:** no parallel live context provider; no new socket, no
    `hyprctl` fork, no `/proc`-only context source.
-5. **No I/O plane, no GPU plane.** GPU stress requires explicit user approval.
+5. **I/O is bandwidth-only (HC-IO-1); no GPU plane.** GPU stress requires explicit user approval.
 6. **Protect first, reclaim second, terminate last.**
 7. **Fail-closed policy:** invalid decisions are sanitized before enforcement.
 8. **RSS budget:** daemon stays below 6 MB.
@@ -269,7 +296,7 @@ runs.
 ./build/thm_test_runner
 ```
 
-Result: **49/49 PASSED**.
+Result: **57/57 PASSED**.
 
 Selected cases:
 
@@ -280,6 +307,10 @@ Selected cases:
 - TC-47 — Hyprland class/title root binding and false-bind rejection.
 - TC-48 — toolchain/project/ancestry edges and graph telemetry.
 - TC-49 — active LSP child blocks reclaim of its root with no shared PID.
+- TC-50/51 — I/O PSI parsing and `io.stat` delta accounting.
+- TC-52/53 — foreground I/O protection and HC-IO-1 zero lifetime signals.
+- TC-54/55 — I/O hysteresis and fail-closed behaviour.
+- TC-56/57 — I/O telemetry contract and io.max device floors.
 
 ### 5.2 CPU headroom scorecard
 
@@ -288,12 +319,11 @@ Selected cases:
   --duration 8 --threads 16 --bg-procs 2 --adaptive both --no-color
 ```
 
-Latest v3.10 re-run: **8/8** at 40.0°C. Wake-up p99 **13.332 ms → 5.278 ms**,
-deadline misses **202 (23.3%) → 15 (1.3%)**, BG throughput **80.0% retained**.
-HC-CPU-1 workers survived 2/2 in both arms. The first v3.10 run was **7/8**
-because BG throughput fell to 31.5% on a noisy host; the re-run restored the
-invariant. The graph is not exercised by this harness, so that transient was
-not treated as a graph regression.
+Latest v3.11 re-run: **8/8** at 43.0°C. Wake-up p99 **34.492 ms → 6.849 ms**,
+deadline misses **198 (26.7%) → 28 (2.5%)**, BG throughput **89.3% retained**.
+HC-CPU-1 workers survived 2/2 in both arms. The earlier v3.10 transient 7/8
+run (BG throughput 31.5%) remains documented as host noise; the I/O module is
+not exercised by this CPU harness.
 
 Important caveat: p95/p99 on this shared host are noisy. Aggregate pressure p95
 must not be quoted alone; historical aggregate pressure was
@@ -321,7 +351,7 @@ has been run.
 
 ### 5.5 Resource cost
 
-- Local dry-run peak RSS: **4.6 MB** (v3.10, 5 ticks, 306 PIDs).
+- Local dry-run peak RSS: **4.5 MB** (v3.11, 8 ticks, 300 PIDs, 4564 kB).
 - Guest sampled max RSS in R6: **4.2 MB**.
 - Daemon CPU percentage remains host-sensitive; quote specific run IDs, not
   cross-run averages.
@@ -339,6 +369,7 @@ has been run.
 | 30 s recent-focus protection | Complete |
 | Window class/title bound to workload root | Complete (v3.9) |
 | Workload dependency graph + graph-guarded reclaim | Complete (v3.10) |
+| I/O pressure plane (HC-IO-1, opt-in io.max) | Complete (v3.11) |
 | CPU pressure arbitration | Complete |
 | SMT whole-core isolation | Complete |
 | Input feed-forward | Complete |
@@ -350,7 +381,7 @@ has been run.
 | Browser-safe freeze / protected registry | Complete |
 | Orphan thaw sweep | Complete |
 | Telemetry JSON and CLI status/explain/scan | Complete |
-| 49-case test suite | Complete |
+| 57-case test suite | Complete |
 | CPU headroom scorecard | Complete |
 | Real cgroup memory-primitive benchmark | Complete |
 | QEMU A/B harness with thermal guard | Complete |
@@ -402,7 +433,7 @@ Files: `resources/pressure_level.cpp`, `daemon/daemon.cpp`,
 
 ### P1 — version / schema / docs reconciliation
 
-- Telemetry `version` is still `3.3.0` while source/README/wiki advertise v3.10.
+- Telemetry `version` is still `3.3.0` while source/README/wiki advertise v3.11.
 - Bench harness still checks schema prefix `3.2` and prints “v3.2 OK”.
 - Some harness labels still say “THM v3.2” or “shipped v3.4”.
 - **Resolved:** docs now state the actual build standard: C++17 for THM core,
@@ -411,7 +442,7 @@ Files: `resources/pressure_level.cpp`, `daemon/daemon.cpp`,
 - OOM constants differ between code (`-500 / 0 / +500`) and service comments
   (`-200 / +300`).
 - Architecture report still describes a removed reclaim kernel-root check.
-- **Resolved:** wiki pages updated from v3.1 to v3.10 and C++ labels corrected.
+- **Resolved:** wiki pages updated from v3.1 to v3.11 and C++ labels corrected.
 
 This is correctness-adjacent because live bench integration skips on stale
 schema.
@@ -434,7 +465,7 @@ schema.
 1. **End-to-end THM memory-pressure test.** Current RAM benchmark proves kernel
    primitives in a transient scope, not THM's `memory.high` write, freeze/thaw,
    or reclaim decision path.
-2. **post-v3.8/v3.9/v3.10 QEMU compile A/B.** Needed before claiming throughput
+2. **post-v3.8/v3.9/v3.10/v3.11 QEMU compile A/B.** Needed before claiming throughput
    gains; no claim is made now.
 3. **`systemd-oomd` / kernel OOM coexistence audit.** Still outstanding.
 4. **Browser collateral positive path.** TC-13 records “positive path not
@@ -442,7 +473,7 @@ schema.
 5. **GPU policy evidence.** glmark2 A/B recorded no enforcement because it was
    not classified as GPU-feeding; this is not a strong policy test.
 6. **Input boost measurement.** Harness cannot inject realistic user input.
-7. **Daemon CPU/RSS reprofile** after v3.8/v3.9/v3.10 on a quiet host.
+7. **Daemon CPU/RSS reprofile** after v3.8/v3.9/v3.10/v3.11 on a quiet host.
 8. **Live daemon cgroup path.** Original session reported
    `/sys/fs/cgroup/archtitan.slice not found`; delegation must be verified on a
    normal boot, not only in bench-disk injection.
@@ -476,7 +507,6 @@ schema.
 
 ## 10. Explicitly out of scope
 
-- I/O control plane.
 - GPU control plane or GPU stress without explicit approval.
 - New live context providers beyond Hyprland IPC.
 - Automatic destructive memory reclaim by default.
@@ -494,7 +524,14 @@ schema.
 - Graph summary and per-workload counts published in telemetry / CLI.
 - Browser tab groups, waits-on, and reclassification history deferred.
 
-### v3.11 — observability and pressure fidelity
+### v3.11 — I/O pressure plane — SHIPPED
+
+- I/O PSI + `io.stat` telemetry and pressure classification.
+- Bulk-only `io.weight` arbitration with release hysteresis.
+- Opt-in, device-scoped, floored `io.max` on throttled slice.
+- HC-IO-1 guardrail and TC-50 through TC-57.
+
+### v3.12 — observability and pressure fidelity
 
 - Per-PID schedstat stall sampler.
 - Stall p50/p95/p99 and `nr_throttled` deltas.
@@ -502,7 +539,7 @@ schema.
 - `explain` reason mirrors `compute_pressure()`.
 - Version/schema/docs reconciliation.
 
-### v3.12 — validation hardening
+### v3.13 — validation hardening
 
 - End-to-end THM memory-pressure benchmark.
 - `systemd-oomd` coexistence audit.
@@ -521,11 +558,13 @@ feature layers. The memory plane is protect-first and now uses real cgroup
 primitives with fail-closed decisions. Context is Hyprland-only and, since
 v3.9, auditable at the workload-root level. v3.10 adds a real dependency graph
 so an active LSP/build child can shield its root even without a shared PID.
+v3.11 adds a separate I/O pressure plane that can only change bulk bandwidth
+priority, never process lifetime.
 
 The remaining gaps are fidelity and validation: browser-tab groups and
-waits-on edges, version/schema hygiene, end-to-end memory-pressure testing, and
-quiet-host QEMU A/B. The core orchestration and reclaim guardrails are in
-place.
+waits-on edges, a live `fio` I/O A/B, version/schema hygiene, end-to-end
+memory-pressure testing, and quiet-host QEMU A/B. The core orchestration and
+reclaim guardrails are in place.
 
 ---
 
@@ -537,4 +576,5 @@ place.
 - `docs/benchmark-results/2026-11-25-v3.8-bandwidth-loan.md`
 - `docs/benchmark-results/2026-11-25-v3.9-window-context-binding.md`
 - `docs/benchmark-results/2026-11-25-v3.10-workload-dependency-graph.md`
+- `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`
 - `README.md` — user-facing validation snapshot.

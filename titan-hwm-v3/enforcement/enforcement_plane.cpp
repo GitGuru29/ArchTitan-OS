@@ -326,6 +326,66 @@ CpuSlicePolicy EnforcementPlane::apply_cpu_pressure_policy(PressureLevel cpu_pre
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// apply_io_pressure_policy — v3.11 (HC-IO-1: no process lifetime signals)
+// ─────────────────────────────────────────────────────────────────────────────
+IoSlicePolicy EnforcementPlane::apply_io_pressure_policy(
+        PressureLevel io_pressure,
+        const IoRateMap& throttled_rates,
+        bool allow_io_max) {
+    IoSlicePolicy policy = compute_io_slice_policy(io_pressure, allow_io_max,
+                                                   throttled_rates);
+    effective_io_policy_ = policy;
+
+    // An I/O write failure must never suppress the CPU plane's write path.
+    if (io_write_backoff_ > 0) {
+        --io_write_backoff_;
+        return policy;
+    }
+
+    bool failed = false;
+    if (policy.background_weight != io_written_.background_weight) {
+        if (cgroup_.set_io_weight(SLICE_BACKGROUND, policy.background_weight))
+            io_written_.background_weight = policy.background_weight;
+        else
+            failed = true;
+    }
+    if (policy.throttled_weight != io_written_.throttled_weight) {
+        if (cgroup_.set_io_weight(SLICE_THROTTLED, policy.throttled_weight))
+            io_written_.throttled_weight = policy.throttled_weight;
+        else
+            failed = true;
+    }
+
+    // Restore devices that left the policy before applying the new set. An
+    // all-zero limit serialises to "max", so no stale ceiling survives a
+    // pressure drop or an io.max opt-in being turned off.
+    std::vector<std::string> stale;
+    for (const auto& [dev, limit] : io_written_.throttled_max) {
+        auto it = policy.throttled_max.find(dev);
+        if (it == policy.throttled_max.end() || it->second != limit)
+            stale.push_back(dev);
+    }
+    for (const auto& dev : stale) {
+        if (cgroup_.set_io_max(SLICE_THROTTLED, dev, IoMaxLimit{}))
+            io_written_.throttled_max.erase(dev);
+        else
+            failed = true;
+    }
+
+    for (const auto& [dev, limit] : policy.throttled_max) {
+        auto it = io_written_.throttled_max.find(dev);
+        if (it != io_written_.throttled_max.end() && it->second == limit) continue;
+        if (cgroup_.set_io_max(SLICE_THROTTLED, dev, limit))
+            io_written_.throttled_max[dev] = limit;
+        else
+            failed = true;
+    }
+
+    if (failed) io_write_backoff_ = 5; // 1 s at the 200 ms daemon tick
+    return policy;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // apply_smt_isolation — v3.5 whole-core placement (HC-CPU-1: scheduling only)
 // ─────────────────────────────────────────────────────────────────────────────
 CpuIsolationState EnforcementPlane::apply_smt_isolation(
