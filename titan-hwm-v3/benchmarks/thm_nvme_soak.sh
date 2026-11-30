@@ -243,6 +243,16 @@ else
     log "[daemon] started PID $DAEMON_PID"
 fi
 
+# The daemon creates archtitan.slice on startup; wait for it before snapshots.
+for ((wait_i = 0; wait_i < 15; wait_i++)); do
+    [[ -d "$CGROUP_ROOT" ]] && break
+    sleep 1
+done
+[[ -d "$CGROUP_ROOT" ]] || die "missing $CGROUP_ROOT after daemon startup"
+check_guardrails before || die "$(cat "$ABORT_FILE")"
+write_pressure_snapshot before "$OUT/pressure.txt"
+write_smart before "$OUT/nvme-smart.txt"
+
 # ── Sampler ───────────────────────────────────────────────────────────────────
 sample_once() {
     local ts max_temp nvme_temp cw psi_cpu_s psi_cpu_f psi_io_s psi_io_f psi_mem_s psi_mem_f
