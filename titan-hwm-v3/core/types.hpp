@@ -120,6 +120,7 @@ struct ProcessNode {
     float       cpu_pct    = 0.0f; // % CPU over the last sample window (100% = 1 core)
     uid_t       uid        = 0;   // real UID from stat("/proc/<pid>")
     std::vector<pid_t> children;
+    bool        children_changed = false; // set during /proc refresh; detector consumes it
 
     // Ownership — assigned by OwnershipGraph
     uint32_t    workload_id  = 0;   // 0 = unassigned

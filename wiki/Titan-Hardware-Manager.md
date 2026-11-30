@@ -397,5 +397,5 @@ THM v3.11 is verified using an independent, auditable test harness:
 - **Source Code in OS Repo**: `titan-hwm-v3/` (subsystem in `archtitan-os`)
 - **Systemd Service**: `titan-hwm.service` (`/etc/systemd/system/titan-hwm.service`)
 - **Binary Target**: `/usr/local/bin/titan-hwm-daemon` and `/usr/local/bin/titan-hwm`
-- **Latest Regression Guard**: TC-50–TC-57 for the I/O plane; v3.11 CPU scorecard **8/8** at 43.0°C (wake-up p99 **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput **89.3% retained**); dry-run peak RSS **4564 kB**.
+- **Latest Regression Guard**: 57/57 unit tests; TC-50–TC-57 for the I/O plane; QEMU cgroup I/O A/B; v3.11 CPU scorecard **8/8** at 43.0°C (wake-up p99 **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput **89.3% retained**); interleaved tick-cost A/B **−3.6%** CPU and `/proc refresh` **26.7 → 24.9 ms/tick**; dry-run peak RSS **4836 kB**.
 

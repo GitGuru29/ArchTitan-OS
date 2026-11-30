@@ -256,7 +256,13 @@ Evidence: `2026-11-25-v3.10-workload-dependency-graph.md`.
 - TC-50 through TC-57 added; suite is **57/57**.
 - CPU regression scorecard: **8/8** at 43.0°C; wake-up p99
   **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput
-  **89.3% retained**. Local dry-run RSS **4564 kB (4.5 MB)**.
+  **89.3% retained**. Local dry-run RSS **4836 kB (4.7 MB)** after the tick
+  optimization.
+- Tick-cost pass: single-pass `/proc` stat parsing, in-place `ProcessNode`
+  refresh, child-change booleans, same-tick protection cache, one activity
+  aggregation per workload, live-set cleanup, and 1 Hz telemetry. An
+  interleaved 30-tick A/B at ~321 PIDs reduced `user+sys` CPU **3.6%** and
+  `/proc refresh` **26.7 → 24.9 ms/tick**, with 10/10 paired runs faster.
 
 A live I/O A/B was run in a disposable QEMU/KVM guest using `dd` direct I/O on
 virtio-blk: equal-priority foreground read was 123 MB/s, the THM weight-only
@@ -265,7 +271,8 @@ opt-in 20 MiB/s `io.max` arm raised it to 170 MB/s (+38.2%) while holding the
 background writer to 21.0 MB/s. This validates the kernel primitives, not the
 host NVMe or the live daemon path.
 
-Evidence: `2026-11-30-v3.11-io-pressure-plane.md`.
+Evidence: `2026-11-30-v3.11-io-pressure-plane.md` and
+`2026-11-30-v3.11-daemon-tick-cost.md`.
 
 ---
 
@@ -583,4 +590,5 @@ compile A/B. The core orchestration and reclaim guardrails are in place.
 - `docs/benchmark-results/2026-11-25-v3.9-window-context-binding.md`
 - `docs/benchmark-results/2026-11-25-v3.10-workload-dependency-graph.md`
 - `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`
+- `docs/benchmark-results/2026-11-30-v3.11-daemon-tick-cost.md`
 - `README.md` — user-facing validation snapshot.

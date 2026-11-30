@@ -602,14 +602,23 @@ static bool read_stat_fields(const std::string& d, thm::ProcessNode& n) {
     std::string line;
     if (!std::getline(sf, line)) return false;
 
-    size_t lp = line.find('('), rp = line.rfind(')');
+    const size_t lp = line.find('('), rp = line.rfind(')');
     if (lp == std::string::npos || rp == std::string::npos || rp <= lp) return false;
     n.comm = line.substr(lp + 1, rp - lp - 1);
-    std::istringstream iss(line.substr(rp + 2));
-    iss >> n.proc_state >> n.ppid;
 
-    const long ticks = thm::ExecutionDetector::parse_cpu_ticks(line);
-    if (ticks >= 0) n.cpu_ticks = ticks;
+    // Parse field 3 (state), 4 (ppid), 14 (utime) and 15 (stime) from one
+    // stream over the post-comm tail. The old path built a second substring
+    // and istringstream in ExecutionDetector::parse_cpu_ticks() for the same
+    // line; this keeps the anti-spoof comm parsing but avoids the double parse.
+    std::istringstream iss(line.substr(rp + 2));
+    if (!(iss >> n.proc_state >> n.ppid)) return false;
+
+    std::string skip;
+    for (int field = 5; field <= 13; ++field)
+        if (!(iss >> skip)) return true; // state/ppid are valid; ticks optional
+
+    long utime = 0, stime = 0;
+    if (iss >> utime >> stime) n.cpu_ticks = utime + stime;
     return true;
 }
 
@@ -701,24 +710,37 @@ static void refresh_proc_graph(std::unordered_map<pid_t, thm::ProcessNode>& grap
 
     for (pid_t pid : live) {
         const std::string d = std::to_string(pid);
-        const bool is_new = (graph.find(pid) == graph.end());
-        thm::ProcessNode n = is_new ? thm::ProcessNode{} : graph[pid];
+        auto [it, inserted] = graph.try_emplace(pid);
+        thm::ProcessNode& n = it->second;
         n.pid = pid;
 
         // A process that vanished between readdir and here is dropped.
         if (!read_stat_fields(d, n)) {
-            if (!is_new) graph.erase(pid);
+            if (!inserted) graph.erase(it);
             continue;
         }
-        if (is_new || full_refresh) read_full_fields(d, n);
-        graph[pid] = std::move(n);
+        if (inserted || full_refresh) read_full_fields(d, n);
     }
 
-    // Build child lists (clear first: graph entries are reused now).
-    for (auto& [pid, node] : graph) { (void)pid; node.children.clear(); }
+    // Move last tick's child vectors aside (O(1) per node), rebuild this
+    // tick's children, then reduce the comparison to a bool. The previous
+    // path copied every vector into a persistent prev_children map for the
+    // detector to compare one tick later.
+    std::unordered_map<pid_t, std::vector<pid_t>> prev_children;
+    prev_children.reserve(graph.size());
+    for (auto& [pid, node] : graph) {
+        prev_children.emplace(pid, std::move(node.children));
+        node.children.clear();
+    }
     for (auto& [pid, node] : graph) {
         if (node.ppid > 0 && graph.count(node.ppid))
             graph[node.ppid].children.push_back(pid);
+    }
+    for (auto& [pid, node] : graph) {
+        auto it = prev_children.find(pid);
+        node.children_changed = (it == prev_children.end())
+            ? !node.children.empty()
+            : (node.children != it->second);
     }
 }
 
@@ -890,8 +912,9 @@ int main(int argc, char* argv[]) {
     // ── Proc graph (reused each tick) ───────────────────────────────────────
     std::unordered_map<pid_t, thm::ProcessNode> proc_graph;
 
-    // ── Previous child sets for execution detection ─────────────────────────
-    std::unordered_map<pid_t, std::vector<pid_t>> prev_children;
+    // ── Previous PID set, used only for dead-PID cleanup ─────────────────────
+    // Child-set change detection now happens inside refresh_proc_graph().
+    std::unordered_set<pid_t> previous_proc_pids;
 
     // CPU% from the PREVIOUS tick, available while classifying new processes
     // (ExecutionDetector runs later in the tick, so node.cpu_pct is still 0
@@ -1058,6 +1081,12 @@ int main(int argc, char* argv[]) {
 
         auto tick_start = std::chrono::steady_clock::now();
 
+        // Protection verdicts and comm lookups are memoised only within this
+        // tick. This removes redundant /proc/<pid>/exe readlinks from the
+        // classification, inventory, policy and enforcement passes without
+        // letting a verdict leak into the next tick.
+        registry.begin_tick();
+
         // Cgroup health is the authority for any action that changes process
         // state. If the hierarchy is not delegated, fall back to observation
         // rather than issuing signals THM cannot safely audit.
@@ -1068,6 +1097,11 @@ int main(int argc, char* argv[]) {
         const int full_refresh_period = headless_slow_metadata ? 25 : 5;
         const bool full_proc_refresh =
             (tick_count % full_refresh_period == 0) || proc_graph.empty();
+
+        previous_proc_pids.clear();
+        previous_proc_pids.reserve(proc_graph.size());
+        for (const auto& entry : proc_graph) previous_proc_pids.insert(entry.first);
+
         const auto scan_start = std::chrono::steady_clock::now();
         refresh_proc_graph(proc_graph, full_proc_refresh);
         scan_us_total += std::chrono::duration_cast<std::chrono::microseconds>(
@@ -1133,6 +1167,7 @@ int main(int argc, char* argv[]) {
 
         for (auto& [pid, node] : proc_graph) {
             ++processes_seen;
+            registry.note_comm(pid, node.comm);
             if (registry.is_protected(pid, node.comm)) {
                 ++processes_protected;
                 protected_pids.push_back(pid);
@@ -1337,11 +1372,9 @@ int main(int argc, char* argv[]) {
 
         // ── (e) Detect execution state per process + aggregate ──────────────
         for (auto& [pid, node] : proc_graph) {
-            auto& prev = prev_children[pid];
-            // stat was already read by refresh_proc_graph this tick; passing
-            // the ticks avoids a second open/read per PID in the detector.
-            detector.detect(node, prev, node.cpu_ticks);
-            prev = node.children; // snapshot for next tick
+            // stat and child-set comparison were already done by
+            // refresh_proc_graph this tick; no vector copy is needed here.
+            detector.detect(node, node.children_changed, node.cpu_ticks);
             last_cpu_pct[pid] = node.cpu_pct; // reused by classification next tick
         }
 
@@ -1350,6 +1383,11 @@ int main(int argc, char* argv[]) {
         // current tick's state for *all* workloads before any reclaim check.
         std::unordered_map<uint32_t, thm::Workload> all_workloads;
         all_workloads.reserve(workload_mgr.all_ids().size());
+        // aggregate() depends only on wl->pids and this tick's graph, neither
+        // of which workload_mgr.tick() mutates. Reuse the state-pass result in
+        // the policy pass instead of walking every workload a second time.
+        std::unordered_map<uint32_t, thm::ActivityState> activity_by_id;
+        activity_by_id.reserve(workload_mgr.all_ids().size());
 
         for (uint32_t id : workload_mgr.all_ids()) {
             auto* wl = workload_mgr.get(id);
@@ -1373,6 +1411,7 @@ int main(int argc, char* argv[]) {
                 root_it != proc_graph.end() ? &root_it->second : nullptr);
 
             thm::ActivityState activity = detector.aggregate(*wl, proc_graph);
+            activity_by_id[id] = activity;
             workload_mgr.tick(*wl, *ws, activity, pressure);
 
             all_workloads[id] = *wl;
@@ -1400,7 +1439,10 @@ int main(int argc, char* argv[]) {
             const thm::WorkspaceState* ws = &default_ws;
             auto ws_it = workspaces.find(wl->workspace_id);
             if (ws_it != workspaces.end()) ws = &ws_it->second;
-            thm::ActivityState activity = detector.aggregate(*wl, proc_graph);
+            auto ait = activity_by_id.find(id);
+            thm::ActivityState activity =
+                (ait != activity_by_id.end()) ? ait->second
+                                              : detector.aggregate(*wl, proc_graph);
 
             // Observation-only workloads never enter the memory/signal policy
             // plane (no FREEZE, no RECLAIM, no memory.high throttle — TC-14/15).
@@ -1745,13 +1787,12 @@ int main(int argc, char* argv[]) {
 
         // ── (h) Clean up dead processes ─────────────────────────────────────
         std::vector<pid_t> dead;
-        for (const auto& [pid, _] : prev_children) {
+        for (pid_t pid : previous_proc_pids) {
             if (!proc_graph.count(pid)) dead.push_back(pid);
         }
         for (pid_t pid : dead) {
             ownership.remove(pid);
             detector.remove_baseline(pid);
-            prev_children.erase(pid);
             last_cpu_pct.erase(pid);
         }
 
@@ -1768,10 +1809,9 @@ int main(int argc, char* argv[]) {
 
         // Evict worklets whose member processes have all exited (or were
         // reclaimed this tick) so the workload registry never outlives its
-        // processes. ::kill(pid, 0) == 0 means the pid still exists — but a
-        // zombie also answers 0, so consult the tick's proc_graph and treat
-        // state 'Z' as exited. Without this a workload whose root is an
-        // unreaped zombie is never evicted.
+        // processes. live_pids was built from this tick's proc_graph with
+        // zombies already excluded, so reuse it instead of issuing a
+        // ::kill(pid, 0) probe for every workload member.
         std::vector<uint32_t> expired;
         for (uint32_t wl_id : workload_mgr.all_ids()) {
             auto* wl = workload_mgr.get(wl_id);
@@ -1779,10 +1819,7 @@ int main(int argc, char* argv[]) {
             bool any_live = false;
             for (pid_t p : wl->pids) {
                 if (p <= 1) continue;
-                if (::kill(p, 0) != 0) continue;
-                auto node = proc_graph.find(p);
-                if (node != proc_graph.end() && node->second.proc_state == 'Z')
-                    continue;
+                if (!live_pids.count(p)) continue;
                 any_live = true;
                 break;
             }
@@ -1794,11 +1831,11 @@ int main(int argc, char* argv[]) {
         }
 
         // ── (i) Publish telemetry snapshot ──────────────────────────────────
-        // Building the snapshot walks every workload/PID, and publish() serialises
-        // it. In headless bulk mode 1 Hz is plenty for `titan-hwm status`; the
-        // policy/enforcement path above still runs at the full 200 ms tick.
-        const bool publish_snapshot =
-            !headless_slow_metadata || (tick_count % 5 == 0);
+        // Building the snapshot walks every workload/PID and publish()
+        // serialises it. Telemetry is a 1 Hz observability channel in every
+        // mode (the previous headless-only gate sent 5 JSON payloads/second
+        // on a normal desktop); policy and enforcement still run at 200 ms.
+        const bool publish_snapshot = (tick_count % 5 == 0);
         if (publish_snapshot) {
             thm::TelemetrySnapshot snap;
             snap.timestamp_ms = std::chrono::duration_cast<std::chrono::milliseconds>(

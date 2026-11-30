@@ -100,9 +100,24 @@ bool ProtectedRegistry::exe_is_browser(pid_t pid) const {
 //   2. Protected name set (comm match)
 //   3. Protected exe prefix (anti-spoof cross-check)
 // ─────────────────────────────────────────────────────────────────────────────
-bool ProtectedRegistry::is_protected(pid_t pid, const std::string& comm) const {
+void ProtectedRegistry::begin_tick() {
     std::lock_guard<std::mutex> lk(mtx_);
+    tick_cache_.clear();
+    cache_enabled_ = true;
+}
 
+void ProtectedRegistry::note_comm(pid_t pid, const std::string& comm) {
+    std::lock_guard<std::mutex> lk(mtx_);
+    if (!cache_enabled_) return;
+    auto& e = tick_cache_[pid];
+    // A changed comm invalidates this tick's cached verdict; the exe
+    // cross-check must be redone before the new comm can be trusted.
+    if (e.has_result && e.result_comm != comm) e.has_result = false;
+    e.observed_comm = comm;
+}
+
+bool ProtectedRegistry::is_protected_uncached(pid_t pid,
+                                              const std::string& comm) const {
     // Step 1: explicitly registered PIDs (highest confidence)
     if (explicit_pids_.count(pid)) return true;
 
@@ -123,14 +138,43 @@ bool ProtectedRegistry::is_protected(pid_t pid, const std::string& comm) const {
     return exe_is_protected(pid);
 }
 
+bool ProtectedRegistry::is_protected(pid_t pid, const std::string& comm) const {
+    std::lock_guard<std::mutex> lk(mtx_);
+    auto& e = tick_cache_[pid];
+    e.observed_comm = comm;
+
+    // Same tick, same comm: reuse the exe cross-check result. begin_tick()
+    // clears this before every daemon tick, so no verdict survives a tick.
+    // Standalone callers never enable the cache and always get a fresh check.
+    if (cache_enabled_ && e.has_result && e.result_comm == comm)
+        return e.protected_result;
+
+    const bool result = is_protected_uncached(pid, comm);
+    if (cache_enabled_) {
+        e.result_comm = comm;
+        e.protected_result = result;
+        e.has_result = true;
+    }
+    return result;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // is_protected_any — returns true if ANY pid in the list is protected
 // Used by enforcement paths that operate on whole workloads
 // ─────────────────────────────────────────────────────────────────────────────
 bool ProtectedRegistry::is_protected_any(const std::vector<pid_t>& pids) const {
     for (pid_t pid : pids) {
-        // Read comm from /proc for the name check — avoids requiring caller to pass it
-        if (is_protected(pid, read_comm(pid))) return true;
+        // Prefer the comm captured from this tick's /proc stat snapshot. Only
+        // fall back to a fresh read_comm() for callers outside the daemon.
+        std::string comm;
+        {
+            std::lock_guard<std::mutex> lk(mtx_);
+            auto it = cache_enabled_ ? tick_cache_.find(pid) : tick_cache_.end();
+            if (it != tick_cache_.end() && !it->second.observed_comm.empty())
+                comm = it->second.observed_comm;
+        }
+        if (comm.empty()) comm = read_comm(pid);
+        if (is_protected(pid, comm)) return true;
     }
     return false;
 }
