@@ -53,9 +53,11 @@ Real 7h heavy-duty run on the host NVMe:
 
 ```bash
 cd /home/msfvenom/custom-os-build-io
-CONFIRM_NVME_ENDURANCE=1 sudo \
+sudo env CONFIRM_NVME_ENDURANCE=1 \
   ./titan-hwm-v3/benchmarks/thm_nvme_soak.sh --yes --duration 25200
 ```
+
+Use `sudo env ...` so the confirmation variable survives sudo's environment reset.
 
 Useful overrides:
 
