@@ -55,7 +55,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
     hl.exec_cmd("systemctl --user restart xdg-desktop-portal-hyprland 2>/dev/null || true")
-    hl.exec_cmd("titan-qs-start")
+    hl.exec_cmd("qs -c ii")
     hl.exec_cmd("titan-shell --daemon")
     hl.exec_cmd("titan-focus --daemon")
     hl.exec_cmd("bash -c 'sleep 1 && waybar'")
@@ -92,18 +92,12 @@ local function superBind(combo, action, opts)
 end
 
 -- Shell & Utilities (ArchTitan Central Command Palette & Spotlight)
--- Bind each action chord exactly ONCE. Hyprland resolves key names case-insensitively
+-- Bind each chord exactly ONCE. Hyprland resolves key names case-insensitively
 -- and by keycode, so "space"/"Space" and "Tab"/"tab"/"ISO_Left_Tab" all match
 -- the same physical key. Binding more than one variant runs the command twice
--- and `--toggle` closes the window it just opened. The
--- searchToggleReleaseInterrupt binds below are release guards, not actions.
+-- and `--toggle` closes the window it just opened.
 superBind(mainMod .. " + Space", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Super+Space: Titan Spotlight
--- Suppress Quickshell's bare-Super release toggle, otherwise the overview
--- opened here is closed again as soon as Super is released.
-hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:searchToggleReleaseInterrupt"), { description = "Shell: Keep overview open on Super release" })
--- Route through the wrapper: it starts Quickshell if needed and falls back to
--- its IPC handler when a global shortcut handler is unavailable.
-superBind(mainMod .. " + Tab", hl.dsp.exec_cmd("titan-workspace-hud --toggle"), { description = "Shell: Toggle overview" })
+hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:overviewWorkspacesToggle"), { description = "Shell: Toggle overview" })
 hl.bind(mainMod .. " + D", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Window: Maximize" })
 superBind(mainMod .. " + R", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Super+R: Secondary App runner (Spotlight)
 superBind(mainMod .. " + slash", hl.dsp.exec_cmd("titan-menu --toggle"))        -- Help & Shortcuts Cheat Sheet (Super+/)
@@ -449,10 +443,7 @@ hl.layer_rule({ match = { namespace = "quickshell:mediaControls" }, ignore_alpha
 hl.layer_rule({ match = { namespace = "quickshell:popup" }, ignore_alpha = 1 })
 
 -- Host Quickshell Media Controls -- SUPER+M toggle
--- Same release guard for the media chord.
-hl.bind(mainMod .. " + M", hl.dsp.global("quickshell:searchToggleReleaseInterrupt"), { description = "Shell: Keep media controls clean on Super release" })
--- Same wrapper approach for media controls (IPC-first, global fallback).
-superBind(mainMod .. " + M", hl.dsp.exec_cmd("titan-media-hud --toggle"), { description = "Shell: Toggle media controls" })
+hl.bind(mainMod .. " + M", hl.dsp.global("quickshell:mediaControlsToggle"), { description = "Shell: Toggle media controls" })
 -- Media keys & shortcuts (Matched to Host OS)
 hl.bind(mainMod .. " + ALT + P", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play/pause media" })
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Media: Next track" })

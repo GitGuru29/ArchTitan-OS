@@ -26,7 +26,6 @@ BINARIES=(
     "qs"
     "quickshell"
     "titan-shell"
-    "titan-qs-start"
     "titan-workspace-hud"
     "titan-adaptive-wallpaper"
     "archtitan-settings"
@@ -88,18 +87,6 @@ if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/ArchTitan" ]; then
     sudo cp -rP "$REPO_DIR/airootfs/usr/lib/qt6/qml/ArchTitan" "$PEN_ROOT/usr/lib/qt6/qml/"
     echo "  -> Installed ArchTitan TitanUI QML modules"
 fi
-# Quickshell's AI chat imports org.kde.syntaxhighlighting. Without this module
-# the whole shell config fails to load, so no global shortcuts or IPC handlers.
-if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/org/kde/syntaxhighlighting" ]; then
-    sudo mkdir -p "$PEN_ROOT/usr/lib/qt6/qml/org/kde"
-    sudo cp -a "$REPO_DIR/airootfs/usr/lib/qt6/qml/org/kde/syntaxhighlighting" "$PEN_ROOT/usr/lib/qt6/qml/org/kde/"
-    echo "  -> Installed org.kde.syntaxhighlighting QML module"
-fi
-if [ -d "$REPO_DIR/airootfs/usr/share/org.kde.syntax-highlighting" ]; then
-    sudo mkdir -p "$PEN_ROOT/usr/share/org.kde.syntax-highlighting"
-    sudo cp -a "$REPO_DIR/airootfs/usr/share/org.kde.syntax-highlighting/." "$PEN_ROOT/usr/share/org.kde.syntax-highlighting/"
-    echo "  -> Installed syntax-highlighting definitions"
-fi
 if ls "$REPO_DIR/airootfs/usr/lib/libjemalloc.so"* 1>/dev/null 2>&1; then
     sudo cp -P "$REPO_DIR/airootfs/usr/lib/libjemalloc.so"* "$PEN_ROOT/usr/lib/" 2>/dev/null || true
 fi
@@ -109,11 +96,6 @@ fi
 if ls "$REPO_DIR/airootfs/usr/lib/libdwarf.so"* 1>/dev/null 2>&1; then
     sudo cp -P "$REPO_DIR/airootfs/usr/lib/libdwarf"* "$PEN_ROOT/usr/lib/" 2>/dev/null || true
     echo "  -> Installed libdwarf for quickshell"
-fi
-# Required by the org.kde.syntaxhighlighting QML plugin imported by Quickshell.
-if [ -e "$REPO_DIR/airootfs/usr/lib/libKF6SyntaxHighlighting.so.6" ]; then
-    sudo cp -a "$REPO_DIR/airootfs/usr/lib/libKF6SyntaxHighlighting.so"* "$PEN_ROOT/usr/lib/" 2>/dev/null || true
-    echo "  -> Installed libKF6SyntaxHighlighting for quickshell"
 fi
 if [ -d "$REPO_DIR/airootfs/usr/share/fonts/TTF/illogical-impulse-google-sans-flex" ]; then
     sudo mkdir -p "$PEN_ROOT/usr/share/fonts/TTF"
