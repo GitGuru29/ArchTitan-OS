@@ -54,17 +54,23 @@ For a rehearsal on a machine without a writable `archtitan.slice`, add
 - Requires root.
 - Forces `THM_ALLOW_DESTRUCTIVE_RECLAIM` and `THM_ALLOW_IO_MAX` unset.
 - Refuses to continue if any thermal zone is above 60°C.
-- Requires cgroup v2 with `cpu`, `memory`, `io`, and `pids` controllers.
+- Requires cgroup v2 with `cpu`, `memory`, `io`, and `pids` controllers; both
+  `cgroup2` and the `cgroup2fs` spelling emitted by the current archiso kernel
+  are accepted.
 - Starts `archtitan.slice` via systemd if present; otherwise creates a disposable
   hierarchy with the expected sub-slices.
 - Verifies that `archtitan-latency.slice` has no `cpu.max` cap and no `cpu.idle`.
 - Verifies that protected, active, and latency slices have no active `io.max`.
-- Starts four controlled CPU burners.
+- Starts four controlled CPU burners as uid-1000 session roots via `setpriv`
+  (falling back to `runuser`, then plain `setsid` `sh`). This is what lets the
+  headless observation path admit them as workloads without Hyprland.
 - Runs `titan-hwm-daemon --ticks 60` with **no** `--dry-run` by default.
 - Captures before/after cgroup state, PSI pressure, thermal state, daemon logs,
   and telemetry JSON.
-- Kills the burners on exit via a trap.
-- Writes `results/<utc-timestamp>/` and a sibling `evidence.tar.gz`.
+- Kills each burner's own process group on exit via a trap, so wrapper processes
+  cannot leave an orphan CPU hog.
+- Writes `results/<utc-timestamp>/` and a sibling `evidence.tar.gz`, including
+  `burners_ps.txt` and `burners_tree.txt` snapshots of the controlled load.
 
 ## 4. Evidence to send back
 
@@ -75,6 +81,7 @@ Copy these from the printed results directory:
 - `telemetry.json`
 - `cgroup-snapshots.txt`
 - `pressure.txt`
+- `burners_ps.txt` and `burners_tree.txt` (help explain observed workloads)
 - `evidence.tar.gz`
 
 Do not reboot before copying them; the live ISO discards the results directory.
