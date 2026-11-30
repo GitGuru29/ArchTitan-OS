@@ -1,8 +1,0 @@
-# GitHub Linguist: the Quickshell / Illogical Impulse tree copied into the
-# live image is vendored third-party configuration, not ArchTitan source.
-# The same tree is duplicated for skel, the default user and root, which
-# otherwise makes QML the repository's top language ahead of the C++ code.
-airootfs/etc/skel/.config/quickshell/** linguist-vendored
-airootfs/home/archtitan/.config/quickshell/** linguist-vendored
-airootfs/root/.config/quickshell/** linguist-vendored
-airootfs/usr/lib/qt6/qml/Quickshell/** linguist-vendored

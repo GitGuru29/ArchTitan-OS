@@ -28,13 +28,13 @@ ShellRoot {
         FirstRunExperience.load()
         ConflictKiller.load()
         Cliphist.refresh()
-        // ArchTitan: wallpaper is handled by swaybg + titan-wallpaper-restore.
+        Wallpapers.load()
         Updates.load()
     }
 
 
     // Panel families
-    property list<string> families: ["ii", "waffle", "titan"]
+    property list<string> families: ["ii", "waffle"]
     function cyclePanelFamily() {
         const currentIndex = families.indexOf(Config.options.panelFamily)
         const nextIndex = (currentIndex + 1) % families.length
@@ -55,11 +55,6 @@ ShellRoot {
     PanelFamilyLoader {
         identifier: "waffle"
         component: WaffleFamily {}
-    }
-
-    PanelFamilyLoader {
-        identifier: "titan"
-        component: TitanMinimal {}
     }
 
 

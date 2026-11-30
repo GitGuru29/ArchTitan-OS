@@ -91,14 +91,17 @@ Scope {
             color: "transparent"
             WlrLayershell.namespace: "quickshell:mediaControls"
 
-            // ArchTitan: center the HUD directly under the waybar dynamic island.
-            // With no horizontal anchors, Quickshell centers the panel on screen.
             anchors {
-                top: true
+                top: !Config.options.bar.bottom || Config.options.bar.vertical
+                bottom: Config.options.bar.bottom && !Config.options.bar.vertical
+                left: !(Config.options.bar.vertical && Config.options.bar.bottom)
+                right: Config.options.bar.vertical && Config.options.bar.bottom
             }
             margins {
-                // waybar = margin-top 8 + height 38, plus a small breathing gap.
-                top: Appearance.sizes.barHeight + 8
+                top: Config.options.bar.vertical ? ((panelWindow.screen.height / 2) - widgetHeight * 1.5) : Appearance.sizes.barHeight
+                bottom: Appearance.sizes.barHeight
+                left: Config.options.bar.vertical ? Appearance.sizes.barHeight : ((panelWindow.screen.width / 2) - (osdWidth / 2) - widgetWidth)
+                right: Appearance.sizes.barHeight
             }
 
             mask: Region {
