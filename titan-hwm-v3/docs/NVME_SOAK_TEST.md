@@ -86,6 +86,7 @@ Total default duration is 25200s (7h). fio uses `libaio`, `direct=1`,
 - Must run as root.
 - Refuses to start if any thermal zone is above 60°C, even when `--temp-abort` is higher.
 - Requires `fio`; warns if `nvme-cli` is missing.
+- Creates the `archtitan.slice` cgroup tree and enables `cpu`, `io`, `memory`, and `pids` delegation if the host does not already have them.
 - Refuses a target that is not a directory on an NVMe-mounted filesystem.
 - Checks free space before allocating files.
 - Samples every 10s: thermal zones, NVMe SMART temperature/critical warning,

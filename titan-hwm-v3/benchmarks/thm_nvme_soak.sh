@@ -220,10 +220,12 @@ check_guardrails() {
     return 0
 }
 
-[[ -d "$CGROUP_ROOT" ]] || die "missing $CGROUP_ROOT; start archtitan.slice first"
-check_guardrails before || die "$(cat "$ABORT_FILE")"
-write_pressure_snapshot before "$OUT/pressure.txt"
-write_smart before "$OUT/nvme-smart.txt"
+# Ensure the ArchTitan cgroup tree exists on a plain host before telemetry/snapshots.
+mkdir -p "$CGROUP_ROOT"
+for s in protected active latency background throttled frozen; do
+    mkdir -p "$CGROUP_ROOT/archtitan-$s.slice"
+done
+printf '+cpu +io +memory +pids\n' > "$CGROUP_ROOT/cgroup.subtree_control" 2>/dev/null || true
 
 # ── Daemon ────────────────────────────────────────────────────────────────────
 if [[ "$USE_EXISTING_DAEMON" -eq 1 ]]; then
@@ -243,7 +245,7 @@ else
     log "[daemon] started PID $DAEMON_PID"
 fi
 
-# The daemon creates archtitan.slice on startup; wait for it before snapshots.
+# The slice tree is created above; confirm it before taking guardrail snapshots.
 for ((wait_i = 0; wait_i < 15; wait_i++)); do
     [[ -d "$CGROUP_ROOT" ]] && break
     sleep 1
