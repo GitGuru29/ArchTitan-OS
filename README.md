@@ -135,8 +135,11 @@ A real-enforcement live-USB kit is also available for the bootable pen:
 stages the current daemon, and the bundled
 `thm-live-usb-run.sh` runs it from the booted ISO with destructive reclaim and
 `io.max` forced off. Instructions are in
-[`LIVE_USB_REAL_RUN.md`](titan-hwm-v3/docs/LIVE_USB_REAL_RUN.md). This harness is
-prepared and rehearsed in `--dry-run`; the physical pen run is still pending.
+[`LIVE_USB_REAL_RUN.md`](titan-hwm-v3/docs/LIVE_USB_REAL_RUN.md). A QEMU real-enforcement rehearsal passed on 2026-11-30 (archiso `cgroup2fs`,
+60 ticks, clean exit, 5 observed burners moved to `archtitan-background.slice`
+with `cpu.weight=10`/`cpu.max=25000`, latency/frozen/`io.max` guardrails clean);
+the physical pen boot is still pending. See
+[`2026-11-30-v3.11-live-usb-qemu-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-live-usb-qemu-real-enforcement.md).
 
 ### 2.  ArchTitan Settings (`archtitan-settings`)
 * **Lead:** `@GitGuru29` | **Location:** `archtitan-settings/`
