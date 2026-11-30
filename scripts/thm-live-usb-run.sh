@@ -108,7 +108,9 @@ SUMMARY="$WORKDIR/summary.txt"
 cleanup() {
     local p
     for p in "${BURNER_PIDS[@]}"; do
-        kill "$p" 2>/dev/null || true
+        # setsid gives each burner its own process group; tear down the whole
+        # group so runuser/shell wrappers cannot leave an orphan CPU hog.
+        kill -TERM -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null || true
     done
     [ "${#BURNER_PIDS[@]}" -eq 0 ] || wait 2>/dev/null || true
 }
@@ -192,7 +194,10 @@ check_thermal() {
 setup_cgroups() {
     local fstype root_controllers c current
     fstype="$(stat -fc %T /sys/fs/cgroup 2>/dev/null || echo unknown)"
-    [ "$fstype" = "cgroup2" ] || die "cgroup v2 required, got '$fstype'"
+    case "$fstype" in
+        cgroup2|cgroup2fs) : ;;
+        *) die "cgroup v2 required, got '$fstype'" ;;
+    esac
 
     root_controllers="$(cat /sys/fs/cgroup/cgroup.controllers 2>/dev/null || true)"
     for c in cpu memory io pids; do
@@ -323,12 +328,39 @@ start_burners() {
     note "[*] Starting $BURNER_COUNT controlled CPU burners"
     : > "$WORKDIR/burners.txt"
     for ((i = 0; i < BURNER_COUNT; i++)); do
-        sh -c 'while :; do :; done' </dev/null >/dev/null 2>&1 &
+        # setsid makes each burner its own session-tree root. Prefer the
+        # live ISO's archtitan user so THM's observation fallback admits the
+        # job without waiting for a high-CPU root-owned exemption.
+        local uid gid
+        uid="$(id -u archtitan 2>/dev/null || echo)"
+        gid="$(id -g archtitan 2>/dev/null || echo)"
+        if command -v setsid >/dev/null 2>&1 && \
+           command -v setpriv >/dev/null 2>&1 && \
+           [ -n "$uid" ] && [ -n "$gid" ]; then
+            # setpriv execs the shell directly, so the PID we track is the
+            # actual uid>=1000 CPU burner rather than a runuser wrapper.
+            setsid setpriv --reuid="$uid" --regid="$gid" --clear-groups \
+                sh -c 'while :; do :; done' </dev/null >/dev/null 2>&1 &
+        elif command -v setsid >/dev/null 2>&1 && \
+             command -v runuser >/dev/null 2>&1 && \
+             id archtitan >/dev/null 2>&1; then
+            setsid runuser -u archtitan -- sh -c 'while :; do :; done' \
+                </dev/null >/dev/null 2>&1 &
+        elif command -v setsid >/dev/null 2>&1; then
+            setsid sh -c 'while :; do :; done' </dev/null >/dev/null 2>&1 &
+        else
+            sh -c 'while :; do :; done' </dev/null >/dev/null 2>&1 &
+        fi
         p=$!
         BURNER_PIDS+=("$p")
         echo "$p" >> "$WORKDIR/burners.txt"
     done
     sleep 1
+    ps -o pid,ppid,sid,uid,stat,comm,args -p "${BURNER_PIDS[*]}" \
+        >> "$WORKDIR/burners_ps.txt" 2>/dev/null || true
+    ps -eo pid,ppid,sid,uid,stat,comm,args 2>/dev/null | \
+        grep -E 'setpriv|runuser|while :' | grep -v grep \
+        >> "$WORKDIR/burners_tree.txt" 2>/dev/null || true
 }
 
 run_daemon() {
