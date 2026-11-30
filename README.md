@@ -130,6 +130,14 @@ ArchTitan provides a suite of native C++ and Qt6 applications built specifically
 
 Detailed reports live in [`titan-hwm-v3/docs/benchmark-results/`](titan-hwm-v3/docs/benchmark-results/). The full v3 progress/roadmap rollup is [`THM_V3_STATUS_AND_ROADMAP.md`](titan-hwm-v3/docs/THM_V3_STATUS_AND_ROADMAP.md).
 
+A real-enforcement live-USB kit is also available for the bootable pen:
+[`scripts/thm-live-usb-prepare.sh`](scripts/thm-live-usb-prepare.sh) builds and
+stages the current daemon, and the bundled
+`thm-live-usb-run.sh` runs it from the booted ISO with destructive reclaim and
+`io.max` forced off. Instructions are in
+[`LIVE_USB_REAL_RUN.md`](titan-hwm-v3/docs/LIVE_USB_REAL_RUN.md). This harness is
+prepared and rehearsed in `--dry-run`; the physical pen run is still pending.
+
 ### 2.  ArchTitan Settings (`archtitan-settings`)
 * **Lead:** `@GitGuru29` | **Location:** `archtitan-settings/`
 * Unified C++/Qt system control center featuring:

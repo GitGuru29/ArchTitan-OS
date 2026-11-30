@@ -557,7 +557,8 @@ schema.
 - End-to-end THM memory-pressure benchmark.
 - `systemd-oomd` coexistence audit.
 - Quiet-host QEMU A/B after v3.8/v3.9 features.
-- Current daemon CPU/RSS reprofile.
+- ~~Current daemon CPU/RSS reprofile~~ — done in the v3.11 tick-cost A/B.
+- Physical live-USB real-enforcement run: scripted and dry-run rehearsed, awaiting execution.
 - Browser positive-path test on a live session.
 
 ---
@@ -591,4 +592,5 @@ compile A/B. The core orchestration and reclaim guardrails are in place.
 - `docs/benchmark-results/2026-11-25-v3.10-workload-dependency-graph.md`
 - `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`
 - `docs/benchmark-results/2026-11-30-v3.11-daemon-tick-cost.md`
+- `docs/LIVE_USB_REAL_RUN.md` — physical live-USB enforcement harness.
 - `README.md` — user-facing validation snapshot.
