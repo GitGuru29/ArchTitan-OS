@@ -83,6 +83,15 @@ class ProtectedRegistry {
 public:
     // ─── Query ───────────────────────────────────────────────────────────────
 
+    // Clear the same-tick identity/result cache. The daemon calls this once at
+    // the top of every 200 ms tick so protection never reuses a stale verdict.
+    void begin_tick();
+
+    // Feed the fresh comm from this tick's /proc stat snapshot. Subsequent
+    // is_protected()/is_protected_any() calls reuse it instead of reopening
+    // /proc/<pid>/stat, while exe cross-checks are still performed once/tick.
+    void note_comm(pid_t pid, const std::string& comm);
+
     // Returns true if this pid/comm combination must never be signalled or frozen.
     // Checks in order: explicit PID registration, name set, exe path prefix.
     bool is_protected(pid_t pid, const std::string& comm) const;
@@ -124,6 +133,19 @@ private:
 
     // Resolve /proc/<pid>/exe and check against browser_exe_prefixes().
     bool exe_is_browser(pid_t pid) const;
+
+    // Uncached implementation of the hard-tier check. is_protected() memoises
+    // the result for the current tick after calling this once per pid+comm.
+    bool is_protected_uncached(pid_t pid, const std::string& comm) const;
+
+    struct TickEntry {
+        std::string observed_comm;
+        std::string result_comm;
+        bool has_result = false;
+        bool protected_result = false;
+    };
+    mutable std::unordered_map<pid_t, TickEntry> tick_cache_;
+    bool cache_enabled_ = false; // opted in by begin_tick() from the daemon loop
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -51,9 +51,13 @@ rates at 50%, CRITICAL at 25%, with hard floors of 8 MiB/s and 100 IOPS per
 device so bulk work still progresses. Telemetry exposes an `io` object, and
 `status` / `pressure` print the current decision.
 
-No live I/O A/B is claimed: `fio` was unavailable and `archtitan.slice` was not
-writable from the development session. The deterministic TC-50–TC-57 evidence
-is documented in `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`.
+A live I/O A/B was run in a disposable QEMU/KVM guest with `dd` direct I/O on a
+virtio-blk scratch disk. Equal-priority foreground read was 123 MB/s; the
+weight-only policy raised it to 146 MB/s (+18.7%) while background retained
+93.1% of throughput. The opt-in 20 MiB/s `io.max` arm reached 170 MB/s (+38.2%)
+and held background write to 21.0 MB/s. This validates the cgroup primitives,
+not host NVMe or the full daemon path; host `fio` evidence is still outstanding.
+Details are in `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`.
 
 ---
 
@@ -393,5 +397,6 @@ THM v3.11 is verified using an independent, auditable test harness:
 - **Source Code in OS Repo**: `titan-hwm-v3/` (subsystem in `archtitan-os`)
 - **Systemd Service**: `titan-hwm.service` (`/etc/systemd/system/titan-hwm.service`)
 - **Binary Target**: `/usr/local/bin/titan-hwm-daemon` and `/usr/local/bin/titan-hwm`
-- **Latest Regression Guard**: TC-50–TC-57 for the I/O plane; v3.11 CPU scorecard **8/8** at 43.0°C (wake-up p99 **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput **89.3% retained**); dry-run peak RSS **4564 kB**.
+- **Latest Regression Guard**: 57/57 unit tests; TC-50–TC-57 for the I/O plane; QEMU cgroup I/O A/B; v3.11 CPU scorecard **8/8** at 43.0°C (wake-up p99 **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput **89.3% retained**); interleaved tick-cost A/B **−3.6%** CPU and `/proc refresh` **26.7 → 24.9 ms/tick**; dry-run peak RSS **4836 kB**.
+- **Live USB Real-Run Kit**: `scripts/thm-live-usb-prepare.sh` stages the current daemon to a writable pen partition, and the bundled `thm-live-usb-run.sh` runs real enforcement with destructive reclaim and `io.max` forced off. A QEMU real-enforcement rehearsal passed on 2026-11-30 (archiso `cgroup2fs`, 60 ticks, clean exit, 5 observed burners moved to `archtitan-background.slice` with `cpu.weight=10`/`cpu.max=25000`, latency/frozen/`io.max` guardrails clean); the physical pen boot is still pending.
 

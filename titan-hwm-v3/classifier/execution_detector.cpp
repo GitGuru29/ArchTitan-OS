@@ -75,6 +75,12 @@ float ExecutionDetector::cpu_pct(long t0, long t1, int sample_ms) {
 void ExecutionDetector::detect(ProcessNode& node,
                                 const std::vector<pid_t>& prev_children,
                                 long sampled_ticks) {
+    detect(node, node.children != prev_children, sampled_ticks);
+}
+
+void ExecutionDetector::detect(ProcessNode& node,
+                                bool children_changed,
+                                long sampled_ticks) {
     const pid_t pid = node.pid;
 
     // ── Signal 1: CPU tick delta (tick-to-tick non-blocking observation) ─
@@ -120,7 +126,9 @@ void ExecutionDetector::detect(ProcessNode& node,
     node.cpu_ticks = (t1 >= 0) ? t1 : node.cpu_ticks;
 
     // ── Signal 2: Child set changed ────────────────────────────────────────
-    bool children_changed = (node.children != prev_children);
+    // children_changed is supplied by the caller (the /proc refresh computes
+    // it while replacing the child list). The vector overload above derives
+    // the same boolean for standalone tests and legacy callers.
 
     // ── Signal 3: Kernel proc state ───────────────────────────────────────
     // R = running, D = uninterruptible I/O (e.g. waiting for disk during compile)

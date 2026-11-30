@@ -256,13 +256,23 @@ Evidence: `2026-11-25-v3.10-workload-dependency-graph.md`.
 - TC-50 through TC-57 added; suite is **57/57**.
 - CPU regression scorecard: **8/8** at 43.0°C; wake-up p99
   **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput
-  **89.3% retained**. Local dry-run RSS **4564 kB (4.5 MB)**.
+  **89.3% retained**. Local dry-run RSS **4836 kB (4.7 MB)** after the tick
+  optimization.
+- Tick-cost pass: single-pass `/proc` stat parsing, in-place `ProcessNode`
+  refresh, child-change booleans, same-tick protection cache, one activity
+  aggregation per workload, live-set cleanup, and 1 Hz telemetry. An
+  interleaved 30-tick A/B at ~321 PIDs reduced `user+sys` CPU **3.6%** and
+  `/proc refresh` **26.7 → 24.9 ms/tick**, with 10/10 paired runs faster.
 
-No live I/O A/B was run: `fio` is unavailable and `archtitan.slice` is not
-writable from the development session. The deterministic policy tests above
-are the evidence for v3.11; no I/O throughput improvement is claimed.
+A live I/O A/B was run in a disposable QEMU/KVM guest using `dd` direct I/O on
+virtio-blk: equal-priority foreground read was 123 MB/s, the THM weight-only
+policy raised it to 146 MB/s (+18.7%) while background retained 93.1%, and the
+opt-in 20 MiB/s `io.max` arm raised it to 170 MB/s (+38.2%) while holding the
+background writer to 21.0 MB/s. This validates the kernel primitives, not the
+host NVMe or the live daemon path.
 
-Evidence: `2026-11-30-v3.11-io-pressure-plane.md`.
+Evidence: `2026-11-30-v3.11-io-pressure-plane.md` and
+`2026-11-30-v3.11-daemon-tick-cost.md`.
 
 ---
 
@@ -479,6 +489,9 @@ schema.
    normal boot, not only in bench-disk injection.
 9. **Per-slice PSI** is unavailable on the validation kernel, so system-wide
    PSI attribution remains ambiguous.
+10. **Host I/O fidelity.** The QEMU guest A/B validates `io.weight` / `io.max`
+    on virtio-blk; a `fio` run on host NVMe with a writable `archtitan.slice`
+    and the live THM daemon path is still outstanding.
 
 ---
 
@@ -544,7 +557,8 @@ schema.
 - End-to-end THM memory-pressure benchmark.
 - `systemd-oomd` coexistence audit.
 - Quiet-host QEMU A/B after v3.8/v3.9 features.
-- Current daemon CPU/RSS reprofile.
+- ~~Current daemon CPU/RSS reprofile~~ — done in the v3.11 tick-cost A/B.
+- ~~Live USB harness rehearsal~~ — QEMU real-enforcement rehearsal passed on 2026-11-30: cgroup2fs detected, 60 ticks clean exit, 5 observed burners moved to `archtitan-background.slice` (`cpu.weight=10`, `cpu.max=25000`), latency/frozen/`io.max` guardrails clean. Physical pen boot still pending.
 - Browser positive-path test on a live session.
 
 ---
@@ -562,9 +576,9 @@ v3.11 adds a separate I/O pressure plane that can only change bulk bandwidth
 priority, never process lifetime.
 
 The remaining gaps are fidelity and validation: browser-tab groups and
-waits-on edges, a live `fio` I/O A/B, version/schema hygiene, end-to-end
-memory-pressure testing, and quiet-host QEMU A/B. The core orchestration and
-reclaim guardrails are in place.
+waits-on edges, a host `fio`/NVMe I/O A/B beyond the QEMU primitive test,
+version/schema hygiene, end-to-end memory-pressure testing, and quiet-host QEMU
+compile A/B. The core orchestration and reclaim guardrails are in place.
 
 ---
 
@@ -576,5 +590,10 @@ reclaim guardrails are in place.
 - `docs/benchmark-results/2026-11-25-v3.8-bandwidth-loan.md`
 - `docs/benchmark-results/2026-11-25-v3.9-window-context-binding.md`
 - `docs/benchmark-results/2026-11-25-v3.10-workload-dependency-graph.md`
+- `docs/benchmark-results/2026-11-30-v3.11-daemon-tick-cost.md`
 - `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`
+- `docs/benchmark-results/2026-11-30-v3.11-live-usb-qemu-real-enforcement.md`
+- `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`
+- `docs/benchmark-results/2026-11-30-v3.11-daemon-tick-cost.md`
+- `docs/LIVE_USB_REAL_RUN.md` — physical live-USB enforcement harness.
 - `README.md` — user-facing validation snapshot.

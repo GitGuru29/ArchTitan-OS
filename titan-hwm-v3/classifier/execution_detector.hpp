@@ -125,6 +125,12 @@ public:
                 const std::vector<pid_t>& prev_children,
                 long sampled_ticks = -1);
 
+    // Fast daemon path: the /proc refresh already computed whether the child
+    // set changed, so no previous-children vector needs to be copied here.
+    void detect(ProcessNode& node,
+                bool children_changed,
+                long sampled_ticks = -1);
+
     // Aggregate ActivityState across all PIDs of a workload.
     // A workload is EXECUTING if ANY member is EXECUTING.
     // A workload is COMPLETED if ALL members are COMPLETED (zombie or gone).
