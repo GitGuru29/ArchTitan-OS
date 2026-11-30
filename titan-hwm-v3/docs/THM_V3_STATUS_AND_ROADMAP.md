@@ -561,6 +561,7 @@ schema.
 - ~~Live USB harness rehearsal~~ — QEMU real-enforcement rehearsal passed on 2026-11-30: cgroup2fs detected, 60 ticks clean exit, 5 observed burners moved to `archtitan-background.slice` (`cpu.weight=10`, `cpu.max=max 25000` = 25 ms period/no hard quota), latency/frozen/`io.max` guardrails clean.
 - ~~Physical live-USB real-enforcement run~~ — PASS on 2026-11-30 from the installed ArchTitan pen (`239597e`, run `20261130T164427Z`): 60 ticks clean exit, 4 uid-1000 burners moved to `archtitan-background.slice`, Hyprland present but burners correctly headless (`workspace=-2`), latency/frozen/`io.max` guardrails clean, evidence archive written.
 - Browser positive-path test on a live session.
+- 7h NVMe heavy-duty soak harness prepared (`benchmarks/thm_nvme_soak.sh`, `docs/NVME_SOAK_TEST.md`) but not run: `fio`/`nvme-cli` install blocked by missing sudo password. Real run requires `--yes` and `CONFIRM_NVME_ENDURANCE=1`.
 
 ---
 
