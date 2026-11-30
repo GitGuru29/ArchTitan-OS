@@ -15,6 +15,7 @@ OUT_ROOT="/tmp/opencode/thm-nvme-soak"
 FILE_GIB=16
 JOBS=4
 TEMP_ABORT_C=82
+START_TEMP_LIMIT_C=60
 DAEMON_BIN="${THM_DAEMON:-$REPO_ROOT/titan-hwm-v3/build/titan-hwm-daemon}"
 NVME_DEV="${NVME_DEV:-}"
 DRY_RUN=0
@@ -38,6 +39,9 @@ CGROUP_ROOT="/sys/fs/cgroup/archtitan.slice"
 log() { printf '%s\n' "$*"; }
 die() { printf '[FATAL] %s\n' "$*" >&2; exit 2; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || die "missing required command: $1"; }
+# pgrep -x cannot match names longer than 15 chars; use full cmdline matching.
+# The bracket keeps this helper from matching its own pgrep command.
+daemon_pids() { pgrep -f '(^|/)[t]itan-hwm-daemon( |$)' || true; }
 
 usage() {
     cat <<'EOF'
@@ -101,6 +105,12 @@ fi
 need_cmd fio
 need_cmd python3
 command -v nvme >/dev/null 2>&1 || log "[WARN] nvme-cli missing; SMART temperature/critical warnings will be unavailable"
+
+START_MAX_C="$(awk '{if($1>m)m=$1} END{printf "%.1f", m/1000}' /sys/class/thermal/thermal_zone*/temp 2>/dev/null || printf '0')"
+if awk -v t="$START_MAX_C" -v lim="$START_TEMP_LIMIT_C" 'BEGIN{exit !(t>lim)}'; then
+    die "host too hot to start long soak: ${START_MAX_C}C > ${START_TEMP_LIMIT_C}C"
+fi
+log "[preflight] start_max_temp_c=${START_MAX_C}C (limit ${START_TEMP_LIMIT_C}C)"
 
 mkdir -p "$OUT"
 : > "$DONE_FILE"
@@ -217,12 +227,12 @@ write_smart before "$OUT/nvme-smart.txt"
 
 # ── Daemon ────────────────────────────────────────────────────────────────────
 if [[ "$USE_EXISTING_DAEMON" -eq 1 ]]; then
-    DAEMON_PID="$(pgrep -x titan-hwm-daemon | head -1 || true)"
+    DAEMON_PID="$(daemon_pids | head -1 || true)"
     [[ -n "$DAEMON_PID" ]] || die "--use-existing-daemon requested but no titan-hwm-daemon found"
     log "[daemon] using existing PID $DAEMON_PID"
 else
     [[ -x "$DAEMON_BIN" ]] || die "daemon binary not executable: $DAEMON_BIN"
-    if pgrep -x titan-hwm-daemon >/dev/null 2>&1; then
+    if [[ -n "$(daemon_pids)" ]]; then
         die "a titan-hwm-daemon is already running; stop it or use --use-existing-daemon"
     fi
     THM_TELEMETRY_PATH="$OUT/telemetry.json" nohup "$DAEMON_BIN" > "$OUT/daemon.log" 2>&1 &
@@ -245,12 +255,12 @@ sample_once() {
         nvme_temp="$(nvme smart-log "$NVME_DEV" 2>/dev/null | awk '/^temperature/ {print $3; exit}' || true)"
         cw="$(nvme smart-log "$NVME_DEV" 2>/dev/null | awk '/^critical_warning/ {print $3; exit}' || true)"
     fi
-    psi_cpu_s="$(awk '/^some /{print $7; exit}' /proc/pressure/cpu 2>/dev/null || true)"
-    psi_cpu_f="$(awk '/^full /{print $7; exit}' /proc/pressure/cpu 2>/dev/null || true)"
-    psi_io_s="$(awk '/^some /{print $7; exit}' /proc/pressure/io 2>/dev/null || true)"
-    psi_io_f="$(awk '/^full /{print $7; exit}' /proc/pressure/io 2>/dev/null || true)"
-    psi_mem_s="$(awk '/^some /{print $7; exit}' /proc/pressure/memory 2>/dev/null || true)"
-    psi_mem_f="$(awk '/^full /{print $7; exit}' /proc/pressure/memory 2>/dev/null || true)"
+    psi_cpu_s="$(awk '/^some /{split($2,a,"="); print a[2]; exit}' /proc/pressure/cpu 2>/dev/null || true)"
+    psi_cpu_f="$(awk '/^full /{split($2,a,"="); print a[2]; exit}' /proc/pressure/cpu 2>/dev/null || true)"
+    psi_io_s="$(awk '/^some /{split($2,a,"="); print a[2]; exit}' /proc/pressure/io 2>/dev/null || true)"
+    psi_io_f="$(awk '/^full /{split($2,a,"="); print a[2]; exit}' /proc/pressure/io 2>/dev/null || true)"
+    psi_mem_s="$(awk '/^some /{split($2,a,"="); print a[2]; exit}' /proc/pressure/memory 2>/dev/null || true)"
+    psi_mem_f="$(awk '/^full /{split($2,a,"="); print a[2]; exit}' /proc/pressure/memory 2>/dev/null || true)"
     disk_line="$(awk -v d="$(basename "$NVME_DEV")" '$3==d {print; exit}' /proc/diskstats 2>/dev/null || true)"
     disk_read="$(awk '{print $6}' <<<"$disk_line")"; disk_write="$(awk '{print $10}' <<<"$disk_line")"
     prot="$(proc_count "$(slice_value archtitan-protected.slice cgroup.procs)")"

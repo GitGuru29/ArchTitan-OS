@@ -84,6 +84,7 @@ Total default duration is 25200s (7h). fio uses `libaio`, `direct=1`,
 ## Safety and guardrails
 
 - Must run as root.
+- Refuses to start if any thermal zone is above 60°C, even when `--temp-abort` is higher.
 - Requires `fio`; warns if `nvme-cli` is missing.
 - Refuses a target that is not a directory on an NVMe-mounted filesystem.
 - Checks free space before allocating files.
