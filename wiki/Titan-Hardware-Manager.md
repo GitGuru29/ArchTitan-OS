@@ -51,9 +51,13 @@ rates at 50%, CRITICAL at 25%, with hard floors of 8 MiB/s and 100 IOPS per
 device so bulk work still progresses. Telemetry exposes an `io` object, and
 `status` / `pressure` print the current decision.
 
-No live I/O A/B is claimed: `fio` was unavailable and `archtitan.slice` was not
-writable from the development session. The deterministic TC-50–TC-57 evidence
-is documented in `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`.
+A live I/O A/B was run in a disposable QEMU/KVM guest with `dd` direct I/O on a
+virtio-blk scratch disk. Equal-priority foreground read was 123 MB/s; the
+weight-only policy raised it to 146 MB/s (+18.7%) while background retained
+93.1% of throughput. The opt-in 20 MiB/s `io.max` arm reached 170 MB/s (+38.2%)
+and held background write to 21.0 MB/s. This validates the cgroup primitives,
+not host NVMe or the full daemon path; host `fio` evidence is still outstanding.
+Details are in `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`.
 
 ---
 

@@ -111,8 +111,8 @@ ArchTitan provides a suite of native C++ and Qt6 applications built specifically
 * **Memory plane:** real `memory.high` / `memory.low` wiring, fail-closed enforcement gate, unified `pidfd` reclaim signaling with `posix_spawn()` helper execution, browser-safe cgroup freezing, protected-daemon immunity, and orphan thaw sweep. Destructive automatic reclaim stays off unless `THM_ALLOW_DESTRUCTIVE_RECLAIM=1` is explicitly set.
 * **Dependency graph (v3.10):** workload roots are linked to LSP/build children, shared-project processes, and ancestry; an active dependent blocks reclaim of its root even when no PID is shared.
 * **I/O pressure (v3.11):** I/O PSI and cgroup `io.stat` drive `io.weight` on bulk slices; `io.max` is opt-in, device-scoped, and floored so throttled work still progresses. HC-IO-1 forbids kill/stop/freeze from the I/O plane; latency/protected work is never throttled.
-* **Validated:** 57/57 unit tests, 8/8 CPU headroom scorecard, and real cgroup RAM-pressure benchmark PASS (`high=18`, `oom_kill=0`).
-* **Next items:** end-to-end THM memory-pressure benchmark, `systemd-oomd` coexistence audit, a quiet-host QEMU A/B, and a real `fio` I/O A/B on a writable cgroup host. The GPU plane remains out of scope.
+* **Validated:** 57/57 unit tests, 8/8 CPU headroom scorecard, real cgroup RAM-pressure benchmark PASS (`high=18`, `oom_kill=0`), and a live QEMU cgroup I/O-priority A/B.
+* **Next items:** end-to-end THM memory-pressure benchmark, `systemd-oomd` coexistence audit, a quiet-host QEMU compile A/B, and a host `fio`/NVMe I/O A/B beyond the QEMU primitive test. The GPU plane remains out of scope.
 
 #### Current THM validation snapshot (v3.11)
 
@@ -124,6 +124,7 @@ ArchTitan provides a suite of native C++ and Qt6 applications built specifically
 | Background work | **89.3%** throughput retained while `cpu.max` is actively throttling |
 | Daemon RSS (local dry-run) | **4.5 MB**, still under the 6 MB budget |
 | Real RAM pressure (`bench_memory_pressure.sh`) | `memory.high=96 MiB`, `memory.low=32 MiB`, `high=18`, `oom_kill=0` — **PASS** |
+| I/O priority A/B (QEMU guest, direct I/O) | foreground 123 → **146 MB/s** with weight-only policy; **170 MB/s** with opt-in `io.max` and BG capped at 21.0 MB/s |
 | Safety | CPU pressure never kills/stops/freezes; destructive reclaim opt-in only |
 
 Detailed reports live in [`titan-hwm-v3/docs/benchmark-results/`](titan-hwm-v3/docs/benchmark-results/). The full v3 progress/roadmap rollup is [`THM_V3_STATUS_AND_ROADMAP.md`](titan-hwm-v3/docs/THM_V3_STATUS_AND_ROADMAP.md).

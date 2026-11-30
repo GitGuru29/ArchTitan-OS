@@ -258,9 +258,12 @@ Evidence: `2026-11-25-v3.10-workload-dependency-graph.md`.
   **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput
   **89.3% retained**. Local dry-run RSS **4564 kB (4.5 MB)**.
 
-No live I/O A/B was run: `fio` is unavailable and `archtitan.slice` is not
-writable from the development session. The deterministic policy tests above
-are the evidence for v3.11; no I/O throughput improvement is claimed.
+A live I/O A/B was run in a disposable QEMU/KVM guest using `dd` direct I/O on
+virtio-blk: equal-priority foreground read was 123 MB/s, the THM weight-only
+policy raised it to 146 MB/s (+18.7%) while background retained 93.1%, and the
+opt-in 20 MiB/s `io.max` arm raised it to 170 MB/s (+38.2%) while holding the
+background writer to 21.0 MB/s. This validates the kernel primitives, not the
+host NVMe or the live daemon path.
 
 Evidence: `2026-11-30-v3.11-io-pressure-plane.md`.
 
@@ -479,6 +482,9 @@ schema.
    normal boot, not only in bench-disk injection.
 9. **Per-slice PSI** is unavailable on the validation kernel, so system-wide
    PSI attribution remains ambiguous.
+10. **Host I/O fidelity.** The QEMU guest A/B validates `io.weight` / `io.max`
+    on virtio-blk; a `fio` run on host NVMe with a writable `archtitan.slice`
+    and the live THM daemon path is still outstanding.
 
 ---
 
@@ -562,9 +568,9 @@ v3.11 adds a separate I/O pressure plane that can only change bulk bandwidth
 priority, never process lifetime.
 
 The remaining gaps are fidelity and validation: browser-tab groups and
-waits-on edges, a live `fio` I/O A/B, version/schema hygiene, end-to-end
-memory-pressure testing, and quiet-host QEMU A/B. The core orchestration and
-reclaim guardrails are in place.
+waits-on edges, a host `fio`/NVMe I/O A/B beyond the QEMU primitive test,
+version/schema hygiene, end-to-end memory-pressure testing, and quiet-host QEMU
+compile A/B. The core orchestration and reclaim guardrails are in place.
 
 ---
 
