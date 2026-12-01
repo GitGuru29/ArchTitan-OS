@@ -113,7 +113,7 @@ fi
 log "[preflight] start_max_temp_c=${START_MAX_C}C (limit ${START_TEMP_LIMIT_C}C)"
 
 mkdir -p "$OUT"
-: > "$DONE_FILE"
+rm -f "$DONE_FILE"
 : > "$ABORT_FILE"
 : > "$FIO_PID_FILE"
 
