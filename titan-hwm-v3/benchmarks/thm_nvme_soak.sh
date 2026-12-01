@@ -189,7 +189,7 @@ write_smart() {
     {
         printf '===== %s %s =====\n' "$label" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
         if command -v nvme >/dev/null 2>&1; then
-            nvme smart-log "$NVME_DEV" 2>&1 || true
+            timeout 10s nvme smart-log "$NVME_DEV" 2>&1 || true
         else
             printf 'nvme-cli unavailable\n'
         fi
@@ -257,15 +257,16 @@ write_smart before "$OUT/nvme-smart.txt"
 
 # ── Sampler ───────────────────────────────────────────────────────────────────
 sample_once() {
-    local ts max_temp nvme_temp cw psi_cpu_s psi_cpu_f psi_io_s psi_io_f psi_mem_s psi_mem_f
+    local ts max_temp nvme_temp cw smart psi_cpu_s psi_cpu_f psi_io_s psi_io_f psi_mem_s psi_mem_f
     local disk_line disk_read disk_write tel
     local prot active lat bg thr frz
     ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     max_temp="$(awk '{if($1>m)m=$1} END{printf "%.1f", m/1000}' /sys/class/thermal/thermal_zone*/temp 2>/dev/null || printf '0')"
-    nvme_temp=""; cw=""
+    nvme_temp=""; cw=""; smart=""
     if command -v nvme >/dev/null 2>&1; then
-        nvme_temp="$(nvme smart-log "$NVME_DEV" 2>/dev/null | awk '/^temperature/ {print $3; exit}' || true)"
-        cw="$(nvme smart-log "$NVME_DEV" 2>/dev/null | awk '/^critical_warning/ {print $3; exit}' || true)"
+        smart="$(timeout 5s nvme smart-log "$NVME_DEV" 2>/dev/null || true)"
+        nvme_temp="$(awk '/^temperature/ {print $3; exit}' <<<"$smart")"
+        cw="$(awk '/^critical_warning/ {print $3; exit}' <<<"$smart")"
     fi
     psi_cpu_s="$(awk '/^some /{split($2,a,"="); print a[2]; exit}' /proc/pressure/cpu 2>/dev/null || true)"
     psi_cpu_f="$(awk '/^full /{split($2,a,"="); print a[2]; exit}' /proc/pressure/cpu 2>/dev/null || true)"
