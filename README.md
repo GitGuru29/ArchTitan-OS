@@ -139,6 +139,12 @@ reclaim and `io.max` forced off. Instructions are in
 [`2026-11-30-v3.11-live-usb-qemu-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-live-usb-qemu-real-enforcement.md) and
 [`2026-11-30-v3.11-physical-live-pen-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-physical-live-pen-real-enforcement.md).
 
+A 7h NVMe heavy-duty soak harness is prepared at
+[`thm_nvme_soak.sh`](titan-hwm-v3/benchmarks/thm_nvme_soak.sh) with documentation
+in [`NVME_SOAK_TEST.md`](titan-hwm-v3/docs/NVME_SOAK_TEST.md). It is intentionally
+not run yet; real runs require `fio`/`nvme-cli`, `--yes`, and
+`CONFIRM_NVME_ENDURANCE=1` because they write TBs to the SSD.
+
 ### 2.  ArchTitan Settings (`archtitan-settings`)
 * **Lead:** `@GitGuru29` | **Location:** `archtitan-settings/`
 * Unified C++/Qt system control center featuring:
