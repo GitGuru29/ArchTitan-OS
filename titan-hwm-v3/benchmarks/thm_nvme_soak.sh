@@ -363,8 +363,7 @@ write_fio_job() {
         printf 'group_reporting=1\n'
         printf 'time_based=1\n'
         printf 'runtime=%s\n' "$runtime"
-        printf 'rand_repeatable=1\n'
-        printf 'eta=0\n'
+        printf 'randrepeat=1\n'
         if [[ -n "$rwmix" ]]; then printf 'rwmixwrite=%s\n' "$rwmix"; fi
     } >> "$path"
     for ((i = 1; i <= JOBS; i++)); do
