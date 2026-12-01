@@ -66,6 +66,7 @@ Useful overrides:
 - `--file-size-gib N` — total fio file size, default 16 GiB.
 - `--jobs N` — fio jobs/files, default 4.
 - `--temp-abort C` — abort threshold, default 82°C.
+- `--rate-mib N` — optional fio per-job rate cap in MiB/s; useful on thermally constrained hosts.
 - `--daemon PATH` — THM daemon binary override.
 - `--use-existing-daemon` — monitor an already-running daemon instead of starting one.
 - `--keep-files` — keep fio files (default: delete after run).

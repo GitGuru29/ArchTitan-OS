@@ -15,6 +15,7 @@ OUT_ROOT="/tmp/opencode/thm-nvme-soak"
 FILE_GIB=16
 JOBS=4
 TEMP_ABORT_C=82
+RATE_MIB=0
 START_TEMP_LIMIT_C=60
 DAEMON_BIN="${THM_DAEMON:-$REPO_ROOT/titan-hwm-v3/build/titan-hwm-daemon}"
 NVME_DEV="${NVME_DEV:-}"
@@ -54,6 +55,7 @@ Options:
   --file-size-gib N        Total fio file size across jobs (default 16)
   --jobs N                 Number of fio jobs/files (default 4)
   --temp-abort C           Abort if any thermal zone exceeds this (default 82)
+  --rate-mib N             Optional fio per-job rate limit in MiB/s (default 0 = unlimited)
   --daemon PATH            THM daemon binary override
   --use-existing-daemon    Do not start/stop a THM daemon; require one already running
   --keep-files             Keep fio files after the run (default: delete)
@@ -73,6 +75,7 @@ while [[ $# -gt 0 ]]; do
         --file-size-gib) FILE_GIB="${2:?}"; shift 2 ;;
         --jobs) JOBS="${2:?}"; shift 2 ;;
         --temp-abort) TEMP_ABORT_C="${2:?}"; shift 2 ;;
+        --rate-mib) RATE_MIB="${2:?}"; shift 2 ;;
         --daemon) DAEMON_BIN="${2:?}"; shift 2 ;;
         --use-existing-daemon) USE_EXISTING_DAEMON=1; shift ;;
         --keep-files) KEEP_FILES=1; shift ;;
@@ -94,6 +97,7 @@ fi
 [[ "$FILE_GIB" =~ ^[0-9]+$ ]] && (( FILE_GIB > 0 )) || die "file-size-gib must be a positive integer"
 [[ "$JOBS" =~ ^[0-9]+$ ]] && (( JOBS > 0 )) || die "jobs must be a positive integer"
 [[ "$TEMP_ABORT_C" =~ ^[0-9]+$ ]] || die "temp-abort must be an integer"
+[[ "$RATE_MIB" =~ ^[0-9]+$ ]] || die "rate-mib must be a non-negative integer"
 
 if [[ "$DRY_RUN" -eq 0 ]]; then
     (( YES == 1 )) || die "real runs require --yes"
@@ -141,7 +145,7 @@ NEEDED_BYTES=$(( NEEDED_GIB * 1024 * 1024 * 1024 ))
     die "need at least ${NEEDED_GIB} GiB free on target; have $(( FREE_BYTES / 1024 / 1024 / 1024 )) GiB"
 
 log "[preflight] target=$TARGET source=$TARGET_SRC nvme=$NVME_DEV"
-log "[preflight] duration=${DURATION}s file_size=${FILE_GIB}GiB jobs=$JOBS temp_abort=${TEMP_ABORT_C}C"
+log "[preflight] duration=${DURATION}s file_size=${FILE_GIB}GiB jobs=$JOBS rate=${RATE_MIB}MiB/s temp_abort=${TEMP_ABORT_C}C"
 if [[ "$DRY_RUN" -eq 0 ]]; then
     log "[preflight] WARNING: estimated NAND writes for a 7h heavy run: several TB to >10 TB"
     log "[preflight] WARNING: endurance accounting is device-dependent; final actual TBW is in summary.txt"
@@ -365,6 +369,7 @@ write_fio_job() {
         printf 'time_based=1\n'
         printf 'runtime=%s\n' "$runtime"
         printf 'randrepeat=1\n'
+        if (( RATE_MIB > 0 )); then printf 'rate=%sM\n' "$RATE_MIB"; fi
         if [[ -n "$rwmix" ]]; then printf 'rwmixwrite=%s\n' "$rwmix"; fi
     } >> "$path"
     for ((i = 1; i <= JOBS; i++)); do
@@ -429,9 +434,10 @@ write_pressure_snapshot after "$OUT/pressure.txt"
 write_smart after "$OUT/nvme-smart.txt"
 check_guardrails after || true
 
-python3 - "$OUT" "$RUN_ID" "$DURATION" "$TARGET" "$NVME_DEV" "$JOBS" "$FILE_GIB" "$RUN_RESULT" "$RUN_RC" "$ABORT_REASON" "$TEMP_ABORT_C" <<'PY'
+python3 - "$OUT" "$RUN_ID" "$DURATION" "$TARGET" "$NVME_DEV" "$JOBS" "$FILE_GIB" "$RUN_RESULT" "$RUN_RC" "$ABORT_REASON" "$TEMP_ABORT_C" "$RATE_MIB" <<'PY'
 import csv, json, os, sys
-out, run_id, duration, target, nvme, jobs, gib, result, rc, abort, temp_limit = sys.argv[1:]
+from datetime import datetime
+out, run_id, duration, target, nvme, jobs, gib, result, rc, abort, temp_limit, rate_mib = sys.argv[1:]
 totals = {"read": 0, "write": 0}
 for phase in ("warmup", "soak", "burst"):
     path = os.path.join(out, f"fio-{phase}.json")
@@ -452,6 +458,19 @@ if os.path.exists(csv_path):
 max_temp = max((float(r["max_temp_c"]) for r in samples if r.get("max_temp_c")), default=0.0)
 nvme_temps = [float(r["nvme_temp_c"]) for r in samples if r.get("nvme_temp_c")]
 crit = sorted({r.get("critical_warning", "") for r in samples if r.get("critical_warning", "")})
+elapsed_s = 0.0
+disk_read_gib = 0.0
+disk_write_gib = 0.0
+if samples:
+    try:
+        fmt = "%Y-%m-%dT%H:%M:%SZ"
+        elapsed_s = (datetime.strptime(samples[-1]["ts"], fmt) - datetime.strptime(samples[0]["ts"], fmt)).total_seconds()
+        r0 = int(samples[0]["disk_read_sectors"]); r1 = int(samples[-1]["disk_read_sectors"])
+        w0 = int(samples[0]["disk_write_sectors"]); w1 = int(samples[-1]["disk_write_sectors"])
+        disk_read_gib = (r1 - r0) * 512 / 1024**3
+        disk_write_gib = (w1 - w0) * 512 / 1024**3
+    except Exception:
+        pass
 lines = [
     f"run_id={run_id}",
     "mode=nvme-heavy-soak",
@@ -459,11 +478,13 @@ lines = [
     f"fio_rc={rc}",
     f"abort_reason={abort or 'none'}",
     f"duration_requested_s={duration}",
+    f"sample_elapsed_s={elapsed_s:.0f}",
     f"target={target}",
     f"nvme={nvme}",
     f"jobs={jobs}",
     f"total_file_gib={gib}",
     f"temp_abort_c={temp_limit}",
+    f"rate_mib={rate_mib}",
     f"sample_count={len(samples)}",
     f"max_thermal_zone_c={max_temp:.1f}",
     f"max_nvme_smart_temp_c={max(nvme_temps) if nvme_temps else 'n/a'}",
@@ -471,10 +492,11 @@ lines = [
     f"fio_total_read_gib={totals['read'] / 1024**3:.2f}",
     f"fio_total_write_gib={totals['write'] / 1024**3:.2f}",
     f"fio_total_write_tb={totals['write'] / 1024**4:.3f}",
+    f"observed_disk_read_gib={disk_read_gib:.2f}",
+    f"observed_disk_write_gib={disk_write_gib:.2f}",
     "evidence=samples.csv,cgroup-guardrails.txt,pressure.txt,nvme-smart.txt,telemetry.json,daemon.log,fio-*.json,fio-*.log",
 ]
 open(os.path.join(out, "summary.txt"), "w").write("\n".join(lines) + "\n")
-print("[summary] " + "; ".join(lines[:6]))
 PY
 
 log "[result] $RUN_RESULT (rc=$RUN_RC)"
