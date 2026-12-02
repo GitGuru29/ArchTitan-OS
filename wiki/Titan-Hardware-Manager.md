@@ -56,8 +56,13 @@ virtio-blk scratch disk. Equal-priority foreground read was 123 MB/s; the
 weight-only policy raised it to 146 MB/s (+18.7%) while background retained
 93.1% of throughput. The opt-in 20 MiB/s `io.max` arm reached 170 MB/s (+38.2%)
 and held background write to 21.0 MB/s. This validates the cgroup primitives,
-not host NVMe or the full daemon path; host `fio` evidence is still outstanding.
-Details are in `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`.
+not host I/O-priority arbitration or the full daemon path. A separate 1-hour
+host-NVMe `fio` soak passed on 2026-12-02 at an 80 MiB/s per-direction cap:
+281.25 GiB written / 248.91 GiB read, host max 41.0°C, NVMe max 66°C, no abort,
+and no guarded-slice violations. A host I/O-priority A/B with contending
+foreground work is still outstanding. Details are in
+`docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md` and
+`docs/benchmark-results/2026-12-02-v3.11-host-nvme-1h-soak.md`.
 
 ---
 
@@ -397,7 +402,7 @@ THM v3.11 is verified using an independent, auditable test harness:
 - **Source Code in OS Repo**: `titan-hwm-v3/` (subsystem in `archtitan-os`)
 - **Systemd Service**: `titan-hwm.service` (`/etc/systemd/system/titan-hwm.service`)
 - **Binary Target**: `/usr/local/bin/titan-hwm-daemon` and `/usr/local/bin/titan-hwm`
-- **Latest Regression Guard**: 57/57 unit tests; TC-50–TC-57 for the I/O plane; QEMU cgroup I/O A/B; v3.11 CPU scorecard **8/8** at 43.0°C (wake-up p99 **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput **89.3% retained**); interleaved tick-cost A/B **−3.6%** CPU and `/proc refresh` **26.7 → 24.9 ms/tick**; dry-run peak RSS **4836 kB**.
+- **Latest Regression Guard**: 57/57 unit tests; TC-50–TC-57 for the I/O plane; QEMU cgroup I/O A/B; v3.11 CPU scorecard **8/8** at 43.0°C (wake-up p99 **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput **89.3% retained**); interleaved tick-cost A/B **−3.6%** CPU and `/proc refresh` **26.7 → 24.9 ms/tick**; dry-run peak RSS **4836 kB**; 1-hour host-NVMe soak **PASS** at 80 MiB/s per direction (NVMe max **66°C**).
 - **Live USB Real-Run Kit**: `scripts/thm-live-usb-prepare.sh` stages the current daemon to a writable pen partition, and the bundled `thm-live-usb-run.sh` runs real enforcement with destructive reclaim and `io.max` forced off. QEMU rehearsal and physical pen run both passed on 2026-11-30: 60 ticks, clean exit, burners moved to `archtitan-background.slice` (`cpu.max=max 25000` is a 25 ms CFS period, not a hard cap), latency/frozen/`io.max` guardrails clean, evidence archive written.
-- **7h NVMe Soak Harness**: `benchmarks/thm_nvme_soak.sh` is prepared with file-based fio warmup/mixed/randwrite phases, 10s sampling, SMART/thermal guardrails, and abort on forbidden `io.max`/latency/frozen changes. It is not run yet; `fio`/`nvme-cli` installation is blocked in this session and real runs require `--yes` plus `CONFIRM_NVME_ENDURANCE=1` because they write TBs to the SSD.
+- **Host NVMe Soak**: `benchmarks/thm_nvme_soak.sh` ran a 1-hour host-NVMe soak on 2026-12-02 at an 80 MiB/s per-direction fio cap: **PASS**, 281.25 GiB written / 248.91 GiB read, host max **41.0°C**, NVMe max **66°C**, no critical warning, no abort, and no forbidden `io.max`/latency/frozen changes. Full 7-hour runs remain pending because 100/150 MiB/s attempts hit the 80°C NVMe limit on this host. Real runs require `--yes` plus `CONFIRM_NVME_ENDURANCE=1` because they write TBs to the SSD.
 

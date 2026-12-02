@@ -3,7 +3,7 @@
 **Status document:** full THM v3 rollup through v3.11
 **Branch:** `feat/thm-cpu-pressure-engine`
 **Commit at writing:** latest commit on `feat/thm-cpu-pressure-engine`
-**Date:** 2026-11-25
+**Date:** 2026-12-02
 **Audience:** ArchTitan OS maintainers / THM contributors
 
 > Workflow note: THM changes are to be pushed to `feat/thm-cpu-pressure-engine`.
@@ -34,6 +34,10 @@ Current state:
   device-scoped and floored; HC-IO-1 forbids lifetime signals.
 - Daemon local dry-run peak RSS is **4.5 MB**, under the 6 MB budget.
 - Real cgroup memory-pressure primitives are proven (`high=18`, `oom_kill=0`).
+- A 1-hour host-NVMe soak passed on 2026-12-02 at an 80 MiB/s per-direction
+  fio cap: **PASS**, 281.25 GiB written / 248.91 GiB read, host max **41.0°C**,
+  NVMe max **66°C**, no abort and no guardrail violations. Full 7-hour runs
+  remain thermally constrained on this host.
 - Last full QEMU/KVM compile A/B was the **v3.4-R6** regression run; no
   median-compile improvement is claimed for v3.8, v3.9, v3.10, or v3.11.
 - Hyprland IPC remains the **only** live context source.
@@ -269,10 +273,22 @@ virtio-blk: equal-priority foreground read was 123 MB/s, the THM weight-only
 policy raised it to 146 MB/s (+18.7%) while background retained 93.1%, and the
 opt-in 20 MiB/s `io.max` arm raised it to 170 MB/s (+38.2%) while holding the
 background writer to 21.0 MB/s. This validates the kernel primitives, not the
-host NVMe or the live daemon path.
+host I/O-priority arbitration path or the live daemon path.
 
-Evidence: `2026-11-30-v3.11-io-pressure-plane.md` and
-`2026-11-30-v3.11-daemon-tick-cost.md`.
+A host-NVMe soak was then completed on 2026-12-02 (run
+`20261202T153141Z`): 1 hour, 4 GiB file, 1 job, 80 MiB/s per-direction fio
+cap, 80°C abort threshold. It passed with **281.25 GiB written / 248.91 GiB
+read**, host thermal-zone maximum **41.0°C**, NVMe maximum **66°C**, and no
+SMART critical warning, media error, abort, or guarded-slice violation. The
+latency slice stayed at `cpu.max=max 100000` / `cpu.idle=0`; no `io.max`
+appeared on protected/active/latency/background/throttled slices; frozen and
+throttled populations stayed zero. This proves host-daemon survival and
+guardrail behavior under sustained fio, not a host I/O-priority A/B against
+contending foreground work.
+
+Evidence: `2026-11-30-v3.11-io-pressure-plane.md`,
+`2026-11-30-v3.11-daemon-tick-cost.md`, and
+`2026-12-02-v3.11-host-nvme-1h-soak.md`.
 
 ---
 
@@ -394,6 +410,8 @@ has been run.
 | 57-case test suite | Complete |
 | CPU headroom scorecard | Complete |
 | Real cgroup memory-primitive benchmark | Complete |
+| Host NVMe soak (1h at 80 MiB/s per direction) | Complete (2026-12-02) |
+| Full 7h host NVMe soak | Pending — thermally constrained on this host |
 | QEMU A/B harness with thermal guard | Complete |
 | Daemon RSS under 6 MB | Complete |
 
@@ -490,8 +508,9 @@ schema.
 9. **Per-slice PSI** is unavailable on the validation kernel, so system-wide
    PSI attribution remains ambiguous.
 10. **Host I/O fidelity.** The QEMU guest A/B validates `io.weight` / `io.max`
-    on virtio-blk; a `fio` run on host NVMe with a writable `archtitan.slice`
-    and the live THM daemon path is still outstanding.
+    on virtio-blk. A 1-hour host-NVMe `fio` soak with the live THM daemon
+    passed on 2026-12-02, but a host I/O-priority A/B with contending
+    foreground work is still outstanding.
 
 ---
 
@@ -561,7 +580,9 @@ schema.
 - ~~Live USB harness rehearsal~~ — QEMU real-enforcement rehearsal passed on 2026-11-30: cgroup2fs detected, 60 ticks clean exit, 5 observed burners moved to `archtitan-background.slice` (`cpu.weight=10`, `cpu.max=max 25000` = 25 ms period/no hard quota), latency/frozen/`io.max` guardrails clean.
 - ~~Physical live-USB real-enforcement run~~ — PASS on 2026-11-30 from the installed ArchTitan pen (`239597e`, run `20261130T164427Z`): 60 ticks clean exit, 4 uid-1000 burners moved to `archtitan-background.slice`, Hyprland present but burners correctly headless (`workspace=-2`), latency/frozen/`io.max` guardrails clean, evidence archive written.
 - Browser positive-path test on a live session.
-- 7h NVMe heavy-duty soak harness prepared (`benchmarks/thm_nvme_soak.sh`, `docs/NVME_SOAK_TEST.md`) but not run: `fio`/`nvme-cli` install blocked by missing sudo password. Real run requires `--yes` and `CONFIRM_NVME_ENDURANCE=1`.
+- ~~Host NVMe soak~~ — 1-hour run `20261202T153141Z` **PASS** on 2026-12-02 at an 80 MiB/s per-direction fio cap: 281.25 GiB written / 248.91 GiB read, host max 41.0°C, NVMe max 66°C, no abort, no guarded-slice violations. Full 7h soak remains pending because 100/150 MiB/s attempts hit the 80°C NVMe limit on this host; 80 MiB/s is the current clean baseline.
+- Full 7h NVMe soak on a cooler host or with stronger active cooling.
+- Host I/O-priority A/B with contending foreground work (the completed soak did not exercise that arbitration path).
 
 ---
 
@@ -578,7 +599,8 @@ v3.11 adds a separate I/O pressure plane that can only change bulk bandwidth
 priority, never process lifetime.
 
 The remaining gaps are fidelity and validation: browser-tab groups and
-waits-on edges, a host `fio`/NVMe I/O A/B beyond the QEMU primitive test,
+waits-on edges, a host I/O-priority A/B with contending foreground work beyond
+the QEMU primitive test, a full 7-hour host-NVMe soak on a cooler machine,
 version/schema hygiene, end-to-end memory-pressure testing, and quiet-host QEMU
 compile A/B. The core orchestration and reclaim guardrails are in place.
 
@@ -596,7 +618,6 @@ compile A/B. The core orchestration and reclaim guardrails are in place.
 - `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`
 - `docs/benchmark-results/2026-11-30-v3.11-live-usb-qemu-real-enforcement.md`
 - `docs/benchmark-results/2026-11-30-v3.11-physical-live-pen-real-enforcement.md`
-- `docs/benchmark-results/2026-11-30-v3.11-io-pressure-plane.md`
-- `docs/benchmark-results/2026-11-30-v3.11-daemon-tick-cost.md`
+- `docs/benchmark-results/2026-12-02-v3.11-host-nvme-1h-soak.md`
 - `docs/LIVE_USB_REAL_RUN.md` — physical live-USB enforcement harness.
 - `README.md` — user-facing validation snapshot.

@@ -111,8 +111,8 @@ ArchTitan provides a suite of native C++ and Qt6 applications built specifically
 * **Memory plane:** real `memory.high` / `memory.low` wiring, fail-closed enforcement gate, unified `pidfd` reclaim signaling with `posix_spawn()` helper execution, browser-safe cgroup freezing, protected-daemon immunity, and orphan thaw sweep. Destructive automatic reclaim stays off unless `THM_ALLOW_DESTRUCTIVE_RECLAIM=1` is explicitly set.
 * **Dependency graph (v3.10):** workload roots are linked to LSP/build children, shared-project processes, and ancestry; an active dependent blocks reclaim of its root even when no PID is shared.
 * **I/O pressure (v3.11):** I/O PSI and cgroup `io.stat` drive `io.weight` on bulk slices; `io.max` is opt-in, device-scoped, and floored so throttled work still progresses. HC-IO-1 forbids kill/stop/freeze from the I/O plane; latency/protected work is never throttled.
-* **Validated:** 57/57 unit tests, 8/8 CPU headroom scorecard, real cgroup RAM-pressure benchmark PASS (`high=18`, `oom_kill=0`), a live QEMU cgroup I/O-priority A/B, and an interleaved daemon tick-cost A/B.
-* **Next items:** end-to-end THM memory-pressure benchmark, `systemd-oomd` coexistence audit, a quiet-host QEMU compile A/B, and a host `fio`/NVMe I/O A/B beyond the QEMU primitive test. The GPU plane remains out of scope.
+* **Validated:** 57/57 unit tests, 8/8 CPU headroom scorecard, real cgroup RAM-pressure benchmark PASS (`high=18`, `oom_kill=0`), a live QEMU cgroup I/O-priority A/B, an interleaved daemon tick-cost A/B, and a 1-hour host-NVMe soak PASS at an 80 MiB/s per-direction fio cap.
+* **Next items:** end-to-end THM memory-pressure benchmark, `systemd-oomd` coexistence audit, a quiet-host QEMU compile A/B, a host I/O-priority A/B with contending foreground work, and a full 7-hour host-NVMe soak on a cooler host. The GPU plane remains out of scope.
 
 #### Current THM validation snapshot (v3.11)
 
@@ -126,6 +126,7 @@ ArchTitan provides a suite of native C++ and Qt6 applications built specifically
 | Daemon tick cost (30-tick A/B) | **−3.6%** CPU, `/proc refresh` **26.7 → 24.9 ms/tick**, 10/10 paired runs faster |
 | Real RAM pressure (`bench_memory_pressure.sh`) | `memory.high=96 MiB`, `memory.low=32 MiB`, `high=18`, `oom_kill=0` — **PASS** |
 | I/O priority A/B (QEMU guest, direct I/O) | foreground 123 → **146 MB/s** with weight-only policy; **170 MB/s** with opt-in `io.max` and BG capped at 21.0 MB/s |
+| Host NVMe soak (1h at 80 MiB/s per direction) | **PASS** — 281.25 GiB write / 248.91 GiB read; host max **41.0°C**; NVMe max **66°C**; no abort or guardrail violations |
 | Safety | CPU pressure never kills/stops/freezes; destructive reclaim opt-in only |
 
 Detailed reports live in [`titan-hwm-v3/docs/benchmark-results/`](titan-hwm-v3/docs/benchmark-results/). The full v3 progress/roadmap rollup is [`THM_V3_STATUS_AND_ROADMAP.md`](titan-hwm-v3/docs/THM_V3_STATUS_AND_ROADMAP.md).
@@ -139,11 +140,15 @@ reclaim and `io.max` forced off. Instructions are in
 [`2026-11-30-v3.11-live-usb-qemu-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-live-usb-qemu-real-enforcement.md) and
 [`2026-11-30-v3.11-physical-live-pen-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-physical-live-pen-real-enforcement.md).
 
-A 7h NVMe heavy-duty soak harness is prepared at
+A host-NVMe soak harness lives at
 [`thm_nvme_soak.sh`](titan-hwm-v3/benchmarks/thm_nvme_soak.sh) with documentation
-in [`NVME_SOAK_TEST.md`](titan-hwm-v3/docs/NVME_SOAK_TEST.md). It is intentionally
-not run yet; real runs require `fio`/`nvme-cli`, `--yes`, and
-`CONFIRM_NVME_ENDURANCE=1` because they write TBs to the SSD.
+in [`NVME_SOAK_TEST.md`](titan-hwm-v3/docs/NVME_SOAK_TEST.md). A 1-hour host run
+passed on 2026-12-02 at an 80 MiB/s per-direction fio cap: 281.25 GiB written /
+248.91 GiB read, host max 41.0°C, NVMe max 66°C, and no guardrail violations.
+The full 7-hour soak remains pending because 100/150 MiB/s attempts hit the 80°C
+NVMe limit on this host. Real runs still require `--yes` and
+`CONFIRM_NVME_ENDURANCE=1` because they write TBs to the SSD. See
+[`2026-12-02-v3.11-host-nvme-1h-soak.md`](titan-hwm-v3/docs/benchmark-results/2026-12-02-v3.11-host-nvme-1h-soak.md).
 
 ### 2.  ArchTitan Settings (`archtitan-settings`)
 * **Lead:** `@GitGuru29` | **Location:** `archtitan-settings/`
