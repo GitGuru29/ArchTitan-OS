@@ -74,7 +74,9 @@ struct UnmanagedProc {
 // TelemetrySnapshot — full daemon state for one tick.
 // ─────────────────────────────────────────────────────────────────────────────
 struct TelemetrySnapshot {
-    std::string version     = "3.3.0";
+    // Product version plus telemetry schema revision. Bump this when the JSON
+    // contract changes so live bench integrations fail closed on stale schema.
+    std::string version     = "3.11.0";
     long long   timestamp_ms = 0;     // wall clock (epoch ms)
     long long   uptime_seconds = 0;
 

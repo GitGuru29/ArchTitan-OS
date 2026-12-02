@@ -461,9 +461,12 @@ Files: `resources/pressure_level.cpp`, `daemon/daemon.cpp`,
 
 ### P1 — version / schema / docs reconciliation
 
-- Telemetry `version` is still `3.3.0` while source/README/wiki advertise v3.11.
-- Bench harness still checks schema prefix `3.2` and prints “v3.2 OK”.
-- Some harness labels still say “THM v3.2” or “shipped v3.4”.
+- **Resolved:** telemetry `version` is now `3.11.0`, matching the v3.11
+  source/README/wiki version. Archived pre-fix soak evidence still reports
+  `3.3.0` and is labelled as historical.
+- **Resolved:** the CPU headroom bench checks schema prefix `3.11` and prints
+  “v3.11 OK”, not “v3.2 OK”.
+- **Resolved:** harness labels now say “THM v3.11” instead of “THM v3.2”.
 - **Resolved:** docs now state the actual build standard: C++17 for THM core,
   CLI and tests; C++20 only for `bench_cpu_headroom`. The daemon sources contain
   no C++20-only constructs.
@@ -569,7 +572,7 @@ schema.
 - Stall p50/p95/p99 and `nr_throttled` deltas.
 - Loan timeline in bench harness.
 - `explain` reason mirrors `compute_pressure()`.
-- Version/schema/docs reconciliation.
+- ~~Version/schema/docs reconciliation~~ — done in the v3.11 follow-up.
 
 ### v3.13 — validation hardening
 

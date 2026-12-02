@@ -275,7 +275,7 @@ titan-hwm metrics
 
 ```json
 {
-  "version": "3.3.0",
+  "version": "3.11.0",
   "timestamp_ms": 1792147312851,
   "uptime_seconds": 1420,
   "pressure": {
