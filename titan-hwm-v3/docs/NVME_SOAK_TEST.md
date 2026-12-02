@@ -1,9 +1,13 @@
-# THM 7h NVMe heavy-duty soak harness
+# THM host NVMe heavy-duty soak harness
 
 `benchmarks/thm_nvme_soak.sh` is a long-duration real-enforcement soak for the
-THM daemon plus file-based NVMe I/O pressure. It is **prepared but not yet run**
-as of 2026-11-30: `fio` and `nvme-cli` are not installed on the dev machine, and
-the package install was blocked by `sudo: a password is required`.
+THM daemon plus file-based NVMe I/O pressure.
+
+The harness was validated on **2026-12-02** with a completed **1-hour host NVMe
+run at an 80 MiB/s per-direction fio cap** (`PASS`). The full 7-hour default is
+still a thermal-endurance test: earlier 100 MiB/s and 150 MiB/s attempts on this
+host aborted at the 80°C NVMe limit. Use the 1-hour result as the current clean
+host baseline, not as a claim that 7 hours is safe on every machine.
 
 ## Why file-based, not raw NVMe
 
@@ -29,16 +33,13 @@ into `summary.txt`.
 
 ## Prerequisites
 
-Install tools first:
-
 ```bash
 sudo pacman -S --needed fio nvme-cli
 ```
 
 Start with a cool machine. The harness aborts immediately if any thermal zone
-is already above the configured start threshold via its normal checks, and
-monitors thermal zones, NVMe SMART temperature, and SMART critical warnings
-throughout the run.
+is already above 60°C, and monitors thermal zones, NVMe SMART temperature, and
+SMART critical warnings throughout the run.
 
 ## Usage
 
@@ -49,7 +50,16 @@ cd /home/msfvenom/custom-os-build-io
 sudo ./titan-hwm-v3/benchmarks/thm_nvme_soak.sh --dry-run
 ```
 
-Real 7h heavy-duty run on the host NVMe:
+Validated 1-hour host run:
+
+```bash
+cd /home/msfvenom/custom-os-build-io
+sudo env CONFIRM_NVME_ENDURANCE=1 \
+  ./titan-hwm-v3/benchmarks/thm_nvme_soak.sh --yes --duration 3600 \
+  --file-size-gib 4 --jobs 1 --rate-mib 80 --temp-abort 80
+```
+
+Full 7-hour run (only on a host that can sustain it):
 
 ```bash
 cd /home/msfvenom/custom-os-build-io
@@ -66,7 +76,10 @@ Useful overrides:
 - `--file-size-gib N` — total fio file size, default 16 GiB.
 - `--jobs N` — fio jobs/files, default 4.
 - `--temp-abort C` — abort threshold, default 82°C.
-- `--rate-mib N` — optional fio per-job rate cap in MiB/s; useful on thermally constrained hosts.
+- `--rate-mib N` — optional fio rate cap in MiB/s per job; useful on
+  thermally constrained hosts. fio applies the cap per direction on mixed
+  read/write jobs, so the aggregate rate can be roughly 2× the cap with
+  `randrw` and higher with multiple jobs.
 - `--daemon PATH` — THM daemon binary override.
 - `--use-existing-daemon` — monitor an already-running daemon instead of starting one.
 - `--keep-files` — keep fio files (default: delete after run).
@@ -103,6 +116,35 @@ Total default duration is 25200s (7h). fio uses `libaio`, `direct=1`,
 - Stops fio, sampler, and its own daemon on exit; removes fio files unless
   `--keep-files`.
 
+## Validated 1-hour run (2026-12-02)
+
+Run `20261202T153141Z` completed with `fio_rc=0` and `abort_reason=none`.
+
+| Metric | Value |
+|---|---|
+| Duration | 3600 s requested / 3593 s sampled |
+| Phases | 60 s warmup, 3186 s soak, 354 s burst |
+| fio writes | 281.25 GiB |
+| fio reads | 248.91 GiB |
+| Observed disk writes | 281.26 GiB |
+| Observed disk reads | 249.12 GiB |
+| Host thermal-zone maximum | 41.0°C |
+| NVMe composite maximum | 66°C (59°C at end) |
+| NVMe critical warning | 0 before and after |
+| NVMe percentage used | 6% before and after |
+| CPU PSI `some` maximum | 9.66 |
+| I/O PSI `some` maximum | 2.27 |
+| Memory PSI `some` maximum | 0.00 |
+| THM pressure | `NORMAL` for CPU, memory, and I/O |
+
+The latency slice stayed at `cpu.max=max 100000` / `cpu.idle=0`. No `io.max`
+appeared on protected, active, latency, background, or throttled slices. The
+frozen slice remained empty. Destructive reclaim and `io.max` stayed disabled.
+
+The drive used the cooling pad and a 12-hour cool-down. The 80°C abort
+threshold was not approached. Full details are in
+`docs/benchmark-results/2026-12-02-v3.11-host-nvme-1h-soak.md`.
+
 ## Evidence
 
 Each run writes `/tmp/opencode/thm-nvme-soak/<run_id>/`:
@@ -121,24 +163,30 @@ Each run writes `/tmp/opencode/thm-nvme-soak/<run_id>/`:
 
 - `bash -n titan-hwm-v3/benchmarks/thm_nvme_soak.sh` passed.
 - `--help` output verified.
-- No runtime dry-run was possible: `fio` is missing and the package install is
-  blocked by missing sudo password in this session.
+- Dry-run passed after the harness fixes.
+- A 5-minute 200 MiB/s probe completed without a thermal abort.
+- A 1-hour 150 MiB/s run aborted at 2649s at 80°C (388.27 GiB write /
+  379.13 GiB read; host max 59°C).
+- A 1-hour 100 MiB/s run aborted at 3295s at 80°C (322.25 GiB write /
+  311.16 GiB read; host max 65°C).
+- The validated 1-hour 80 MiB/s per-direction run passed with a 66°C NVMe
+  maximum and no guardrail violations.
 
 ## What this proves / does not prove
 
-Proves: THM stays alive under long mixed/random NVMe pressure, guardrails hold,
-no forbidden `io.max`/latency/frozen writes occur, I/O pressure is reflected in
-telemetry, and the drive does not thermally or SMART-abort under the chosen
-threshold.
+Proves: THM stays alive under a sustained host-NVMe mixed/random workload,
+telemetry remains available, guardrails hold, no forbidden
+`io.max`/latency/frozen writes occur, and the drive does not thermally or
+SMART-abort at 80 MiB/s per direction on this host with active cooling.
 
-Does not prove: Hyprland latency p99/wake-up behavior on real render workloads,
-full compile throughput under I/O pressure, `io.max` opt-in behavior (kept off
-here), or GPU behavior (GPU remains out of scope).
+Does not prove: a full 7-hour run on this host, Hyprland latency p99/wake-up
+behavior on real render workloads, a host I/O-priority A/B with contending
+foreground work, `io.max` opt-in behavior (kept off here), or GPU behavior
+(GPU remains out of scope).
 
 ## Optimization policy
 
-Do not optimize before this soak. The physical 60-tick run had no errors, no
-guardrail violations, clean exit, and only benign spoof-rejection log noise.
-Use the 10s `samples.csv` timeline and fio totals to identify a real bottleneck
-first; then tune one variable at a time and re-run a short A/B before another
-7h soak.
+Use the 10s `samples.csv` timeline and fio totals as the host baseline before
+changing policy. Tune one variable at a time and re-run a short A/B before
+attempting another long soak. Do not treat the 1-hour PASS as evidence that a
+7-hour run will pass on a hotter host.
