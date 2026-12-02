@@ -15,7 +15,7 @@ OUT_ROOT="/tmp/opencode/thm-nvme-soak"
 FILE_GIB=16
 JOBS=4
 TEMP_ABORT_C=82
-RATE_MIB=0
+RATE_MIB=0             # fio rate cap per job and per direction
 START_TEMP_LIMIT_C=60
 DAEMON_BIN="${THM_DAEMON:-$REPO_ROOT/titan-hwm-v3/build/titan-hwm-daemon}"
 NVME_DEV="${NVME_DEV:-}"
@@ -55,7 +55,8 @@ Options:
   --file-size-gib N        Total fio file size across jobs (default 16)
   --jobs N                 Number of fio jobs/files (default 4)
   --temp-abort C           Abort if any thermal zone exceeds this (default 82)
-  --rate-mib N             Optional fio per-job rate limit in MiB/s (default 0 = unlimited)
+  --rate-mib N             Optional fio rate cap in MiB/s per job and per direction
+                           (default 0 = unlimited; randrw can approach 2x aggregate)
   --daemon PATH            THM daemon binary override
   --use-existing-daemon    Do not start/stop a THM daemon; require one already running
   --keep-files             Keep fio files after the run (default: delete)
@@ -145,7 +146,7 @@ NEEDED_BYTES=$(( NEEDED_GIB * 1024 * 1024 * 1024 ))
     die "need at least ${NEEDED_GIB} GiB free on target; have $(( FREE_BYTES / 1024 / 1024 / 1024 )) GiB"
 
 log "[preflight] target=$TARGET source=$TARGET_SRC nvme=$NVME_DEV"
-log "[preflight] duration=${DURATION}s file_size=${FILE_GIB}GiB jobs=$JOBS rate=${RATE_MIB}MiB/s temp_abort=${TEMP_ABORT_C}C"
+log "[preflight] duration=${DURATION}s file_size=${FILE_GIB}GiB jobs=$JOBS rate=${RATE_MIB}MiB/s per-job/per-direction temp_abort=${TEMP_ABORT_C}C"
 if [[ "$DRY_RUN" -eq 0 ]]; then
     log "[preflight] WARNING: estimated NAND writes for a 7h heavy run: several TB to >10 TB"
     log "[preflight] WARNING: endurance accounting is device-dependent; final actual TBW is in summary.txt"
@@ -485,6 +486,7 @@ lines = [
     f"total_file_gib={gib}",
     f"temp_abort_c={temp_limit}",
     f"rate_mib={rate_mib}",
+    "rate_scope=per-job-per-direction",
     f"sample_count={len(samples)}",
     f"max_thermal_zone_c={max_temp:.1f}",
     f"max_nvme_smart_temp_c={max(nvme_temps) if nvme_temps else 'n/a'}",
