@@ -11,7 +11,7 @@
 // titan-hwm-v3/benchmarks/bench_cpu_headroom.cpp  (installed as titan-cpu-bench)
 //
 // Pure C++20 Empirical CPU Pressure & Asymmetric Scheduling Benchmark Suite
-// (Zero Python — native Linux cgroup v2, POSIX timers, PSI, & THM v3.2 IPC)
+// (Zero Python — native Linux cgroup v2, POSIX timers, PSI, & THM v3.11 IPC)
 //
 // Architecture:
 //   - Forks SEPARATE foreground probe (fg) and background saturation worker (bg)
@@ -709,7 +709,7 @@ PhaseResult run_benchmark_phase(const std::string& mode,
     res.expected_samples    = static_cast<uint32_t>(
         (static_cast<double>(duration_s) * 1e9) / static_cast<double>(period_ns));
 
-    // Compute exact production THM v3.2 policy for HIGH CPU pressure
+    // Compute exact production THM v3.11 policy for HIGH CPU pressure
     thm::CpuSlicePolicy policy = thm::compute_cpu_slice_policy(
         thm::PressureLevel::HIGH, res.online_cpus, false, &g_demand);
     if (g_input_boost.active)
@@ -1073,7 +1073,7 @@ RampResult run_pressure_ramp(int stage_sec, const Style& st) {
 // =============================================================================
 struct LiveCheckResult {
     bool        daemon_active      = false;
-    bool        schema_v32         = false;
+    bool        schema_v311        = false;
     bool        hc_cpu1_survived   = true;
     bool        headroom_observed  = false;
     std::string initial_level;
@@ -1096,7 +1096,7 @@ LiveCheckResult run_live_daemon_check(int duration_s, int threads, const Style& 
     }
 
     lr.daemon_active = true;
-    lr.schema_v32    = (t0.version.rfind("3.2", 0) == 0);
+    lr.schema_v311   = (t0.version.rfind("3.11", 0) == 0);
     lr.initial_level = t0.cpu_pressure;
     lr.peak_level    = t0.cpu_pressure;
 
@@ -1175,7 +1175,7 @@ LiveCheckResult run_live_daemon_check(int duration_s, int threads, const Style& 
     }
     ::munmap(mem, sizeof(SharedBenchState));
 
-    std::cout << "  Schema Version      : " << t0.version << (lr.schema_v32 ? " (v3.2 OK)" : " (mismatch)") << "\n"
+    std::cout << "  Schema Version      : " << t0.version << (lr.schema_v311 ? " (v3.11 OK)" : " (mismatch)") << "\n"
               << "  CPU Pressure Shift  : " << lr.initial_level << " -> " << lr.peak_level
               << "  (peak PSI=" << std::fixed << std::setprecision(2) << lr.peak_psi << "%)\n"
               << "  Headroom Engaged    : " << (lr.headroom_observed ? "YES" : "no") << "\n"
@@ -1245,7 +1245,7 @@ void print_comparison(const PhaseResult& base, const PhaseResult& mng, const Sty
     std::cout << std::left
               << std::setw(30) << "Metric"
               << std::setw(15) << "Baseline CFS"
-              << std::setw(15) << "THM v3.2 Mng"
+              << std::setw(15) << "THM v3.11 Mng"
               << "Delta / Gain\n"
               << std::string(79, '-') << "\n";
 
@@ -1340,7 +1340,7 @@ void print_comparison(const PhaseResult& base, const PhaseResult& mng, const Sty
     // Side-by-side ASCII Latency Distribution Histogram
     std::cout << "\n" << st.bold() << "  Frame Latency Distribution  "
               << st.yellow() << "[█ Baseline]" << st.reset() << "  vs  "
-              << st.green()  << "[▓ THM v3.2 Managed]" << st.reset() << "\n";
+              << st.green()  << "[▓ THM v3.11 Managed]" << st.reset() << "\n";
     constexpr int kBarWidth = 24;
     for (size_t i = 0; i < kHistBuckets; ++i) {
         const double bp = base.samples ? (100.0 * base.frame_hist[i] / base.samples) : 0.0;
@@ -1424,7 +1424,7 @@ void write_markdown_report(const std::string& path, const std::vector<PhaseResul
                            const std::vector<std::pair<std::string, bool>>& assertions) {
     std::ofstream os(path);
     if (!os.is_open()) return;
-    os << "# ArchTitan THM v3.2 CPU Pressure Benchmark Report\n\n";
+    os << "# ArchTitan THM v3.11 CPU Pressure Benchmark Report\n\n";
     os << "| Mode | Profile | Isolation | Wake p50 | Wake p99 | Frame p99 | Budget Misses | Throughput | PSI Delta | HC-CPU-1 |\n";
     os << "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |\n";
     for (const auto& r : results) {
@@ -1446,14 +1446,14 @@ void write_markdown_report(const std::string& path, const std::vector<PhaseResul
 
 void print_usage(const char* argv0) {
     std::cout
-        << "ArchTitan THM v3.2 CPU Pressure & Asymmetric Scheduling Benchmark Tester\n\n"
+        << "ArchTitan THM v3.11 CPU Pressure & Asymmetric Scheduling Benchmark Tester\n\n"
         << "Usage: " << argv0 << " [OPTIONS]\n\n"
         << "Modes:\n"
-        << "  --compare            A/B comparison: Baseline Flat CFS vs THM v3.2 Managed (default)\n"
+        << "  --compare            A/B comparison: Baseline Flat CFS vs THM v3.11 Managed (default)\n"
         << "  --ablation           3-way ablation: Baseline Flat vs Weights-Only vs Full Weights+cpu.max\n"
         << "  --baseline           Run Baseline Flat CFS only\n"
         << "  --weights-only       Run THM Asymmetric Weights only (no cpu.max cap)\n"
-        << "  --managed            Run THM v3.2 Managed only (weights + 25ms cpu.max headroom)\n"
+        << "  --managed            Run THM v3.11 Managed only (weights + 25ms cpu.max headroom)\n"
         << "  --ramp               Step-load ramp (0 -> N/2 -> 2N -> N/2 -> 0) hysteresis check\n"
         << "  --live               Verify live running titan-hwm-daemon under real saturation\n"
         << "  --suite              Full suite: Interactive A/B + Audio DSP A/B + Ramp + Live check\n\n"
@@ -1569,7 +1569,7 @@ int main(int argc, char* argv[]) {
     if (!csv_stdout) {
         std::cout << st.bold() << st.cyan()
                   << "╔═════════════════════════════════════════════════════════════════════════════╗\n"
-                  << "║     ArchTitan THM v3.2 — CPU Pressure & Asymmetric Scheduling Tester       ║\n"
+                  << "║     ArchTitan THM v3.11 — CPU Pressure & Asymmetric Scheduling Tester       ║\n"
                   << "╚═════════════════════════════════════════════════════════════════════════════╝"
                   << st.reset() << "\n";
         std::cout << "  Host CPUs     : " << ncpu << " online logical CPUs\n"
@@ -1605,7 +1605,7 @@ int main(int argc, char* argv[]) {
         }
         PhaseResult base = run_benchmark_phase("baseline", prof, duration_s, threads, bg_procs, iters, cg);
         if (!csv_stdout) {
-            std::cout << st.dim() << " done. Cooling 0.5s, running THM v3.2 Managed..."
+            std::cout << st.dim() << " done. Cooling 0.5s, running THM v3.11 Managed..."
                       << st.reset() << std::flush;
         }
         ::usleep(500'000);
@@ -1678,7 +1678,7 @@ int main(int argc, char* argv[]) {
                       << std::setw(26) << "Metric"
                       << std::setw(17) << "1. Flat Linux"
                       << std::setw(18) << "2. Weights-Only"
-                      << "3. Full THM v3.2\n"
+                      << "3. Full THM v3.11\n"
                       << std::string(79, '-') << "\n";
             auto ms = [](double v) {
                 std::ostringstream os; os << std::fixed << std::setprecision(3) << v << " ms"; return os.str();
@@ -1711,7 +1711,7 @@ int main(int argc, char* argv[]) {
     } else if (mode == "live") {
         LiveCheckResult lr = run_live_daemon_check(duration_s, threads, st);
         if (lr.daemon_active) {
-            assertions.emplace_back("LIVE:SCHEMA_V32",        lr.schema_v32);
+            assertions.emplace_back("LIVE:SCHEMA_V311",        lr.schema_v311);
             assertions.emplace_back("LIVE:HC-CPU-1_SURVIVAL", lr.hc_cpu1_survived);
         }
     } else if (mode == "suite") {
@@ -1731,7 +1731,7 @@ int main(int argc, char* argv[]) {
             cg.cleanup(); // release bench cgroup so live daemon manages the worker directly
             LiveCheckResult lr = run_live_daemon_check(std::max(3, duration_s), threads, st);
             if (lr.daemon_active) {
-                assertions.emplace_back("LIVE:SCHEMA_V32",        lr.schema_v32);
+                assertions.emplace_back("LIVE:SCHEMA_V311",        lr.schema_v311);
                 assertions.emplace_back("LIVE:HC-CPU-1_SURVIVAL", lr.hc_cpu1_survived);
             }
         }

@@ -1980,15 +1980,15 @@ void test_tc22_unattended_idle_autolift() {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// TC-23: Telemetry Contract v3.3 (CPU + Memory Orchestration Fields)
+// TC-23: Telemetry Contract v3.11 (CPU + Memory Orchestration Fields)
 // ═════════════════════════════════════════════════════════════════════════════
-void test_tc23_cpu_telemetry_contract_v32() {
+void test_tc23_cpu_telemetry_contract_v311() {
     auto t0 = std::chrono::steady_clock::now();
-    log_test_header(23, "Telemetry Contract v3.3",
+    log_test_header(23, "Telemetry Contract v3.11",
                     "Telemetry JSON emits CPU, headroom, and kernel-memory orchestration state");
 
     thm::TelemetrySnapshot s;
-    s.version                  = "3.3.0";
+    s.version                  = "3.11.0";
     s.pressure_level           = "NORMAL";
     s.cpu_pressure_level       = "HIGH";
     s.composite_pressure_level = "HIGH";
@@ -2025,7 +2025,7 @@ void test_tc23_cpu_telemetry_contract_v32() {
 
     const std::string json = thm::serialize_snapshot(s);
     const char* needles[] = {
-        "\"version\":\"3.3.0\"",
+        "\"version\":\"3.11.0\"",
         "\"pressure\":\"HIGH\"",
         "\"composite_pressure\":\"HIGH\"",
         "\"psi_some_inst\":72.25",
@@ -2066,7 +2066,7 @@ void test_tc23_cpu_telemetry_contract_v32() {
 
     auto t1 = std::chrono::steady_clock::now();
     long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
-    g_results.push_back({"TC-23: Telemetry Contract v3.3",
+    g_results.push_back({"TC-23: Telemetry Contract v3.11",
                          "v3.3 CPU, headroom, and memory orchestration fields serialized cleanly",
                          passed,
                          std::string("checked 30 fields incl. SMT cpusets/memory.high/memory.low, bytes=") + std::to_string(json.size()),
@@ -3829,7 +3829,7 @@ int main() {
     test_tc20_cpu_dual_window_hysteresis();
     test_tc21_cpu_slice_policy_math();
     test_tc22_unattended_idle_autolift();
-    test_tc23_cpu_telemetry_contract_v32();
+    test_tc23_cpu_telemetry_contract_v311();
     test_tc24_instant_psi_fast_path();
     test_tc25_governor_availability_translation();
     test_tc26_critical_extra_headroom_and_idle();
