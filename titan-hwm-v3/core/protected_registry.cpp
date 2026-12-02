@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <algorithm>
 #include <vector>
+#include <cerrno>
 #include <climits>
 #include <unistd.h>
 
@@ -50,13 +51,19 @@ static std::string read_comm(pid_t pid) {
 // been replaced on disk — otherwise a binary upgraded out from under a running
 // process would silently stop matching its own protection prefix.
 // Returns false if the link cannot be read (process gone, or a kernel thread
-// which has no exe at all).
+// which has no exe at all). `denied` distinguishes an access denial from a
+// genuinely missing exe so callers do not treat kernel threads as spoofers.
 // ─────────────────────────────────────────────────────────────────────────────
-static bool read_exe(pid_t pid, std::string& out) {
+static bool read_exe(pid_t pid, std::string& out, bool* denied = nullptr) {
+    if (denied) *denied = false;
     char buf[PATH_MAX];
     std::string link = "/proc/" + std::to_string(pid) + "/exe";
+    errno = 0;
     ssize_t len = readlink(link.c_str(), buf, sizeof(buf) - 1);
-    if (len <= 0) return false;
+    if (len <= 0) {
+        if (denied && (errno == EACCES || errno == EPERM)) *denied = true;
+        return false;
+    }
     buf[len] = '\0';
     out = buf;
 
@@ -73,7 +80,10 @@ static bool read_exe(pid_t pid, std::string& out) {
 bool ProtectedRegistry::exe_is_protected(pid_t pid) const {
     std::string exe;
     if (!read_exe(pid, exe)) return false; // process gone or no permission
+    return exe_path_is_protected(exe);
+}
 
+bool ProtectedRegistry::exe_path_is_protected(const std::string& exe) const {
     for (const auto& prefix : protected_exe_prefixes())
         if (exe.rfind(prefix, 0) == 0) return true;
 
@@ -123,13 +133,30 @@ bool ProtectedRegistry::is_protected_uncached(pid_t pid,
 
     // Step 2: name-based check (fast path)
     if (protected_names().count(comm)) {
-        // Cross-verify exe path to prevent comm spoofing
-        // If exe check fails but name matched, log and deny protection
-        if (exe_is_protected(pid)) return true;
-        // Name match but exe mismatch → potential spoof attempt
-        std::cerr << "[Protected] WARNING: comm='" << comm
-                  << "' pid=" << pid
-                  << " matched protected name but exe path is NOT in protected set — DENIED\n";
+        // Cross-verify exe path to prevent comm spoofing.
+        std::string exe;
+        bool denied = false;
+        if (!read_exe(pid, exe, &denied)) {
+            // Kernel threads (e.g. dhcpcd's BPF ARP workers), zombies, and
+            // vanished PIDs have no /proc/<pid>/exe. They cannot be frozen or
+            // signalled as userspace workloads, and there is no exe path to
+            // spoof. Deny silently; only surface an access denial, once per
+            // PID, so a persistent spoof cannot flood the log every tick.
+            if (denied && warned_name_mismatch_.insert(pid).second) {
+                std::cerr << "[Protected] WARNING: comm='" << comm
+                          << "' pid=" << pid
+                          << " exe path is unreadable — DENIED\n";
+            }
+            return false;
+        }
+        if (exe_path_is_protected(exe)) return true;
+        // Name match but exe mismatch → potential spoof attempt. Warn once per
+        // PID, not once per 200 ms tick.
+        if (warned_name_mismatch_.insert(pid).second) {
+            std::cerr << "[Protected] WARNING: comm='" << comm
+                      << "' pid=" << pid << " exe='" << exe
+                      << "' is NOT in protected set — DENIED\n";
+        }
         return false;
     }
 

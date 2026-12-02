@@ -131,6 +131,13 @@ private:
     // Resolve /proc/<pid>/exe and check against protected exe prefixes.
     bool exe_is_protected(pid_t pid) const;
 
+    // Check an already-resolved exe path against protected exe prefixes.
+    bool exe_path_is_protected(const std::string& exe) const;
+
+    // PIDs already warned about a protected-name / exe mismatch. Prevents a
+    // spoofed comm from flooding the log every tick.
+    mutable std::unordered_set<pid_t> warned_name_mismatch_;
+
     // Resolve /proc/<pid>/exe and check against browser_exe_prefixes().
     bool exe_is_browser(pid_t pid) const;
 
@@ -239,6 +246,7 @@ inline const std::vector<std::string>& protected_exe_prefixes() {
         "/usr/bin/NetworkManager",
         "/usr/bin/wpa_supplicant",
         "/usr/bin/iwd",
+        "/usr/bin/dhcpcd",   "/usr/sbin/dhcpcd",
         "/usr/bin/sddm",
         "/usr/bin/greetd",
         // System audio stack
