@@ -111,14 +111,14 @@ ArchTitan provides a suite of native C++ and Qt6 applications built specifically
 * **Memory plane:** real `memory.high` / `memory.low` wiring, fail-closed enforcement gate, unified `pidfd` reclaim signaling with `posix_spawn()` helper execution, browser-safe cgroup freezing, protected-daemon immunity, and orphan thaw sweep. Destructive automatic reclaim stays off unless `THM_ALLOW_DESTRUCTIVE_RECLAIM=1` is explicitly set.
 * **Dependency graph (v3.10):** workload roots are linked to LSP/build children, shared-project processes, and ancestry; an active dependent blocks reclaim of its root even when no PID is shared.
 * **I/O pressure (v3.11):** I/O PSI and cgroup `io.stat` drive `io.weight` on bulk slices; `io.max` is opt-in, device-scoped, and floored so throttled work still progresses. HC-IO-1 forbids kill/stop/freeze from the I/O plane; latency/protected work is never throttled.
-* **Validated:** 57/57 unit tests, 8/8 CPU headroom scorecard, real cgroup RAM-pressure benchmark PASS (`high=18`, `oom_kill=0`), a live QEMU cgroup I/O-priority A/B, an interleaved daemon tick-cost A/B, and a 1-hour host-NVMe soak PASS at an 80 MiB/s per-direction fio cap.
+* **Validated:** 58/58 unit tests, 8/8 CPU headroom scorecard, real cgroup RAM-pressure benchmark PASS (`high=18`, `oom_kill=0`), a live QEMU cgroup I/O-priority A/B, an interleaved daemon tick-cost A/B, and a 1-hour host-NVMe soak PASS at an 80 MiB/s per-direction fio cap.
 * **Next items:** end-to-end THM memory-pressure benchmark, `systemd-oomd` coexistence audit, a quiet-host QEMU compile A/B, a host I/O-priority A/B with contending foreground work, and a full 7-hour host-NVMe soak on a cooler host. The GPU plane remains out of scope.
 
 #### Current THM validation snapshot (v3.11)
 
 | Check | Result |
 | :--- | :--- |
-| Unit suite (`./build/thm_test_runner`) | **57/57 PASSED** (TC-44 throttled slice, TC-45 build freeze guard, TC-46 bandwidth loan, TC-47 window binding, TC-48 dependency graph, TC-49 graph-guarded reclaim, TC-50–TC-57 I/O plane) |
+| Unit suite (`./build/thm_test_runner`) | **58/58 PASSED** (TC-44 throttled slice, TC-45 build freeze guard, TC-46 bandwidth loan, TC-47 window binding, TC-48 dependency graph, TC-49 graph-guarded reclaim, TC-50–TC-57 I/O plane, TC-58 comm-space thaw) |
 | CPU headroom A/B (`bench_cpu_headroom --compare`) | **8/8 scorecard**, HC-CPU-1 workers 2/2 alive in both runs |
 | Latency (latest run) | deadline misses **26.7% → 2.5%**; wake-up p99 **34.5 ms → 6.8 ms** |
 | Background work | **89.3%** throughput retained while `cpu.max` is actively throttling |
@@ -346,7 +346,7 @@ The current tree is validated on real cgroup v2 with the 5 Hz daemon, not only i
 
 - **CPU:** 8/8 scorecard — deadline misses **24.8% → 2.5%**, severe drops **51 → 1**, ~**90.7%** background throughput retained while `cpu.max` is actively throttling.
 - **Memory:** real `memory.high` / `memory.low` scope produced **18 `high` events with `oom_kill=0`** — **PASS**.
-- **Invariants:** **57/57** tests; HC-CPU-1 and HC-IO-1 held; destructive reclaim remains off by default.
+- **Invariants:** **58/58** tests; HC-CPU-1 and HC-IO-1 held; destructive reclaim remains off by default.
 
 Full reports: [`titan-hwm-v3/docs/benchmark-results/`](titan-hwm-v3/docs/benchmark-results/).
 

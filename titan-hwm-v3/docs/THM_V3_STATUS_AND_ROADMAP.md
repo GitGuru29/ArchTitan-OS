@@ -26,7 +26,7 @@ The system has two deliberately asymmetric planes:
 
 Current state:
 
-- **57/57** architectural unit tests pass.
+- **58/58** architectural unit tests pass.
 - **8/8** CPU headroom scorecard passes on the latest short run.
 - Workload dependency graph links IDE/LSP/build/project roots and blocks
   reclaim when an active dependent exists.
@@ -257,7 +257,7 @@ Evidence: `2026-11-25-v3.10-workload-dependency-graph.md`.
 - HC-IO-1: I/O pressure never emits FREEZE, RECLAIM, SIGSTOP, or SIGKILL.
 - Telemetry publishes an `io` object; `status` and `pressure` print the level,
   weights, and io.max state.
-- TC-50 through TC-57 added; suite is **57/57**.
+- TC-50 through TC-57 added; suite is **58/58** after TC-58 comm-space thaw hardening.
 - CPU regression scorecard: **8/8** at 43.0°C; wake-up p99
   **34.492 ms → 6.849 ms**, deadline misses **26.7% → 2.5%**, BG throughput
   **89.3% retained**. Local dry-run RSS **4836 kB (4.7 MB)** after the tick
@@ -322,7 +322,7 @@ runs.
 ./build/thm_test_runner
 ```
 
-Result: **57/57 PASSED**.
+Result: **58/58 PASSED**.
 
 Selected cases:
 
@@ -480,6 +480,10 @@ schema.
 
 ### P2 — tuning and smaller hardening
 
+- **Resolved:** `EnforcementPlane::signal_tree()` now uses the registry's
+  first-`(` / last-`)` comm parser and consults the collateral-browser tier
+  before SIGSTOP/SIGKILL; `sigcont_if_stopped()` uses the same parser. TC-58
+  covers thawing a stopped process whose comm contains spaces.
 - Replace fixed 15-tick (~3 s) CPU release hysteresis with an adaptive value.
 - Wire the documented `HardwarePolicy::swappiness` field or remove the stale
   claim.

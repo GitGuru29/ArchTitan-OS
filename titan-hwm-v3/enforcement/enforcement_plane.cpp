@@ -27,18 +27,22 @@ namespace thm {
 // ─────────────────────────────────────────────────────────────────────────────
 void EnforcementPlane::signal_tree(const std::vector<pid_t>& pids, int sig) {
     for (pid_t pid : pids) {
-        // Read comm for the protected check
-        std::string comm;
-        std::ifstream sf("/proc/" + std::to_string(pid) + "/stat");
-        std::string tok;
-        if (sf >> tok && sf >> tok &&
-            tok.size() >= 2 && tok.front() == '(' && tok.back() == ')')
-            comm = tok.substr(1, tok.size() - 2);
-
-        // Hard block — never signal a protected process
-        if (registry_.is_protected(pid, comm)) {
+        // Hard block — never signal a protected process. is_protected_any()
+        // uses the registry's first-'(' / last-')' comm parser, so a protected
+        // process whose comm contains spaces or parentheses is still caught.
+        if (registry_.is_protected_any({pid})) {
             std::cerr << "[Enforce] BLOCKED signal " << sig
-                      << " to protected PID " << pid << " (" << comm << ")\n";
+                      << " to protected PID " << pid << "\n";
+            continue;
+        }
+
+        // Collateral-only tier: a browser swept into another workload's PID
+        // list must not be SIGSTOPed/SIGKILLed. SIGCONT is exempt so a
+        // previously stopped browser can still be thawed.
+        if (sig != SIGCONT && registry_.is_collateral_protected_any({pid})) {
+            std::cerr << "[Enforce] SKIPPED signal " << sig
+                      << " to browser PID " << pid
+                      << " (collateral protection)\n";
             continue;
         }
 
@@ -57,12 +61,16 @@ void EnforcementPlane::signal_tree(const std::vector<pid_t>& pids, int sig) {
 void EnforcementPlane::sigcont_if_stopped(const std::vector<pid_t>& pids) {
     for (pid_t pid : pids) {
         std::ifstream sf("/proc/" + std::to_string(pid) + "/stat");
-        std::string tok;
-        char state = '?';
-        if (sf >> tok && sf >> tok && sf >> state) {
-            if (state == 'T' || state == 't')
-                (void)signal_process(pid, SIGCONT);
-        }
+        std::string line;
+        if (!std::getline(sf, line)) continue;
+
+        // Field 2 (comm) can contain spaces and parentheses, so locate the
+        // state after the LAST ')' rather than splitting on whitespace.
+        const auto rp = line.rfind(')');
+        if (rp == std::string::npos || rp + 2 >= line.size()) continue;
+        const char state = line[rp + 2];
+        if (state == 'T' || state == 't')
+            (void)signal_process(pid, SIGCONT);
     }
 }
 
