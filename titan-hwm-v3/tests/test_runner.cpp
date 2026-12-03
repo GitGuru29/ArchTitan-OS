@@ -44,6 +44,7 @@
 //   TC-55: I/O Fail-Closed Guard (v3.11)
 //   TC-56: I/O Telemetry Contract (v3.11)
 //   TC-57: io.max Device Floors (v3.11)
+//   TC-58: SIGCONT Parser With Comm Spaces (v3.11 hardening)
 // =============================================================================
 
 #include "../core/types.hpp"
@@ -3801,6 +3802,87 @@ void test_tc57_io_max_floors() {
     std::cout << (passed ? ">>> PASS: io.max floors verified.\n" : ">>> FAIL!\n");
 }
 
+// ═════════════════════════════════════════════════════════════════════════════
+// TC-58: SIGCONT Parser Handles Comm With Spaces / Parentheses
+//
+// /proc/<pid>/stat field 2 is delimited by the FIRST '(' and the LAST ')', not
+// by whitespace. A process named "space comm)" must still be thawed by
+// KEEP_FULL; the old whitespace parser read the wrong token as the state and
+// left the process stopped.
+// ═════════════════════════════════════════════════════════════════════════════
+void test_tc58_sigcont_comm_spaces() {
+    auto t0 = std::chrono::steady_clock::now();
+    log_test_header(58, "SIGCONT Parser With Comm Spaces",
+                    "SIGCONT must thaw a stopped process whose comm contains spaces");
+
+    pid_t child = fork();
+    if (child == 0) {
+        prctl(PR_SET_NAME, "space comm)", 0, 0, 0);
+        while (true) pause();
+        _exit(0);
+    }
+
+    bool failures = false;
+    char state = '?';
+
+    // Wait until the child has published the new comm.
+    for (int i = 0; i < 50; ++i) {
+        std::ifstream sf("/proc/" + std::to_string(child) + "/stat");
+        std::string line;
+        if (std::getline(sf, line)) {
+            const auto lp = line.find('(');
+            const auto rp = line.rfind(')');
+            if (lp != std::string::npos && rp != std::string::npos &&
+                line.substr(lp + 1, rp - lp - 1) == "space comm)")
+                break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    ::kill(child, SIGSTOP);
+    for (int i = 0; i < 50; ++i) {
+        state = read_proc_state(child);
+        if (state == 'T' || state == 't') break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    if (state != 'T' && state != 't') {
+        std::cout << ">>> FAIL: child did not enter stopped state (state="
+                  << state << ")\n";
+        failures = true;
+    }
+
+    thm::CgroupController cgroup;
+    thm::ProtectedRegistry registry;
+    thm::EnforcementPlane plane(cgroup, registry);
+
+    thm::Workload wl;
+    wl.id       = 99958;
+    wl.root_pid = child;
+    wl.pids     = {child};
+    wl.observed = false;
+
+    const bool applied = plane.apply(wl, thm::PolicyDecision::KEEP_FULL);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    const char thawed = read_proc_state(child);
+
+    const bool passed = applied && !failures &&
+                        thawed != 'T' && thawed != 't';
+    std::cout << "[SIGCONT] comm='space comm)' state " << state
+              << " -> " << thawed << "\n";
+
+    safe_reap(child);
+
+    auto t1 = std::chrono::steady_clock::now();
+    long ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_results.push_back({"TC-58: SIGCONT Comm-Space Parse",
+                         "KEEP_FULL thaws a stopped process whose comm has spaces",
+                         passed,
+                         std::string("state ") + state + " -> " + thawed,
+                         ms});
+    std::cout << (passed ? ">>> PASS: comm-with-spaces thaw verified.\n"
+                         : ">>> FAIL!\n");
+}
+
 int main() {
     std::cout << "\n╔══════════════════════════════════════════════════════════════════════════════╗\n";
     std::cout << "║        THM v3 Real OS-Level Architectural Test Suite                         ║\n";
@@ -3864,6 +3946,7 @@ int main() {
     test_tc55_io_fail_closed();
     test_tc56_io_telemetry_contract();
     test_tc57_io_max_floors();
+    test_tc58_sigcont_comm_spaces();
 
     // Summary Table
     std::cout << "\n════════════════════════════════════════════════════════════════════════════════\n";
