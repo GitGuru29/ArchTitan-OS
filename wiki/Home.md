@@ -141,4 +141,6 @@ See [Installation Guide → Virtual Machines](Installation-Guide#virtual-machine
 
 ## License
 
-ArchTitan project files are MIT-licensed. Arch Linux and bundled third-party software retain their respective licenses.
+- **ArchTitan OS (general project files):** Licensed under the **[Apache License 2.0](https://github.com/GitGuru29/archtitan-os/blob/main/LICENSE)**.
+- **Titan Hardware Manager (THM — `titan-hwm-v3/` & `subsystems/titan-hwm/`):** Licensed under **[GNU AGPL-3.0-or-later](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/COPYING.AGPL)** (core daemon & governance engines) and **[GNU GPL-3.0-or-later](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/COPYING)** (CLI, integration scripts, tests & benchmarks) — see [THM Licensing Architecture](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/LICENSE.md).
+- **Upstream & Third-Party Software:** Arch Linux and bundled third-party software retain their respective licenses.
