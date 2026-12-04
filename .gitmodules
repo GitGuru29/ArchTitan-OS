@@ -1,0 +1,4 @@
+[submodule "titan-hwm-v3"]
+	path = titan-hwm-v3
+	url = git@github.com:GitGuru29/titan-HM-private.git
+	branch = main
