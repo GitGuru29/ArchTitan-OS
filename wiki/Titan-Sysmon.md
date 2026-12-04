@@ -67,7 +67,7 @@ graph TD
 - Dynamic discovery of `/sys/class/hwmon/*` sensors across AMD `k10temp`/`zenpower`, Intel `coretemp`, `acpitz`, and discrete GPU nodes.
 - Highlights package temperatures and warns when nearing thermal throttling thresholds.
 
-### 5. THM v3 Workload State & Multi-Signal Classification
+### 5. THM Workload State & Telemetry
 - Integrates directly with the **Titan Hardware Manager** (`/run/archtitan/thm-state.json`).
 - **Telemetry Counter Properties**: Exposes classified vs. tracked workload counts (`X classified · Y tracked`), active workloads, total monitored processes, unmanaged daemon processes, and Hyprland IPC connection state.
 - **Dynamic Pressure Indicators**: Surfaces real-time memory and CPU PSI pressure pills with semantic state styling (`NORMAL` in green, `MODERATE` / `ELEVATED` in warning amber, `CRITICAL` in danger red).

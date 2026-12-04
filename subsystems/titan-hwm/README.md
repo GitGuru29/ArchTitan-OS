@@ -3,69 +3,48 @@
 > **Owner:** [@GitGuru29](https://github.com/GitGuru29)  
 > **Subsystem:** Titan Hardware Manager  
 > **Language:** C++  
-> **Status:** ✅ Active Development
+> **Status:** ✅ Active Development (Private Submodule)
 
 ## Overview
 
-Titan Hardware Manager (THM) is the hardware abstraction and resource management subsystem of ArchTitan OS. It monitors CPU, GPU, RAM, thermals, and power states — exposing a CLI and Waybar integration for real-time feedback and automated resource tiering.
+Titan Hardware Manager (THM) is the autonomous background resource management subsystem of ArchTitan OS. It monitors system CPU, memory, I/O, and thermal conditions to maintain interactive desktop responsiveness under heavy developer workloads, exposing a CLI (`titan-hwm`), Waybar indicator, and telemetry stream for `titan-sysmon`.
 
-## Features
+## User-Facing Features
 
-- CPU/GPU/RAM monitoring and telemetry
-- Thermal tier classification (Cool / Warm / Hot / Critical)
-- Fusion classifier with workspace-aware scoring
-- Age decay resource management
-- Waybar integration (`titan-hwm-waybar`)
+- Autonomous background resource management (`titan-hwm.service`)
+- CPU, memory, I/O, and thermal telemetry reporting
+- CLI inspection (`titan-hwm status`, `titan-hwm metrics`)
+- Waybar status integration (`titan-hwm-waybar`)
 - Session guard (`archtitan-session-guard`)
 
-## Canonical Source
+## Canonical Source (Private Submodule)
 
-THM is implemented in [`/titan-hwm-v3`](../../titan-hwm-v3/) at the repo root.
-The v1/v2 monolith that used to live in `/titan-hwm-source` was **removed** —
-it was never installed into the ISO and v3 superseded every behaviour in it.
-Recover the old source from git history if ever needed:
-`git show 9c7184e:titan-hwm-source/titan_hw_manager.cpp`
+THM source code, internal architecture docs, and benchmark suites live in the private Git submodule mounted at `titan-hwm-v3/`.
+
+Authorized maintainers can initialize and build the submodule locally:
+
+```bash
+git submodule update --init titan-hwm-v3
+cd titan-hwm-v3
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+ctest --test-dir build --output-on-failure
+```
 
 ## Folder Structure
 
 ```
-titan-hwm/                    ← this directory: docs/config stubs only
-├── src/                      ← no longer used, see above
-├── tests/                    ← no longer used; tests live in titan-hwm-v3/tests
-├── docs/                     ← Subsystem-specific documentation
+subsystems/titan-hwm/         ← public integration & config stubs only
 ├── configs/                  ← Default config files shipped into the OS
 └── README.md
 ```
 
-## Build
-
-```bash
-cd titan-hwm-v3
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j$(nproc)
-```
-
-## Test
-
-```bash
-cd titan-hwm-v3/build && ctest --output-on-failure
-```
-
-## Install
-
-```bash
-sudo cmake --install titan-hwm-v3/build   # or copy via profiledef.sh
-```
-
 ## Related
 
-- Source: [`/titan-hwm-v3`](../../titan-hwm-v3/)
-- Architecture: [`/titan-hwm-v3/docs`](../../titan-hwm-v3/docs/)
-- Wiki: [`/wiki/Titan-Hardware-Manager.md`](../../wiki/Titan-Hardware-Manager.md)
+- User & Operator Guide: [`/wiki/Titan-Hardware-Manager.md`](../../wiki/Titan-Hardware-Manager.md)
 
 ## License
 
-The Titan Hardware Manager (THM) suite uses tiered GNU copyleft licensing (see [`/titan-hwm-v3/LICENSE.md`](../../titan-hwm-v3/LICENSE.md)):
+**Proprietary — All Rights Reserved.**
 
-- **Core Daemon & Governance Engines (`titan-hwm-v3/`):** **[GNU AGPL-3.0-or-later](../../titan-hwm-v3/COPYING.AGPL)**
-- **CLI, Integration Scripts, Tests, Benchmarks & Subsystem Stubs (`subsystems/titan-hwm/`):** **[GNU GPL-3.0-or-later](../../titan-hwm-v3/COPYING)** ([`subsystems/titan-hwm/LICENSE`](LICENSE))
+The Titan Hardware Manager (THM) source code, internal documentation, and related assets in the private `titan-hwm-v3/` repository are proprietary and confidential to Siluna Dangalla (`@GitGuru29`). No open-source license or patent license is granted for the private THM codebase.
