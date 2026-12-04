@@ -102,49 +102,6 @@ sequenceDiagram
 
 THM v3.11 is the central resource intelligence service written in C++17 (the empirical bench harness is C++20). It continuously samples Hyprland workspace state, process trees, and memory/I/O PSI metrics every 200ms, routing workloads across `archtitan.slice` sub-slices with zero foreground jitter.
 
-```mermaid
-flowchart LR
-    subgraph Inputs
-        WS[Hyprland Workspace & Focus]
-        PROC[Process Tree Walk & Cmdlines]
-        PSI["/proc/pressure/memory"]
-        IOPSI["/proc/pressure/io + io.stat"]
-        TH["/sys/class/thermal"]
-    end
-
-    subgraph THM["THM v3.11 Autonomous Core"]
-        CLS[Multi-Signal Fusion Classifier]
-        DET[Execution & Service Detector]
-        POL[Policy Engine & Hysteresis]
-        ESC[PSI Escalation Ladder]
-        IOAR[I/O Bandwidth Arbitration]
-    end
-
-    subgraph Slices["archtitan.slice Hierarchy"]
-        ACT[archtitan-active.slice]
-        BG[archtitan-background.slice]
-        LAT[archtitan-latency.slice]
-        THR[archtitan-throttled.slice]
-        FRZ[archtitan-frozen.slice]
-    end
-
-    WS --> CLS
-    PROC --> CLS
-    PROC --> DET
-    CLS --> POL
-    DET --> POL
-    PSI --> ESC
-    IOPSI --> IOAR
-    POL --> ACT
-    POL --> LAT
-    POL --> BG
-    POL --> THR
-    ESC --> FRZ
-    IOAR --> BG
-    IOAR --> THR
-    TH --> POL
-```
-
 ### Workload Taxonomy & Invariant Protection
 
 THM v3.11 evaluates processes using **multi-signal fusion** (process hierarchy, Hyprland window titles, CWD project signatures, and cmdline drift detection):

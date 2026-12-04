@@ -70,66 +70,6 @@ foreground work is still outstanding. Details are in
 
 THM operates as an autonomous event loop ticking every **200 milliseconds** without blocking system call latency.
 
-```mermaid
-flowchart TD
-    subgraph Inputs["Telemetry & Ingestion (200ms Tick)"]
-        HYPR["Hyprland IPC<br>(Active Window, Workspaces)"]
-        PROC["/proc Tree Walk<br>(CPU/IO, PIDs, Cmdlines)"]
-        PSI["/proc/pressure/memory<br>(Memory PSI)"]
-        IOPSI["/proc/pressure/io<br>+ cgroup io.stat"]
-        THERM["/sys/class/thermal<br>(Core Temperatures)"]
-        DRIFT["Cmdline Drift Detector<br>(Fork/Exec Tracking)"]
-    end
-
-    subgraph Core["THM v3.11 Autonomous Core"]
-        FUS["Multi-Signal Fusion Classifier<br>(Process, Title, CWD, Trees)"]
-        DET["Execution Detector<br>(is_persistent_service, CPU/IO)"]
-        WM["Workload Manager & State Machine<br>(30s recent-focus, state machine)"]
-        POL["Policy Engine & Governor Hints<br>(Immunity Arbitration, Decay)"]
-    end
-
-    subgraph Enforcement["cgroup v2 & Signal Plane"]
-        ACT["archtitan-active.slice<br>(cpu.weight, memory.low)"]
-        LAT["archtitan-latency.slice<br>(protected; never cpu.max/cpu.idle)"]
-        BG["archtitan-background.slice<br>(cpu.weight, bulk work)"]
-        THR["archtitan-throttled.slice<br>(cpu.max / opt-in io.max)"]
-        IOW["Bulk I/O Plane<br>(io.weight + opt-in io.max)"]
-        FRZ["archtitan-frozen.slice<br>(cgroup.freeze; browser-safe)"]
-        THAW["Startup Thaw Sweep<br>(Revives orphaned T-state procs)"]
-    end
-
-    subgraph Consumers["ArchTitan Desktop Consumers"]
-        WAY["Waybar Status Pill"]
-        HUD["Titan Media HUD Dynamic Island"]
-        SET["ArchTitan Settings GUI"]
-        CLI["titan-hwm CLI Socket"]
-    end
-
-    HYPR --> FUS
-    PROC --> FUS
-    DRIFT --> FUS
-    PROC --> DET
-    FUS --> WM
-    DET --> WM
-    PSI --> POL
-    IOPSI --> POL
-    THERM --> POL
-    WM --> POL
-
-    POL --> ACT
-    POL --> LAT
-    POL --> BG
-    POL --> THR
-    POL --> IOW
-    POL --> FRZ
-    THAW --> ACT
-
-    POL --> WAY
-    POL --> HUD
-    POL --> SET
-    CLI --> POL
-```
-
 ---
 
 ## Workload Classification Taxonomy
@@ -152,26 +92,7 @@ THM categorizes all system processes into specialized `WorkloadType` classificat
 
 ## cgroup v2 Slice Hierarchy
 
-Under `/sys/fs/cgroup/`, THM provisions an isolated cgroup tree under `archtitan.slice`:
-
-```
-/sys/fs/cgroup/archtitan.slice/
-├── archtitan-active.slice/
-│   ├── cpu.weight = interactive policy
-│   └── memory.low = protected foreground work
-├── archtitan-latency.slice/
-│   ├── protected from cpu.max / cpu.idle
-│   └── latency-sensitive and GPU-feeding work
-├── archtitan-background.slice/
-│   ├── cpu.weight = throughput policy
-│   └── bulk / observed work
-├── archtitan-throttled.slice/
-│   ├── cpu.max applied under CPU pressure
-│   └── SMT-aware bandwidth loans may widen quota
-└── archtitan-frozen.slice/
-    ├── cgroup.freeze = 1 (browser-safe cgroup-only freeze)
-    └── idle reclaim candidates only
-```
+Under `/sys/fs/cgroup/`, THM provisions an isolated cgroup tree under `archtitan.slice`.
 
 ### Architectural Differentiation from `systemd-oomd`
 
@@ -213,30 +134,6 @@ THM v3.11 carries forward empirical architectural solutions developed to resolve
 | **HC-09** | `workload_manager` | Rapid switching between Hyprland workspaces caused priority flapping and thrashing. | Introduced **2-second hysteresis** (10 ticks @ 200ms) on workspace exit before demotion. |
 | **HC-10** | `daemon.cpp` | Process launched as shell (`bash`) executing a long compiler run was stuck with shell classification. | Implemented dynamic command-line drift detection to re-trigger classification on binary changes. |
 | **HC-11** | `daemon.cpp` | Daemon restart left processes in POSIX `T` (stopped) state indefinitely. | Added `startup_thaw_sweep()` to automatically wake all user `T`-state processes with `SIGCONT` on boot. |
-
----
-
-## Workload State Machine
-
-```mermaid
-stateDiagram-v2
-    [*] --> DISCOVERED: PID detected in /proc
-    DISCOVERED --> ACTIVE: Focused workspace / Active window
-    DISCOVERED --> BACKGROUND_EXECUTING: Background compiler, VM, service
-    DISCOVERED --> IDLE: Background unmapped / zero CPU
-
-    ACTIVE --> BACKGROUND_EXECUTING: Focus left & CPU/IO active
-    ACTIVE --> IDLE: Focus left (after 2s hysteresis) & no activity
-
-    BACKGROUND_EXECUTING --> IDLE: Build finishes / I/O drops
-    IDLE --> AGING: Inactive > 30 seconds
-    AGING --> RECLAIMABLE: Inactive > 3 minutes & memory pressure
-    RECLAIMABLE --> [*]: TERMINATE only with THM_ALLOW_DESTRUCTIVE_RECLAIM=1
-
-    RECLAIMABLE --> ACTIVE: Window refocused / Hyprland switch
-    IDLE --> ACTIVE: Window refocused
-    AGING --> ACTIVE: Window refocused
-```
 
 ---
 
