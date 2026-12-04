@@ -209,11 +209,11 @@ ArchTitan provides a suite of native C++ and Qt6 applications built specifically
 ### 16. 🚧 TitanFocus (`titan-focus`) — *Proposed*
 * **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-focus/` *(not yet created)*
 * **Status:** 🚧 Design proposal only — no code implemented. Review the plan before contributing.
-* Developer work optimization engine, extending THM's existing fusion classifier from machine-resource orchestration to human-attention orchestration:
+* Developer work optimization engine designed to assist with human-attention and break ergonomics:
   - Advisory-only by design: observes and suggests, never signals, throttles, or suspends a process.
   - 12-rule nudge engine (hydration, 20-20-20 eye strain, posture, focus blocks, context-switch thrash, long builds, agent completion, thermal pressure).
   - Zero-cost presence detection via Wayland `ext-idle-notify-v1` v2 — no camera, no sensors, no polling loop.
-  - Reuses THM's classifier vocabulary from `/etc/titan-hwm/config` for developer-context signals.
+  - Uses local developer-context configuration signals.
 
 ### 17. 🚧 Additional Subsystems (In Development)
 * **Auto GPU Switcher** (`subsystems/auto-gpu-switcher/`): Intelligent iGPU/dGPU dynamic switching.

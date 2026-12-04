@@ -139,6 +139,12 @@ sudo mkdir -p "$PEN_ROOT/etc/systemd/user"
 sudo cp -f "$REPO_DIR/airootfs/etc/systemd/user/titan-adaptive-wallpaper.service" "$PEN_ROOT/etc/systemd/user/"
 sudo chmod 644 "$PEN_ROOT/etc/systemd/user/titan-adaptive-wallpaper.service"
 
+# Sync private THM default config when submodule is present
+if [ -f "$REPO_DIR/titan-hwm-v3/config/titan-hwm.conf" ]; then
+    sudo install -Dm644 "$REPO_DIR/titan-hwm-v3/config/titan-hwm.conf" "$PEN_ROOT/etc/titan-hwm/config"
+    echo "  -> Synced THM config to /etc/titan-hwm/config"
+fi
+
 echo ""
 echo "[3/3] Configuring user environment for archtitan..."
 TARGET_USER_HOME="$PEN_ROOT/home/archtitan"

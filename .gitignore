@@ -91,6 +91,10 @@ airootfs/usr/local/bin/titan-cpu-bench
 airootfs/usr/bin/titan-hwm-daemon
 airootfs/usr/bin/titan-hwm
 airootfs/usr/bin/titan-cpu-bench
+airootfs/etc/titan-hwm/config
+airootfs/etc/skel/.config/titan-hwm/config
+airootfs/home/archtitan/.config/titan-hwm/config
+airootfs/root/.config/titan-hwm/config
 
 # ─── CMake build artifacts (all subsystems) ─────────────────────────────────
 subsystems/titan-media-hud/build/
