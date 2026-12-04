@@ -27,9 +27,12 @@ sudo chmod +x /usr/local/bin/titan-hwm-daemon \
               /usr/local/bin/titan-hwm \
               /usr/local/bin/titan-hwm-waybar
 
-echo "[*] Installing systemd slice and service..."
+echo "[*] Installing systemd slice, service, and default config..."
 sudo cp airootfs/etc/systemd/system/archtitan.slice /etc/systemd/system/archtitan.slice
 sudo cp airootfs/etc/systemd/system/titan-hwm.service /etc/systemd/system/titan-hwm.service
+if [ -f titan-hwm-v3/config/titan-hwm.conf ]; then
+    sudo install -Dm644 titan-hwm-v3/config/titan-hwm.conf /etc/titan-hwm/config
+fi
 
 echo "[*] Reloading systemd and enabling service..."
 sudo systemctl daemon-reload
