@@ -1,5 +1,7 @@
 #include "clipboard.h"
 
+#include <QGuiApplication>
+#include <QClipboard>
 #include <QProcess>
 #include <QStringList>
 
@@ -22,7 +24,7 @@ QList<ClipboardEntry> ClipboardManager::getRecent(int limit)
         entry.rawLine = line;
 
         // cliphist line format is: "<id>\t<content preview>"
-        int tabIdx = line.indexOf(QLatin1Char('\t'));
+        const int tabIdx = line.indexOf(QLatin1Char('\t'));
         if (tabIdx >= 0) {
             entry.preview = line.mid(tabIdx + 1).trimmed();
         } else {
@@ -36,13 +38,95 @@ QList<ClipboardEntry> ClipboardManager::getRecent(int limit)
     return list;
 }
 
+QString ClipboardManager::decodePreview(const QString &rawLine, int maxChars)
+{
+    if (rawLine.isEmpty()) return {};
+
+    QProcess decodeProc;
+    decodeProc.start(QStringLiteral("cliphist"), {QStringLiteral("decode")});
+    if (!decodeProc.waitForStarted(250)) {
+        return {};
+    }
+    decodeProc.write(rawLine.toUtf8());
+    decodeProc.closeWriteChannel();
+
+    if (!decodeProc.waitForFinished(400)) {
+        decodeProc.kill();
+        return {};
+    }
+
+    const QByteArray data = decodeProc.readAllStandardOutput();
+    if (data.isEmpty()) return {};
+
+    // Binary / image guard: check for NUL bytes in sample
+    const int sampleLen = qMin(data.size(), 512);
+    for (int i = 0; i < sampleLen; ++i) {
+        if (data.at(i) == '\0') {
+            return QStringLiteral("[Binary clipboard item · %1 bytes]").arg(data.size());
+        }
+    }
+
+    QString text = QString::fromUtf8(data);
+    if (text.size() > maxChars) {
+        text = text.left(maxChars) + QStringLiteral("\n…");
+    }
+    return text;
+}
+
 bool ClipboardManager::selectEntry(const QString &rawLine)
 {
-    // decode and write to wl-copy
+    if (rawLine.isEmpty()) return false;
+
     QProcess decodeProc;
-    decodeProc.setStandardOutputProcess(new QProcess()); // dummy, we pipe manually
-    
-    // Using shell pipeline:
-    QString cmd = QStringLiteral("echo -n \"%1\" | cliphist decode | wl-copy").arg(QString(rawLine).replace(QLatin1Char('"'), QStringLiteral("\\\"")));
-    return QProcess::startDetached(QStringLiteral("bash"), {QStringLiteral("-c"), cmd});
+    decodeProc.start(QStringLiteral("cliphist"), {QStringLiteral("decode")});
+    if (!decodeProc.waitForStarted(300)) {
+        return false;
+    }
+    decodeProc.write(rawLine.toUtf8());
+    decodeProc.closeWriteChannel();
+    if (!decodeProc.waitForFinished(500)) {
+        decodeProc.kill();
+        return false;
+    }
+
+    const QByteArray payload = decodeProc.readAllStandardOutput();
+    if (payload.isEmpty()) return false;
+
+    // Pipe raw bytes directly into wl-copy (no shell quoting / injection risk)
+    QProcess copyProc;
+    copyProc.setStandardOutputFile(QProcess::nullDevice());
+    copyProc.setStandardErrorFile(QProcess::nullDevice());
+    copyProc.start(QStringLiteral("wl-copy"), {});
+    if (copyProc.waitForStarted(250)) {
+        copyProc.write(payload);
+        copyProc.closeWriteChannel();
+        copyProc.waitForFinished(300);
+        return true;
+    }
+
+    if (auto *cb = QGuiApplication::clipboard()) {
+        cb->setText(QString::fromUtf8(payload));
+        return true;
+    }
+    return false;
+}
+
+bool ClipboardManager::copyText(const QString &text)
+{
+    QProcess copyProc;
+    copyProc.setStandardOutputFile(QProcess::nullDevice());
+    copyProc.setStandardErrorFile(QProcess::nullDevice());
+    copyProc.start(QStringLiteral("wl-copy"), {});
+    if (copyProc.waitForStarted(250)) {
+        copyProc.write(text.toUtf8());
+        copyProc.closeWriteChannel();
+        copyProc.waitForFinished(300);
+        return true;
+    }
+
+    if (auto *cb = QGuiApplication::clipboard()) {
+        cb->setText(text);
+        return true;
+    }
+    return false;
 }

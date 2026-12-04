@@ -23,6 +23,7 @@ set(SHELL_SOURCES
     # Spotlight
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/spotlightcontroller.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/appindexer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/fileindexer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/calculator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/clipboard.cpp
 
@@ -56,6 +57,7 @@ set(SHELL_HEADERS
 
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/spotlightcontroller.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/appindexer.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/fileindexer.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/calculator.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/clipboard.h
 

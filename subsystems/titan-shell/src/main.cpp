@@ -191,6 +191,7 @@ int main(int argc, char *argv[])
         spotlightCtrl.setClipboardMode(true);
         shell.showSpotlightClipboard();
     });
+    QObject::connect(&spotlightCtrl, &SpotlightController::closeRequested, &shell, &ShellController::hideSpotlight);
 
     QObject::connect(&ipc, &ShellIpc::quicksettingsToggleRequested, &shell, &ShellController::toggleQuicksettings);
     QObject::connect(&ipc, &ShellIpc::quicksettingsShowRequested,   &shell, &ShellController::showQuicksettings);

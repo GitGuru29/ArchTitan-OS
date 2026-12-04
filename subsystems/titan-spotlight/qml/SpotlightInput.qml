@@ -1,86 +1,120 @@
 import QtQuick
-import QtQuick.Effects
 import ArchTitan.TitanUI
 
 /**
- * SpotlightInput — Floating Island Search Capsule.
- * Apple macOS App Library style capsule with Applications icon, centered input, and options menu.
+ * SpotlightInput — Clean, unboxed macOS Spotlight / Raycast search bar (56px).
+ * Zero decorative clutter: pure glyph, crisp typography, subtle inline badges only when active.
  */
-Rectangle {
+Item {
     id: inputRoot
-    width: 380
-    height: 44
-    radius: 22
+    height: 56
 
-    color: TitanTheme.isDark ? TitanTheme.alphaColor(TitanTheme.mantle, 0.96)
-                             : TitanTheme.alphaColor(TitanTheme.surface0, 0.96)
-    border.width: 1
-    border.color: textInput.activeFocus
-                  ? TitanTheme.accent
-                  : TitanTheme.alphaColor(TitanTheme.border, 0.55)
-
-    Behavior on border.color {
-        ColorAnimation { duration: TitanTheme.durFast }
-    }
-
-    // Top Specular Sheen (Horizon Glint)
-    Rectangle {
-        anchors.top: parent.top
-        anchors.topMargin: 1
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: parent.width - 36
-        height: 1
-        radius: 1
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.35) }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-    }
-
-    // Drop shadow
-    layer.enabled: true
-    layer.effect: MultiEffect {
-        shadowEnabled: true
-        shadowColor: TitanTheme.scrim
-        shadowBlur: 0.8
-        shadowVerticalOffset: 8
-        autoPaddingEnabled: true
-    }
-
+    property color modeAccent: TitanTheme.accent
     property alias text: textInput.text
     property alias inputItem: textInput
 
     signal escapePressed()
     signal returnPressed()
+    signal secondaryReturnPressed()
     signal upPressed()
     signal downPressed()
-    signal leftPressed()
-    signal rightPressed()
+    signal pageUpPressed()
+    signal pageDownPressed()
+
+    function syncFromController() {
+        if (textInput.text !== spotlight.query) {
+            textInput.text = spotlight.query;
+        }
+    }
+
+    Connections {
+        target: spotlight
+        function onQueryChanged() {
+            inputRoot.syncFromController();
+        }
+    }
+
+    readonly property bool isSpecialMode: spotlight.isClipboardMode || spotlight.hasCalcResult || spotlight.isCommandMode || spotlight.isFileMode
 
     Row {
         anchors.fill: parent
-        anchors.leftMargin: 16
+        anchors.leftMargin: 18
         anchors.rightMargin: 16
-        spacing: 10
+        spacing: 14
 
-        // 1. Applications Glyph (App Store A style)
+        // 1. Clean Unboxed Search / Mode Icon
         Text {
+            id: modeGlyph
             anchors.verticalCenter: parent.verticalCenter
-            text: "󰀻"
+            text: {
+                if (spotlight.isClipboardMode) return "󰅍";
+                if (spotlight.hasCalcResult) return "󰃬";
+                if (spotlight.isCommandMode) return "󰞷";
+                if (spotlight.isFileMode) return "󰉋";
+                return "󰍉";
+            }
             font.family: TitanTheme.monoFamily
-            font.pixelSize: 18
-            color: textInput.activeFocus ? TitanTheme.accent : "#FFFFFF"
-            opacity: 0.90
-            Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
+            font.pixelSize: 20
+            color: inputRoot.isSpecialMode ? inputRoot.modeAccent : TitanTheme.textMid
+
+            Behavior on color { ColorAnimation { duration: 120 } }
         }
 
-        // 2. Search Text Input
+        // 2. Removable Clipboard Mode Tag (only visible in Clipboard mode)
+        Rectangle {
+            id: clipTag
+            anchors.verticalCenter: parent.verticalCenter
+            visible: spotlight.isClipboardMode
+            height: 24
+            width: visible ? (clipTagRow.implicitWidth + 14) : 0
+            radius: 6
+            color: TitanTheme.alphaColor(inputRoot.modeAccent, 0.16)
+            border.width: 1
+            border.color: TitanTheme.alphaColor(inputRoot.modeAccent, 0.38)
+
+            Row {
+                id: clipTagRow
+                anchors.centerIn: parent
+                spacing: 6
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Clipboard"
+                    font.family: TitanTheme.fontFamily
+                    font.pixelSize: 11
+                    font.weight: TitanTheme.weightSemiBold
+                    color: inputRoot.modeAccent
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "✕"
+                    font.family: TitanTheme.fontFamily
+                    font.pixelSize: 9
+                    font.weight: TitanTheme.weightBold
+                    color: inputRoot.modeAccent
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    spotlight.isClipboardMode = false;
+                    textInput.forceActiveFocus();
+                }
+            }
+        }
+
+        // 3. Main TextInput
         Item {
+            id: inputContainer
             anchors.verticalCenter: parent.verticalCenter
             height: parent.height
-            width: parent.width - 18 - 10 - rightRow.width - 10
+            width: Math.max(120, parent.width
+                   - modeGlyph.width - 14
+                   - (clipTag.visible ? (clipTag.width + 14) : 0)
+                   - (rightControls.width > 0 ? (rightControls.width + 12) : 0))
 
             TextInput {
                 id: textInput
@@ -88,121 +122,163 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: TitanTheme.fontFamily
-                font.pixelSize: 15
-                font.weight: TitanTheme.weightMedium
-                color: "#FFFFFF"
-                selectionColor: TitanTheme.accent
-                selectedTextColor: TitanTheme.textOnAccent
+                font.pixelSize: 18
+                font.weight: TitanTheme.weightRegular
+                color: TitanTheme.textHigh
+                selectionColor: TitanTheme.alphaColor(TitanTheme.accent, 0.40)
+                selectedTextColor: TitanTheme.textHigh
                 clip: true
                 focus: true
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: spotlight.isClipboardMode ? "Search clipboard history..." : "Applications"
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    text: spotlight.isClipboardMode
+                          ? "Search clipboard history..."
+                          : "Search apps, files, math, or >command..."
                     font.family: textInput.font.family
-                    font.pixelSize: textInput.font.pixelSize
-                    font.weight: textInput.font.weight
+                    font.pixelSize: 17
+                    font.weight: TitanTheme.weightRegular
                     color: TitanTheme.textLow
+                    elide: Text.ElideRight
                     visible: !textInput.text && !textInput.inputMethodComposing
                 }
 
                 onTextChanged: {
-                    spotlight.query = text;
+                    if (spotlight.query !== text) {
+                        spotlight.query = text;
+                    }
                 }
 
                 Keys.onPressed: function(event) {
+                    const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                    const alt = (event.modifiers & Qt.AltModifier) !== 0;
+
                     if (event.key === Qt.Key_Escape) {
                         inputRoot.escapePressed();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                        inputRoot.returnPressed();
+                        if (ctrl) inputRoot.secondaryReturnPressed();
+                        else inputRoot.returnPressed();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Up) {
-                        spotlight.selectUp();
+                        inputRoot.upPressed();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Down) {
-                        spotlight.selectDown();
+                        inputRoot.downPressed();
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Left) {
-                        if (textInput.text.length === 0 || textInput.cursorPosition === 0) {
-                            spotlight.selectPrev();
-                            event.accepted = true;
-                        }
-                    } else if (event.key === Qt.Key_Right) {
-                        if (textInput.text.length === 0 || textInput.cursorPosition === textInput.text.length) {
-                            spotlight.selectNext();
-                            event.accepted = true;
-                        }
+                    } else if (event.key === Qt.Key_PageUp) {
+                        inputRoot.pageUpPressed();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_PageDown) {
+                        inputRoot.pageDownPressed();
+                        event.accepted = true;
                     } else if (event.key === Qt.Key_Tab) {
-                        spotlight.selectNext();
+                        inputRoot.downPressed();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Backtab) {
-                        spotlight.selectPrev();
+                        inputRoot.upPressed();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Backspace && textInput.text.length === 0 && spotlight.isClipboardMode) {
+                        spotlight.isClipboardMode = false;
+                        event.accepted = true;
+                    } else if (ctrl && event.key === Qt.Key_P) {
+                        spotlight.togglePinCurrent();
+                        event.accepted = true;
+                    } else if (ctrl && event.key === Qt.Key_L) {
+                        textInput.text = "";
+                        event.accepted = true;
+                    } else if (alt && event.key === Qt.Key_C) {
+                        spotlight.toggleClipboardMode();
+                        event.accepted = true;
+                    } else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+                        const targetIdx = event.key - Qt.Key_1;
+                        if (targetIdx < spotlight.results.length) {
+                            spotlight.activate(targetIdx);
+                        }
                         event.accepted = true;
                     }
                 }
             }
         }
 
-        // 3. Right Controls: Clear button and '···' Options Pill
+        // 4. Right Side: Instant Calc Answer OR Subtle Unboxed Clear/Shortcut
         Row {
-            id: rightRow
+            id: rightControls
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: 10
 
-            // Clear Button (✕)
+            // Inline calculation pill (only when math/conversion matches)
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
-                radius: 9
-                color: clearMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.10)
-                visible: textInput.text.length > 0
+                visible: spotlight.hasCalcResult
+                height: 26
+                width: visible ? (calcPillText.implicitWidth + 16) : 0
+                radius: 7
+                color: TitanTheme.alphaColor(TitanTheme.teal, 0.16)
+                border.width: 1
+                border.color: TitanTheme.alphaColor(TitanTheme.teal, 0.36)
 
                 Text {
+                    id: calcPillText
                     anchors.centerIn: parent
-                    text: "✕"
-                    font.pixelSize: 9
-                    font.bold: true
-                    color: TitanTheme.textMid
+                    text: "= " + spotlight.calcResult
+                    font.family: TitanTheme.monoFamily
+                    font.pixelSize: 12
+                    font.weight: TitanTheme.weightSemiBold
+                    color: TitanTheme.teal
                 }
 
                 MouseArea {
-                    id: clearMouse
                     anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: spotlight.copyCalcResult()
+                }
+            }
+
+            // Quiet unboxed Esc / Browse hint when idle & empty (zero circular button clutter!)
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !spotlight.expanded && textInput.text.length === 0 && !spotlight.isClipboardMode
+                text: "↓"
+                font.family: TitanTheme.monoFamily
+                font.pixelSize: 13
+                color: browseHintMouse.containsMouse ? TitanTheme.textHigh : TitanTheme.textLow
+                opacity: browseHintMouse.containsMouse ? 1.0 : 0.65
+
+                MouseArea {
+                    id: browseHintMouse
+                    anchors.fill: parent
+                    anchors.margins: -6
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        textInput.text = "";
+                        spotlight.openBrowseMode();
                         textInput.forceActiveFocus();
                     }
                 }
             }
 
-            // More Options Glyph (···)
-            Rectangle {
+            // Clean Clear X (only when typing)
+            Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 26
-                height: 20
-                radius: 10
-                color: moreMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.06)
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "···"
-                    font.family: TitanTheme.fontFamily
-                    font.pixelSize: 13
-                    font.bold: true
-                    color: TitanTheme.textLow
-                }
+                visible: textInput.text.length > 0
+                text: "✕"
+                font.family: TitanTheme.fontFamily
+                font.pixelSize: 12
+                font.weight: TitanTheme.weightMedium
+                color: clearMouse.containsMouse ? TitanTheme.textHigh : TitanTheme.textLow
 
                 MouseArea {
-                    id: moreMouse
+                    id: clearMouse
                     anchors.fill: parent
+                    anchors.margins: -6
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        spotlight.cycleCategory(1);
+                        textInput.text = "";
+                        textInput.forceActiveFocus();
                     }
                 }
             }

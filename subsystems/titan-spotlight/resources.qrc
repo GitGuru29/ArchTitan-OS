@@ -9,5 +9,6 @@
         <file>qml/SpotlightBentoTile.qml</file>
         <file>qml/SpotlightCalcPreview.qml</file>
         <file>qml/SpotlightFooter.qml</file>
+        <file alias="assets/noise.png">../titan-sysmon/assets/noise.png</file>
     </qresource>
 </RCC>

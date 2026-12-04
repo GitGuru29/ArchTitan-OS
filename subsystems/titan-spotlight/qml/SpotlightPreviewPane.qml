@@ -1,289 +1,770 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import ArchTitan.TitanUI
 
 /**
- * SpotlightPreviewPane — Apple Spotlight-style right details preview pane.
- * Shows high-resolution application details, calculation hero results,
- * command previews, and quick actions.
+ * SpotlightPreviewPane — Inset Smoked-Glass Detail Stage.
+ * Recessed obsidian card with radial accent halo behind hero icons/results,
+ * Quick Look spec sheet, live code/text previews, and luminous pill actions.
  */
 Item {
-    id: root
+    id: paneRoot
 
-    readonly property var currentItem: (spotlight.results && spotlight.results.length > spotlight.selectedIndex && spotlight.selectedIndex >= 0)
-                                      ? spotlight.results[spotlight.selectedIndex]
-                                      : null
+    property color modeAccent: TitanTheme.accent
 
-    // ── 1. Math Calculation Preview ───────────────────────────────────────
-    ColumnLayout {
+    readonly property var currentItem: (spotlight.results && spotlight.selectedIndex >= 0 && spotlight.selectedIndex < spotlight.results.length)
+                                       ? spotlight.results[spotlight.selectedIndex]
+                                       : null
+    readonly property string itemType: currentItem ? (currentItem.type || "") : ""
+
+    property string decodedClipboardText: ""
+    property string decodedFilePreview: ""
+    property int decodedFolderCount: 0
+
+    function refreshPreviewData() {
+        decodedClipboardText = "";
+        decodedFilePreview = "";
+        decodedFolderCount = 0;
+
+        if (!currentItem) return;
+        if (itemType === "clipboard" && currentItem.rawLine) {
+            decodedClipboardText = spotlight.clipboardFullText(currentItem.rawLine);
+        } else if (itemType === "file" && currentItem.path) {
+            decodedFilePreview = spotlight.filePreviewText(currentItem.path);
+        } else if (itemType === "folder" && currentItem.path) {
+            decodedFolderCount = spotlight.folderItemCount(currentItem.path);
+        }
+    }
+
+    onCurrentItemChanged: refreshPreviewData()
+
+    // ── Recessed Smoked-Glass Stage Card ─────────────────────────────────────
+    Rectangle {
+        id: stageCard
         anchors.fill: parent
-        anchors.margins: 20
-        spacing: 12
-        visible: spotlight.hasCalcResult && (!root.currentItem || root.currentItem.type === "calc")
+        anchors.topMargin: 10
+        anchors.bottomMargin: 10
+        anchors.leftMargin: 4
+        anchors.rightMargin: 12
+        radius: 15
+        clip: true
 
-        Item { Layout.fillHeight: true }
+        color: TitanTheme.isDark
+               ? TitanTheme.alphaColor(TitanTheme.crust, 0.42)
+               : TitanTheme.alphaColor(TitanTheme.base, 0.55)
+        border.width: 1
+        border.color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.08 : 0.14)
 
-        // Calculator Icon
+        // Subtle inner top specular reflection inside stage
         Rectangle {
-            Layout.alignment: Qt.AlignHCenter
-            width: 64
-            height: 64
-            radius: 18
-            color: TitanTheme.accentSoft
-            border.width: 1
-            border.color: TitanTheme.accentEdge
-
-            Text {
-                anchors.centerIn: parent
-                text: "󰃬"
-                font.family: TitanTheme.monoFamily
-                font.pixelSize: 32
-                color: TitanTheme.accent
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width - 32
+            height: 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.16) }
+                GradientStop { position: 1.0; color: "transparent" }
             }
         }
 
-        // Formula
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: spotlight.calcFormula
-            font.family: TitanTheme.fontFamily
-            font.pixelSize: 16
-            color: TitanTheme.textMid
-        }
+        // ── 1. Calculator / Unit / Base Converter Stage ──────────────────────
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 12
+            visible: paneRoot.itemType === "calc"
 
-        // Huge Result
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: spotlight.calcResult
-            font.family: TitanTheme.fontFamily
-            font.pixelSize: 42
-            font.weight: TitanTheme.weightBold
-            color: TitanTheme.accent
-        }
+            Item { Layout.fillHeight: true; Layout.maximumHeight: 14 }
 
-        Item { Layout.preferredHeight: 8 }
+            // Kind Tag
+            Rectangle {
+                Layout.alignment: Qt.AlignHCenter
+                height: 22
+                implicitWidth: kindLabel.implicitWidth + 18
+                radius: 11
+                color: TitanTheme.alphaColor(paneRoot.modeAccent, 0.16)
+                border.width: 1
+                border.color: TitanTheme.alphaColor(paneRoot.modeAccent, 0.38)
 
-        // Copy Action Button
-        Rectangle {
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: copyRow.implicitWidth + 28
-            implicitHeight: 34
-            radius: 10
-            color: copyMouse.containsMouse ? TitanTheme.accentHover : TitanTheme.accent
-
-            Row {
-                id: copyRow
-                anchors.centerIn: parent
-                spacing: 8
                 Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Copy to Clipboard"
+                    id: kindLabel
+                    anchors.centerIn: parent
+                    text: paneRoot.currentItem ? (paneRoot.currentItem.kind || "Calculator") : "Calculator"
                     font.family: TitanTheme.fontFamily
-                    font.pixelSize: 12
+                    font.pixelSize: 10
                     font.weight: TitanTheme.weightSemiBold
-                    color: TitanTheme.textOnAccent
+                    font.letterSpacing: 0.4
+                    color: paneRoot.modeAccent
                 }
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 18
-                    height: 18
-                    radius: 4
-                    color: TitanTheme.alphaColor(TitanTheme.crust, 0.35)
-                    Text {
-                        anchors.centerIn: parent
-                        text: "⏎"
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: TitanTheme.textOnAccent
+            }
+
+            // Formula
+            Text {
+                Layout.fillWidth: true
+                text: paneRoot.currentItem ? (paneRoot.currentItem.formula || "") : ""
+                font.family: TitanTheme.monoFamily
+                font.pixelSize: 13
+                color: TitanTheme.textMid
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WrapAnywhere
+                maximumLineCount: 2
+                elide: Text.ElideRight
+            }
+
+            // Hero Result Value (clean, zero hard-edged oval blobs)
+            Text {
+                id: heroCalcText
+                Layout.fillWidth: true
+                text: paneRoot.currentItem ? (paneRoot.currentItem.result || "") : ""
+                font.family: TitanTheme.monoFamily
+                font.pixelSize: text.length > 14 ? 22 : (text.length > 9 ? 28 : 34)
+                font.weight: TitanTheme.weightBold
+                color: TitanTheme.textHigh
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WrapAnywhere
+                maximumLineCount: 2
+            }
+
+            // Structured Monospace Breakdown Table
+            Rectangle {
+                Layout.fillWidth: true
+                visible: paneRoot.currentItem && paneRoot.currentItem.breakdown && paneRoot.currentItem.breakdown.length > 0
+                implicitHeight: breakdownCol.implicitHeight + 20
+                radius: 11
+                color: TitanTheme.alphaColor(TitanTheme.surface0, 0.35)
+                border.width: 1
+                border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.08)
+
+                Column {
+                    id: breakdownCol
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 6
+
+                    Repeater {
+                        model: (paneRoot.currentItem && paneRoot.currentItem.breakdown) ? paneRoot.currentItem.breakdown : []
+                        delegate: Text {
+                            width: breakdownCol.width
+                            text: modelData
+                            font.family: TitanTheme.monoFamily
+                            font.pixelSize: 11
+                            color: TitanTheme.textMid
+                            elide: Text.ElideRight
+                        }
                     }
                 }
             }
 
-            MouseArea {
-                id: copyMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: spotlight.copyCalcResult()
+            Item { Layout.fillHeight: true }
+
+            // Luminous Glass Action Pill
+            Rectangle {
+                Layout.fillWidth: true
+                height: 36
+                radius: 11
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: calcCopyMouse.containsMouse ? TitanTheme.alphaColor(paneRoot.modeAccent, 0.38) : TitanTheme.alphaColor(paneRoot.modeAccent, 0.26) }
+                    GradientStop { position: 1.0; color: calcCopyMouse.containsMouse ? TitanTheme.alphaColor(paneRoot.modeAccent, 0.26) : TitanTheme.alphaColor(paneRoot.modeAccent, 0.14) }
+                }
+                border.width: 1
+                border.color: TitanTheme.alphaColor(paneRoot.modeAccent, 0.55)
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Copy Result"
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: TitanTheme.weightSemiBold
+                        color: TitanTheme.textHigh
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "⏎"
+                        font.family: TitanTheme.monoFamily
+                        font.pixelSize: 11
+                        color: paneRoot.modeAccent
+                    }
+                }
+
+                MouseArea {
+                    id: calcCopyMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: spotlight.activateCurrent()
+                }
             }
         }
 
-        Item { Layout.fillHeight: true }
-    }
-
-    // ── 2. Standard Item Details Preview (App / Command / System / Clip) ──
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 18
-        spacing: 10
-        visible: !spotlight.hasCalcResult && root.currentItem !== null
-
-        Item { Layout.fillHeight: true }
-
-        // Hero Icon Card
-        Rectangle {
-            Layout.alignment: Qt.AlignHCenter
-            width: 76
-            height: 76
-            radius: 20
-            color: TitanTheme.alphaColor(TitanTheme.surface0, 0.70)
-            border.width: 1
-            border.color: TitanTheme.borderSubtle
-
-            Image {
-                anchors.centerIn: parent
-                width: 52
-                height: 52
-                source: root.currentItem && root.currentItem.icon ? ("image://icon/" + root.currentItem.icon) : ""
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                asynchronous: true
-                visible: status === Image.Ready
-            }
-
-            Text {
-                anchors.centerIn: parent
-                text: root.currentItem && root.currentItem.type === "command" ? "󰞷" :
-                      root.currentItem && root.currentItem.type === "clipboard" ? "󰅍" :
-                      root.currentItem && root.currentItem.type === "system" ? "󰒓" : "󰀻"
-                font.family: TitanTheme.monoFamily
-                font.pixelSize: 34
-                color: TitanTheme.accent
-                visible: !parent.children[0].visible
-            }
-        }
-
-        // Title
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.maximumWidth: parent.width - 24
-            text: root.currentItem ? (root.currentItem.title || "") : ""
-            font.family: TitanTheme.fontFamily
-            font.pixelSize: 19
-            font.weight: TitanTheme.weightBold
-            color: TitanTheme.textHigh
-            elide: Text.ElideRight
-            horizontalAlignment: Text.AlignHCenter
-        }
-
-        // Subtitle / Description
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.maximumWidth: parent.width - 24
-            text: root.currentItem ? (root.currentItem.subtitle || "") : ""
-            font.family: TitanTheme.fontFamily
-            font.pixelSize: 12
-            color: TitanTheme.textLow
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            horizontalAlignment: Text.AlignHCenter
-        }
-
-        // Dividing Hairline
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.topMargin: 4
-            Layout.bottomMargin: 4
-            height: 1
-            color: TitanTheme.borderSubtle
-        }
-
-        // Metadata Spec Sheet
+        // ── 2. Clipboard Multi-Line Inspector ────────────────────────────────
         ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 6
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 10
+            visible: paneRoot.itemType === "clipboard"
 
             RowLayout {
                 Layout.fillWidth: true
+                spacing: 8
+
                 Text {
-                    text: "Type"
-                    font.family: TitanTheme.fontFamily
-                    font.pixelSize: 11
-                    color: TitanTheme.textLow
-                    Layout.preferredWidth: 60
+                    text: "󰅍"
+                    font.family: TitanTheme.monoFamily
+                    font.pixelSize: 14
+                    color: paneRoot.modeAccent
                 }
+
                 Text {
-                    text: root.currentItem ? (root.currentItem.category || (root.currentItem.type || "").toUpperCase()) : ""
+                    text: "Clipboard"
                     font.family: TitanTheme.fontFamily
-                    font.pixelSize: 11
-                    font.weight: TitanTheme.weightMedium
-                    color: TitanTheme.textMid
-                    elide: Text.ElideRight
+                    font.pixelSize: 12
+                    font.weight: TitanTheme.weightSemiBold
+                    color: TitanTheme.textHigh
                     Layout.fillWidth: true
                 }
-            }
 
-            RowLayout {
-                Layout.fillWidth: true
-                visible: root.currentItem && root.currentItem.command !== undefined && root.currentItem.command !== ""
                 Text {
-                    text: "Command"
-                    font.family: TitanTheme.fontFamily
-                    font.pixelSize: 11
-                    color: TitanTheme.textLow
-                    Layout.preferredWidth: 60
-                }
-                Text {
-                    text: root.currentItem ? (root.currentItem.command || "") : ""
+                    readonly property int charCnt: paneRoot.decodedClipboardText.length
+                    readonly property int lineCnt: charCnt > 0 ? paneRoot.decodedClipboardText.split("\n").length : 0
+                    text: charCnt + "c · " + lineCnt + "L"
                     font.family: TitanTheme.monoFamily
                     font.pixelSize: 10
                     color: TitanTheme.textLow
-                    elide: Text.ElideMiddle
-                    Layout.fillWidth: true
                 }
             }
-        }
 
-        Item { Layout.preferredHeight: 6 }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 11
+                color: TitanTheme.alphaColor(TitanTheme.surface0, 0.30)
+                border.width: 1
+                border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.07)
+                clip: true
 
-        // Primary Action Pill Button
-        Rectangle {
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: actionRow.implicitWidth + 24
-            implicitHeight: 34
-            radius: 10
-            color: actionMouse.containsMouse ? TitanTheme.accentHover : TitanTheme.accent
+                Flickable {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    contentWidth: width
+                    contentHeight: clipBodyText.implicitHeight
+                    boundsBehavior: Flickable.StopAtBounds
+                    clip: true
 
-            Row {
-                id: actionRow
-                anchors.centerIn: parent
-                spacing: 8
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.currentItem && root.currentItem.type === "clipboard" ? "Paste Item" :
-                          root.currentItem && root.currentItem.type === "command" ? "Run in Terminal" : "Open Application"
-                    font.family: TitanTheme.fontFamily
-                    font.pixelSize: 12
-                    font.weight: TitanTheme.weightSemiBold
-                    color: TitanTheme.textOnAccent
-                }
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 18
-                    height: 18
-                    radius: 4
-                    color: TitanTheme.alphaColor(TitanTheme.crust, 0.35)
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        width: 4
+                        contentItem: Rectangle {
+                            implicitWidth: 3
+                            radius: 2
+                            color: TitanTheme.alphaColor(TitanTheme.textMid, 0.35)
+                        }
+                        background: Item {}
+                    }
+
                     Text {
-                        anchors.centerIn: parent
-                        text: "⏎"
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: TitanTheme.textOnAccent
+                        id: clipBodyText
+                        width: parent.width
+                        text: paneRoot.decodedClipboardText
+                        font.family: TitanTheme.monoFamily
+                        font.pixelSize: 12
+                        lineHeight: 1.4
+                        color: TitanTheme.textHigh
+                        wrapMode: Text.WrapAnywhere
                     }
                 }
             }
 
-            MouseArea {
-                id: actionMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: spotlight.activateCurrent()
+            Rectangle {
+                Layout.fillWidth: true
+                height: 36
+                radius: 11
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: clipCopyMouse.containsMouse ? TitanTheme.alphaColor(paneRoot.modeAccent, 0.38) : TitanTheme.alphaColor(paneRoot.modeAccent, 0.26) }
+                    GradientStop { position: 1.0; color: clipCopyMouse.containsMouse ? TitanTheme.alphaColor(paneRoot.modeAccent, 0.26) : TitanTheme.alphaColor(paneRoot.modeAccent, 0.14) }
+                }
+                border.width: 1
+                border.color: TitanTheme.alphaColor(paneRoot.modeAccent, 0.55)
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Copy to Clipboard"
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: TitanTheme.weightSemiBold
+                        color: TitanTheme.textHigh
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "⏎"
+                        font.family: TitanTheme.monoFamily
+                        font.pixelSize: 11
+                        color: paneRoot.modeAccent
+                    }
+                }
+
+                MouseArea {
+                    id: clipCopyMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: spotlight.activateCurrent()
+                }
             }
         }
 
-        Item { Layout.fillHeight: true }
+        // ── 3. File & Folder Quick Look Stage ────────────────────────────────
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 10
+            visible: paneRoot.itemType === "file" || paneRoot.itemType === "folder"
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+
+                Rectangle {
+                    width: 42
+                    height: 42
+                    radius: 12
+                    color: TitanTheme.alphaColor(TitanTheme.info, 0.16)
+                    border.width: 1
+                    border.color: TitanTheme.alphaColor(TitanTheme.info, 0.38)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: paneRoot.itemType === "folder" ? "󰉋" : "󰈙"
+                        font.family: TitanTheme.monoFamily
+                        font.pixelSize: 20
+                        color: TitanTheme.info
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: paneRoot.currentItem ? (paneRoot.currentItem.title || "") : ""
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 14
+                        font.weight: TitanTheme.weightBold
+                        color: TitanTheme.textHigh
+                        elide: Text.ElideMiddle
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: {
+                            if (!paneRoot.currentItem) return "";
+                            if (paneRoot.itemType === "folder") {
+                                return paneRoot.decodedFolderCount + (paneRoot.decodedFolderCount === 1 ? " item" : " items")
+                                       + " · " + (paneRoot.currentItem.modifiedText || "");
+                            }
+                            return (paneRoot.currentItem.sizeText || "") + " · " + (paneRoot.currentItem.modifiedText || "");
+                        }
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 11
+                        color: TitanTheme.textLow
+                    }
+                }
+            }
+
+            // Path Bar
+            Text {
+                Layout.fillWidth: true
+                text: paneRoot.currentItem ? (paneRoot.currentItem.displayPath || "") : ""
+                font.family: TitanTheme.monoFamily
+                font.pixelSize: 11
+                color: TitanTheme.textMid
+                elide: Text.ElideMiddle
+            }
+
+            // Live Text Snippet Preview Card
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 11
+                color: TitanTheme.alphaColor(TitanTheme.surface0, 0.30)
+                border.width: 1
+                border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.07)
+                clip: true
+
+                Flickable {
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    contentWidth: width
+                    contentHeight: fileSnippet.implicitHeight
+                    visible: paneRoot.decodedFilePreview.length > 0
+                    boundsBehavior: Flickable.StopAtBounds
+                    clip: true
+
+                    Text {
+                        id: fileSnippet
+                        width: parent.width
+                        text: paneRoot.decodedFilePreview
+                        font.family: TitanTheme.monoFamily
+                        font.pixelSize: 11
+                        lineHeight: 1.38
+                        color: TitanTheme.textMid
+                        wrapMode: Text.WrapAnywhere
+                    }
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    visible: paneRoot.decodedFilePreview.length === 0
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: paneRoot.itemType === "folder" ? "󰝰" : "󰈔"
+                        font.family: TitanTheme.monoFamily
+                        font.pixelSize: 28
+                        color: TitanTheme.alphaColor(TitanTheme.info, 0.65)
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: paneRoot.itemType === "folder"
+                              ? (paneRoot.decodedFolderCount + " entries inside")
+                              : (paneRoot.currentItem ? (paneRoot.currentItem.category || "File") : "File")
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 11
+                        color: TitanTheme.textLow
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 34
+                    radius: 10
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: fileOpenMouse.containsMouse ? TitanTheme.alphaColor(TitanTheme.info, 0.36) : TitanTheme.alphaColor(TitanTheme.info, 0.24) }
+                        GradientStop { position: 1.0; color: fileOpenMouse.containsMouse ? TitanTheme.alphaColor(TitanTheme.info, 0.24) : TitanTheme.alphaColor(TitanTheme.info, 0.14) }
+                    }
+                    border.width: 1
+                    border.color: TitanTheme.alphaColor(TitanTheme.info, 0.50)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: paneRoot.itemType === "folder" ? "Open Folder  ⏎" : "Open  ⏎"
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: TitanTheme.weightSemiBold
+                        color: TitanTheme.textHigh
+                    }
+
+                    MouseArea {
+                        id: fileOpenMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: spotlight.activateCurrent()
+                    }
+                }
+
+                Rectangle {
+                    implicitWidth: copyPathLabel.implicitWidth + 20
+                    height: 34
+                    radius: 10
+                    color: copyPathMouse.containsMouse ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12) : TitanTheme.alphaColor(TitanTheme.textHigh, 0.06)
+                    border.width: 1
+                    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
+
+                    Text {
+                        id: copyPathLabel
+                        anchors.centerIn: parent
+                        text: "Copy Path"
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 11
+                        font.weight: TitanTheme.weightMedium
+                        color: TitanTheme.textHigh
+                    }
+
+                    MouseArea {
+                        id: copyPathMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: spotlight.copyCurrentDetail()
+                    }
+                }
+            }
+        }
+
+        // ── 4. Application / Command / System / Web Quick Look Stage ─────────
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 10
+            visible: paneRoot.currentItem !== null &&
+                     paneRoot.itemType !== "calc" &&
+                     paneRoot.itemType !== "clipboard" &&
+                     paneRoot.itemType !== "file" &&
+                     paneRoot.itemType !== "folder"
+
+            Item { Layout.fillHeight: true; Layout.maximumHeight: 10 }
+
+            // Clean 64x64 Hero Icon (no fake concentric circles!)
+            Item {
+                Layout.alignment: Qt.AlignHCenter
+                width: 68
+                height: 68
+
+                Image {
+                    id: heroImg
+                    anchors.centerIn: parent
+                    width: 60
+                    height: 60
+                    source: (paneRoot.itemType === "app" && paneRoot.currentItem && paneRoot.currentItem.icon)
+                            ? ("image://icon/" + paneRoot.currentItem.icon) : ""
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
+                    asynchronous: true
+                    visible: status === Image.Ready
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 16
+                    visible: !heroImg.visible
+                    color: TitanTheme.alphaColor(TitanTheme.surface1, 0.45)
+                    border.width: 1
+                    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.10)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: paneRoot.itemType === "command" ? "󰞷" :
+                              paneRoot.itemType === "system" ? "󰒓" :
+                              paneRoot.itemType === "web" ? "󰖟" : "󰀻"
+                        font.family: TitanTheme.monoFamily
+                        font.pixelSize: 28
+                        color: paneRoot.modeAccent
+                    }
+                }
+            }
+
+            // Title
+            Text {
+                Layout.fillWidth: true
+                text: paneRoot.currentItem ? (paneRoot.currentItem.title || "") : ""
+                font.family: paneRoot.itemType === "command" ? TitanTheme.monoFamily : TitanTheme.fontFamily
+                font.pixelSize: 17
+                font.weight: TitanTheme.weightBold
+                color: TitanTheme.textHigh
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
+            }
+
+            // Description
+            Text {
+                Layout.fillWidth: true
+                text: paneRoot.currentItem ? (paneRoot.currentItem.description || paneRoot.currentItem.subtitle || "") : ""
+                font.family: TitanTheme.fontFamily
+                font.pixelSize: 12
+                lineHeight: 1.35
+                color: TitanTheme.textMid
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
+            }
+
+            // macOS Quick Look Metadata Spec Sheet
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                implicitHeight: specCol.implicitHeight + 16
+                radius: 11
+                color: TitanTheme.alphaColor(TitanTheme.surface0, 0.28)
+                border.width: 1
+                border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.07)
+
+                ColumnLayout {
+                    id: specCol
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 6
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: "Kind"
+                            font.family: TitanTheme.fontFamily
+                            font.pixelSize: 11
+                            color: TitanTheme.textLow
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: paneRoot.currentItem ? (paneRoot.currentItem.category || "Application") : ""
+                            font.family: TitanTheme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: TitanTheme.weightMedium
+                            color: TitanTheme.textHigh
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 1
+                        color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.06)
+                        visible: paneRoot.itemType === "app"
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: paneRoot.itemType === "app"
+                        Text {
+                            text: "Activity"
+                            font.family: TitanTheme.fontFamily
+                            font.pixelSize: 11
+                            color: TitanTheme.textLow
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            readonly property int runs: paneRoot.currentItem ? (paneRoot.currentItem.useCount || 0) : 0
+                            readonly property bool pin: paneRoot.currentItem && paneRoot.currentItem.pinned === true
+                            text: (pin ? "★ Pinned · " : "") + (runs > 0 ? ("Launched " + runs + "×") : "Ready")
+                            font.family: TitanTheme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: TitanTheme.weightMedium
+                            color: pin ? TitanTheme.warning : TitanTheme.textMid
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 1
+                        color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.06)
+                        visible: paneRoot.currentItem && (paneRoot.currentItem.command || "").length > 0 &&
+                                 paneRoot.currentItem.command !== "__clipboard__"
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: paneRoot.currentItem && (paneRoot.currentItem.command || "").length > 0 &&
+                                 paneRoot.currentItem.command !== "__clipboard__"
+                        Text {
+                            text: "Exec"
+                            font.family: TitanTheme.fontFamily
+                            font.pixelSize: 11
+                            color: TitanTheme.textLow
+                        }
+                        Item { Layout.preferredWidth: 12 }
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignRight
+                            text: paneRoot.currentItem ? (paneRoot.currentItem.command || "") : ""
+                            font.family: TitanTheme.monoFamily
+                            font.pixelSize: 11
+                            color: TitanTheme.textLow
+                            elide: Text.ElideMiddle
+                        }
+                    }
+                }
+            }
+
+            Item { Layout.fillHeight: true }
+
+            // Luminous Glass Action Row
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 36
+                    radius: 11
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: primaryActionMouse.containsMouse ? TitanTheme.alphaColor(paneRoot.modeAccent, 0.38) : TitanTheme.alphaColor(paneRoot.modeAccent, 0.26) }
+                        GradientStop { position: 1.0; color: primaryActionMouse.containsMouse ? TitanTheme.alphaColor(paneRoot.modeAccent, 0.26) : TitanTheme.alphaColor(paneRoot.modeAccent, 0.14) }
+                    }
+                    border.width: 1
+                    border.color: TitanTheme.alphaColor(paneRoot.modeAccent, 0.55)
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: paneRoot.itemType === "command" ? "Run in Kitty" :
+                                  paneRoot.itemType === "system" ? "Run Action" :
+                                  paneRoot.itemType === "web" ? "Search Web" : "Launch"
+                            font.family: TitanTheme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: TitanTheme.weightSemiBold
+                            color: TitanTheme.textHigh
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "⏎"
+                            font.family: TitanTheme.monoFamily
+                            font.pixelSize: 11
+                            color: paneRoot.modeAccent
+                        }
+                    }
+
+                    MouseArea {
+                        id: primaryActionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: spotlight.activateCurrent()
+                    }
+                }
+
+                Rectangle {
+                    visible: paneRoot.itemType === "app"
+                    implicitWidth: visible ? (pinBtnText.implicitWidth + 22) : 0
+                    height: 36
+                    radius: 11
+                    color: pinBtnMouse.containsMouse
+                           ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
+                           : TitanTheme.alphaColor(TitanTheme.textHigh, 0.05)
+                    border.width: 1
+                    border.color: (paneRoot.currentItem && paneRoot.currentItem.pinned)
+                                  ? TitanTheme.alphaColor(TitanTheme.warning, 0.45)
+                                  : TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
+
+                    Text {
+                        id: pinBtnText
+                        anchors.centerIn: parent
+                        text: (paneRoot.currentItem && paneRoot.currentItem.pinned) ? "★ Pinned" : "☆ Pin"
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 11
+                        font.weight: TitanTheme.weightMedium
+                        color: (paneRoot.currentItem && paneRoot.currentItem.pinned) ? TitanTheme.warning : TitanTheme.textMid
+                    }
+
+                    MouseArea {
+                        id: pinBtnMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: spotlight.togglePinCurrent()
+                    }
+                }
+            }
+        }
     }
 }
-
