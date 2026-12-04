@@ -4,7 +4,13 @@
 
 set -e
 
-echo "[*] Compiling Titan Hardware Manager v3 daemon..."
+if [ ! -f titan-hwm-v3/CMakeLists.txt ]; then
+    echo "[-] Error: private THM submodule (titan-hwm-v3/) is not initialized."
+    echo "    Run: git submodule update --init --recursive titan-hwm-v3"
+    exit 1
+fi
+
+echo "[*] Compiling Titan Hardware Manager v3 daemon & CLI..."
 cd titan-hwm-v3
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
@@ -15,7 +21,7 @@ sudo systemctl stop titan-hwm.service 2>/dev/null || true
 
 echo "[*] Installing binaries to /usr/local/bin/..."
 sudo cp titan-hwm-v3/build/titan-hwm-daemon /usr/local/bin/titan-hwm-daemon
-sudo cp airootfs/usr/local/bin/titan-hwm          /usr/local/bin/titan-hwm
+sudo cp titan-hwm-v3/build/titan-hwm        /usr/local/bin/titan-hwm
 sudo cp airootfs/usr/local/bin/titan-hwm-waybar   /usr/local/bin/titan-hwm-waybar
 sudo chmod +x /usr/local/bin/titan-hwm-daemon \
               /usr/local/bin/titan-hwm \

@@ -41,9 +41,6 @@ file_permissions=(
   ["/home/archtitan/.config/fish/completions/titan-ai.fish"]="1000:1000:644"
   ["/usr/local/bin/archtitan-settings"]="0:0:755"
   ["/usr/local/bin/titan-settings"]="0:0:755"
-  ["/usr/local/bin/titan-hwm-daemon"]="0:0:755"
-  ["/usr/bin/titan-hwm-daemon"]="0:0:755"
-  ["/usr/local/bin/titan-hwm"]="0:0:755"
   ["/usr/local/bin/titan-hwm-waybar"]="0:0:755"
   ["/usr/local/bin/titan-thm-first-run"]="0:0:755"
   # Boot-time scripts: mkarchiso does not guarantee the repo exec bit survives, so list them
@@ -137,3 +134,11 @@ file_permissions=(
   # Polkit power rules
   ["/usr/share/polkit-1/rules.d/50-archtitan-power.rules"]="0:0:644"
 )
+
+# Register THM binary permissions only when staged from the private titan-hwm-v3 submodule
+for _thm_bin in "/usr/local/bin/titan-hwm-daemon" "/usr/bin/titan-hwm-daemon" "/usr/local/bin/titan-hwm" "/usr/local/bin/titan-cpu-bench"; do
+  if [ -e "${profile}/airootfs${_thm_bin}" ] || [ -e "airootfs${_thm_bin}" ]; then
+    file_permissions["${_thm_bin}"]="0:0:755"
+  fi
+done
+unset _thm_bin
