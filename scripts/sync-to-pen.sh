@@ -46,6 +46,19 @@ BINARIES=(
 
 for bin in "${BINARIES[@]}"; do
     src="$REPO_DIR/airootfs/usr/local/bin/$bin"
+    # THM binaries are built locally from the private submodule (never committed to airootfs/)
+    case "$bin" in
+        titan-hwm-daemon|titan-hwm)
+            if [ -f "$REPO_DIR/titan-hwm-v3/build/$bin" ]; then
+                src="$REPO_DIR/titan-hwm-v3/build/$bin"
+            fi
+            ;;
+        titan-cpu-bench)
+            if [ -f "$REPO_DIR/titan-hwm-v3/build/bench_cpu_headroom" ]; then
+                src="$REPO_DIR/titan-hwm-v3/build/bench_cpu_headroom"
+            fi
+            ;;
+    esac
     dest="$PEN_ROOT/usr/local/bin/$bin"
     if [ -f "$src" ]; then
         echo "  -> Copying $bin"
