@@ -62,3 +62,10 @@ sudo cmake --install titan-hwm-v3/build   # or copy via profiledef.sh
 - Source: [`/titan-hwm-v3`](../../titan-hwm-v3/)
 - Architecture: [`/titan-hwm-v3/docs`](../../titan-hwm-v3/docs/)
 - Wiki: [`/wiki/Titan-Hardware-Manager.md`](../../wiki/Titan-Hardware-Manager.md)
+
+## License
+
+The Titan Hardware Manager (THM) suite uses tiered GNU copyleft licensing (see [`/titan-hwm-v3/LICENSE.md`](../../titan-hwm-v3/LICENSE.md)):
+
+- **Core Daemon & Governance Engines (`titan-hwm-v3/`):** **[GNU AGPL-3.0-or-later](../../titan-hwm-v3/COPYING.AGPL)**
+- **CLI, Integration Scripts, Tests, Benchmarks & Subsystem Stubs (`subsystems/titan-hwm/`):** **[GNU GPL-3.0-or-later](../../titan-hwm-v3/COPYING)** ([`subsystems/titan-hwm/LICENSE`](LICENSE))

@@ -15,7 +15,7 @@ The core hardware governor, background system daemon, cgroup v2 enforcement plan
 * **Enforcement Plane**: `enforcement/` (`cgroup_controller`, `enforcement_plane`)
 * **Policy & Memory Reclaim**: `policy/` (`policy_engine`, `reclaim_engine`)
 * **Workload Topology & Dependency Graph**: `workload/` (`dependency_graph`, `ownership_graph`, `workload_manager`)
-* **Hardware & Pressure Metrics**: `resources/` (`pressure_level`, `smt_topology`, `input_feedforward`)
+* **Hardware & Pressure Metrics**: `resources/` (`pressure_level`, `io_pressure`, `smt_topology`, `input_feedforward`)
 * **Heuristics & Workload Classification**: `classifier/` (`fusion_classifier`, `execution_detector`)
 * **IPC Infrastructure**: `ipc/` (`command_server`, `telemetry_publisher`, `workspace_monitor`)
 
