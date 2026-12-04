@@ -45,7 +45,7 @@ The project was originally developed as **TitanArch**, an advanced Final Year Pr
 ## Core Philosophy
 
 1. **Wayland native** — Hyprland compositor with Wayland LayerShell surfaces; zero legacy X11 session dependencies.
-2. **Autonomous resource awareness** — Titan Hardware Manager (THM v3.11) uses cgroups v2, memory/I/O PSI, and multi-signal classification to keep foreground workflows jitter-free.
+2. **Autonomous resource awareness** — Titan Hardware Manager (`titan-hwm`) runs in the background to keep interactive desktop workflows responsive under heavy developer load.
 3. **First-party desktop stack** — Native C++/Qt6 desktop suite (TitanBrowser, Settings, Quick Settings, Menu, System Monitor, Media HUD, Hotzones, Wallpaper Picker).
 4. **Cinematic polish & aesthetic cohesion** — Catppuccin Mocha theme, custom Plymouth "Rise, Titan." boot ceremony, and consistent Obsidian glassmorphism.
 5. **Developer ready** — Fish + Starship shell, VS Code, Docker, Rust/Go/Node toolchains, and Android tooling hooks pre-installed out of the box.
@@ -142,5 +142,5 @@ See [Installation Guide → Virtual Machines](Installation-Guide#virtual-machine
 ## License
 
 - **ArchTitan OS (general project files):** Licensed under the **[Apache License 2.0](https://github.com/GitGuru29/archtitan-os/blob/main/LICENSE)**.
-- **Titan Hardware Manager (THM — `titan-hwm-v3/` & `subsystems/titan-hwm/`):** Licensed under **[GNU AGPL-3.0-or-later](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/COPYING.AGPL)** (core daemon & governance engines) and **[GNU GPL-3.0-or-later](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/COPYING)** (CLI, integration scripts, tests & benchmarks) — see [THM Licensing Architecture](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/LICENSE.md).
+- **Titan Hardware Manager (THM — private submodule `titan-hwm-v3/`):** **Proprietary — All Rights Reserved.** Source code and internal documentation are maintained privately; see [Titan Hardware Manager → License](Titan-Hardware-Manager#license).
 - **Upstream & Third-Party Software:** Arch Linux and bundled third-party software retain their respective licenses.
