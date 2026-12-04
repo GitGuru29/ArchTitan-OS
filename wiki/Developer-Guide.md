@@ -21,7 +21,7 @@ custom-os-build/
 │   └── usr/
 │       └── local/bin/       # Pre-installed helper scripts and binaries
 ├── archtitan-settings/      # ArchTitan Settings C++/Qt6 control center source
-├── docs/                    # Architectural design documents & FYP reports
+├── docs/                    # Public OS & subsystem planning documents
 ├── efiboot/                 # EFI boot image staging
 ├── grub/                    # GRUB bootloader configuration & unicode fonts
 ├── sandbox/                 # Titan Sandbox source code & C++ headers
@@ -38,8 +38,7 @@ custom-os-build/
 │   ├── titan-share/         # TITAN Share (Team Subsystem)
 │   └── titan-task-manager/  # TITAN Task Manager (Team Subsystem)
 ├── titan-browser-source/    # First-party TitanBrowser Qt6 WebEngine source
-├── titan-hwm-v3/            # Titan Hardware Manager v3 source tree (C++17 core/CLI; C++20 bench harness)
-├── titan-hwm-v3/           # Titan Hardware Manager (current implementation)
+├── titan-hwm-v3/            # Titan Hardware Manager private Git submodule (proprietary)
 ├── titanfetch-src/          # TitanFetch C++/Qt6 source code
 ├── wiki/                    # Project Wiki documentation (Markdown)
 ├── install.sh               # Local host installation script for THM daemon
@@ -100,9 +99,12 @@ Building a full ISO image with `mkarchiso` takes several minutes. To test and it
 
 ### 1. Titan Hardware Manager (`titan-hwm`)
 
-To compile and install `titan-hwm` onto your current host machine:
+`titan-hwm-v3/` is maintained in a private Git submodule (Proprietary — All Rights Reserved). Authorized maintainers with access can initialize, compile, and install it onto a host machine:
 
 ```bash
+# Initialize private submodule (authorized maintainers only)
+git submodule update --init titan-hwm-v3
+
 # Option A: Build and install via root script
 ./install.sh
 
@@ -117,12 +119,11 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now titan-hwm.service
 ```
 
-To test manually:
+To verify service operation:
 
 ```bash
 systemctl status titan-hwm
 titan-hwm status
-titan-hwm switch system
 titan-hwm metrics
 ```
 

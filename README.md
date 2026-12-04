@@ -5,7 +5,7 @@
 [![UI Framework](https://img.shields.io/badge/GUI-Qt6%20%2F%20QML-41CD52?logo=qt&logoColor=white)](https://www.qt.io/)
 [![Theme](https://img.shields.io/badge/Theme-Catppuccin%20Mocha-cba6f7)](https://github.com/catppuccin/catppuccin)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![THM License](https://img.shields.io/badge/THM_License-AGPLv3%2B%20%2F%20GPLv3%2B-orange.svg)](titan-hwm-v3/LICENSE.md)
+[![THM License](https://img.shields.io/badge/THM_License-Proprietary-red.svg)](#license)
 
 ArchTitan is a custom, high-performance Linux distribution built on top of Arch Linux. Designed around the modern Wayland ecosystem, it offers a deeply integrated, aesthetically pleasing, and resource-efficient environment tailored for power users, developers, and enthusiasts.
 
@@ -16,7 +16,7 @@ ArchTitan is a custom, high-performance Linux distribution built on top of Arch 
 ArchTitan embraces the Unix philosophy while providing a cohesive, pre-configured premium experience out of the box.
 
 - **Wayland Native:** Powered by the **Hyprland** dynamic tiling window manager with fluid animations, 1:1 touchpad relative workspace gestures, pointer hotzones, and responsive window rules.
-- **Resource Aware:** Features custom daemons like the **Titan Hardware Manager (THM v3.11)** — a workload-aware resource orchestration engine built on Hyprland IPC context — and **Titan System Monitor (`titan-sysmon`)** for live telemetry streaming.
+- **Resource Aware:** Features the **Titan Hardware Manager (THM)** — an autonomous background resource manager for desktop responsiveness — and **Titan System Monitor (`titan-sysmon`)** for live telemetry streaming.
 - **Aesthetic First:** Deeply integrated **Catppuccin Mocha** dark theme and unified **Titan Design Language (TDL)** across all UI elements, terminals, browsers, overlays, and custom tools.
 - **Privacy & Security Focused:** Process sandboxing via Linux namespaces & seccomp-bpf, plus native ad & tracker blocking in Titan Browser.
 - **System Safety:** Automated BTRFS pre-transaction snapshots before `pacman` updates with bootable subvolume rollback entries in GRUB, alongside **ArchTitan Guard** display manager integrity protection.
@@ -102,54 +102,11 @@ graph TD
 
 ArchTitan provides a suite of native C++ and Qt6 applications built specifically for the OS:
 
-### 1.  Titan Hardware Manager (`titan-hwm` v3.11)
-* **Lead:** `@GitGuru29` | **Location:** `titan-hwm-v3/` & `subsystems/titan-hwm/`
-* **Direction:** “Titan Hardware Manager — Workload-Aware Resource Orchestration Engine.” The kernel keeps low-level scheduling; THM supplies intent, context, reservations, and guardrails. Hyprland IPC is the primary live context provider — no parallel context source.
-* High-performance C++17 daemon/core/CLI running at 5 Hz as `titan-hwm.service` with `archtitan.slice` cgroup v2 delegation (`OOMScoreAdjust=-1000`). The empirical `bench_cpu_headroom` harness is the only C++20 target.
-* Routes classified workloads across `archtitan-active.slice`, `archtitan-latency.slice`, `archtitan-background.slice`, and `archtitan-frozen.slice` using multi-signal fusion classification (process ancestry to depth 3, Hyprland window/workspace focus, CWD project signatures, cmdline drift, and execution observation).
-* **Context:** a bounded 30-second recent-focus window keeps a just-left workspace foreground, so fast workspace switches no longer cause immediate downgrades; protection expires cleanly. v3.9 binds the Hyprland `active_window_class` / `active_window_title` to the matching workload **root** (class is authority, title alone never binds), exports both in telemetry, and shows them in `titan-hwm status`.
-* **CPU plane:** PSI + loadavg + `cpu.stat` + thermal drive `cpu.weight`, `cpu.max`, `cpu.idle`, SMT-aware `cpuset`, governor hints, input boost, and **stall-aware bandwidth loaning** (idle reservation capacity is lent to bulk work only after a quiet streak, and reclaimed immediately on input, PSI stalls, or foreground load). `archtitan-latency.slice` is never capped or idled. **HC-CPU-1:** CPU pressure can change scheduling, never process lifetime — no kill, stop, or freeze.
-* **Memory plane:** real `memory.high` / `memory.low` wiring, fail-closed enforcement gate, unified `pidfd` reclaim signaling with `posix_spawn()` helper execution, browser-safe cgroup freezing, protected-daemon immunity, and orphan thaw sweep. Destructive automatic reclaim stays off unless `THM_ALLOW_DESTRUCTIVE_RECLAIM=1` is explicitly set.
-* **Dependency graph (v3.10):** workload roots are linked to LSP/build children, shared-project processes, and ancestry; an active dependent blocks reclaim of its root even when no PID is shared.
-* **I/O pressure (v3.11):** I/O PSI and cgroup `io.stat` drive `io.weight` on bulk slices; `io.max` is opt-in, device-scoped, and floored so throttled work still progresses. HC-IO-1 forbids kill/stop/freeze from the I/O plane; latency/protected work is never throttled.
-* **Validated:** 58/58 unit tests, 8/8 CPU headroom scorecard, real cgroup RAM-pressure benchmark PASS (`high=18`, `oom_kill=0`), a live QEMU cgroup I/O-priority A/B, an interleaved daemon tick-cost A/B, and a 1-hour host-NVMe soak PASS at an 80 MiB/s per-direction fio cap.
-* **Next items:** end-to-end THM memory-pressure benchmark, `systemd-oomd` coexistence audit, a quiet-host QEMU compile A/B, a host I/O-priority A/B with contending foreground work, and a full 7-hour host-NVMe soak on a cooler host. The GPU plane remains out of scope.
-
-#### Current THM validation snapshot (v3.11)
-
-| Check | Result |
-| :--- | :--- |
-| Unit suite (`./build/thm_test_runner`) | **58/58 PASSED** (TC-44 throttled slice, TC-45 build freeze guard, TC-46 bandwidth loan, TC-47 window binding, TC-48 dependency graph, TC-49 graph-guarded reclaim, TC-50–TC-57 I/O plane, TC-58 comm-space thaw) |
-| CPU headroom A/B (`bench_cpu_headroom --compare`) | **8/8 scorecard**, HC-CPU-1 workers 2/2 alive in both runs |
-| Latency (latest run) | deadline misses **26.7% → 2.5%**; wake-up p99 **34.5 ms → 6.8 ms** |
-| Background work | **89.3%** throughput retained while `cpu.max` is actively throttling |
-| Daemon RSS (local dry-run) | **4.7 MB**, still under the 6 MB budget |
-| Daemon tick cost (30-tick A/B) | **−3.6%** CPU, `/proc refresh` **26.7 → 24.9 ms/tick**, 10/10 paired runs faster |
-| Real RAM pressure (`bench_memory_pressure.sh`) | `memory.high=96 MiB`, `memory.low=32 MiB`, `high=18`, `oom_kill=0` — **PASS** |
-| I/O priority A/B (QEMU guest, direct I/O) | foreground 123 → **146 MB/s** with weight-only policy; **170 MB/s** with opt-in `io.max` and BG capped at 21.0 MB/s |
-| Host NVMe soak (1h at 80 MiB/s per direction) | **PASS** — 281.25 GiB write / 248.91 GiB read; host max **41.0°C**; NVMe max **66°C**; no abort or guardrail violations |
-| Safety | CPU pressure never kills/stops/freezes; destructive reclaim opt-in only |
-
-Detailed reports live in [`titan-hwm-v3/docs/benchmark-results/`](titan-hwm-v3/docs/benchmark-results/). The full v3 progress/roadmap rollup is [`THM_V3_STATUS_AND_ROADMAP.md`](titan-hwm-v3/docs/THM_V3_STATUS_AND_ROADMAP.md).
-
-A real-enforcement live-USB kit is also available for the bootable pen:
-[`scripts/thm-live-usb-prepare.sh`](scripts/thm-live-usb-prepare.sh) builds and
-stages the current daemon to a writable location on the pen, and the bundled
-`thm-live-usb-run.sh` runs it from the booted ArchTitan pen with destructive
-reclaim and `io.max` forced off. Instructions are in
-[`LIVE_USB_REAL_RUN.md`](titan-hwm-v3/docs/LIVE_USB_REAL_RUN.md). A QEMU rehearsal and a physical pen run both passed on 2026-11-30: 60 ticks, clean exit, burners moved to `archtitan-background.slice` (`cpu.max=max 25000` is a 25 ms CFS period, not a hard cap), latency/frozen/`io.max` guardrails clean, and evidence archive written. See
-[`2026-11-30-v3.11-live-usb-qemu-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-live-usb-qemu-real-enforcement.md) and
-[`2026-11-30-v3.11-physical-live-pen-real-enforcement.md`](titan-hwm-v3/docs/benchmark-results/2026-11-30-v3.11-physical-live-pen-real-enforcement.md).
-
-A host-NVMe soak harness lives at
-[`thm_nvme_soak.sh`](titan-hwm-v3/benchmarks/thm_nvme_soak.sh) with documentation
-in [`NVME_SOAK_TEST.md`](titan-hwm-v3/docs/NVME_SOAK_TEST.md). A 1-hour host run
-passed on 2026-12-02 at an 80 MiB/s per-direction fio cap: 281.25 GiB written /
-248.91 GiB read, host max 41.0°C, NVMe max 66°C, and no guardrail violations.
-The full 7-hour soak remains pending because 100/150 MiB/s attempts hit the 80°C
-NVMe limit on this host. Real runs still require `--yes` and
-`CONFIRM_NVME_ENDURANCE=1` because they write TBs to the SSD. See
-[`2026-12-02-v3.11-host-nvme-1h-soak.md`](titan-hwm-v3/docs/benchmark-results/2026-12-02-v3.11-host-nvme-1h-soak.md).
+### 1.  Titan Hardware Manager (`titan-hwm`)
+* **Lead:** `@GitGuru29` | **Location:** `titan-hwm-v3/` (private submodule) & `subsystems/titan-hwm/`
+* Autonomous C++ background resource management daemon (`titan-hwm.service`) designed to preserve interactive desktop responsiveness under heavy developer workloads across CPU, memory, and I/O contention.
+* Integrates with the Wayland/Hyprland desktop session, Waybar status indicators, and **Titan System Monitor (`titan-sysmon`)** via live telemetry at `/run/archtitan/thm-state.json`, with operator inspection through `titan-hwm status` and `titan-hwm metrics`.
+* **Access & Licensing:** Source code, internal architecture documentation, and benchmark suites are maintained in a private Git submodule (`titan-hwm-v3/`) under **Proprietary — All Rights Reserved** terms. Authorized maintainers can initialize it with `git submodule update --init titan-hwm-v3`. See [subsystems/titan-hwm/README.md](subsystems/titan-hwm/README.md) and the [Titan Hardware Manager Wiki](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Hardware-Manager) for user-facing usage.
 
 ### 2.  ArchTitan Settings (`archtitan-settings`)
 * **Lead:** `@GitGuru29` | **Location:** `archtitan-settings/`
@@ -339,74 +296,6 @@ mindmap
 
 ---
 
-## 🔬 Empirical Stress Benchmarks (THM v3)
-
-### Host-level validation history (v3.4-R2 → v3.11)
-
-The current tree is validated on real cgroup v2 with the 5 Hz daemon, not only in the VM harness:
-
-- **CPU:** 8/8 scorecard — deadline misses **24.8% → 2.5%**, severe drops **51 → 1**, ~**90.7%** background throughput retained while `cpu.max` is actively throttling.
-- **Memory:** real `memory.high` / `memory.low` scope produced **18 `high` events with `oom_kill=0`** — **PASS**.
-- **Invariants:** **58/58** tests; HC-CPU-1 and HC-IO-1 held; destructive reclaim remains off by default.
-
-Full reports: [`titan-hwm-v3/docs/benchmark-results/`](titan-hwm-v3/docs/benchmark-results/).
-
-### QEMU/KVM regression repair (v3.4-R2 → R6, 2026-11-21 → 2026-11-24) — fixed, daemon RSS under 6 MB
-
-The original v3.4 re-run exposed a **9.8× compile regression** (1 round at
-468.3 s vs 5 rounds at 47.6 s). It was traced to slice-wide `memory.high`, a
-headless CPU cap that never lifted, and compiler children being frozen as IDLE.
-v3.4-R2/R3 fixed the regression; R4/R5 cut daemon CPU and made the headless tick
-pressure-aware (400 ms calm, 200 ms under pressure, desktop always 200 ms).
-
-v3.4-R6 reduces daemon RSS below the 6 MB budget by forcing one glibc malloc
-arena and statically linking the C++ runtime. Sampled guest peak RSS is now
-**4.2 MB** (local dry-run 4.8 MB, down from 5.7 MB).
-
-Final exact-A/B rerun (`A-20261124-233618` vs `B-20261124-234404`):
-
-| Metric | THM v3.4-R6 | THM disabled | Original failing run |
-| :--- | :---: | :---: | :---: |
-| Complete compile rounds | **4** | 5 | 1 |
-| Median round wall time | **56.3 s** | **48.9 s** | 468.3 s |
-| Median ratio vs THM off | **1.15×** | 1.00× | 9.84× |
-| THM daemon CPU | **17.76% of one vCPU** | — | 33.68% |
-| THM daemon max RSS | **4.2 MB** | — | ~6 MB |
-| Full-stall seconds | **2.2 s** | **13.7 s** | 18.0 s |
-| Min MemAvailable | **643 MB** | 19 MB | — |
-| Kernel OOM kills | 0 | 0 | 0 |
-| Compiler frozen | **no** | — | yes |
-
-The original 9.8× regression stays fixed. This host was slow/contended (THM-off
-itself was 49 s versus 19 s in the clean R5 run), so absolute times and the
-17.76% daemon CPU are **not comparable** to R5 (20.3 s, 10.64%). The robust
-back-to-back result is **1.15×**, with 84% fewer stalls and RSS verified below
-6 MB. No compiler process was frozen.
-
-Rejected after testing: unconditional 1 Hz tick (lost containment), 500 ms tick
-with 10 s metadata / 5 s telemetry (65–72 s rounds), and periodic
-`malloc_trim()` (multi-second pauses).
-
-Full report:
-[`2026-11-21-v3.4-qemu-ab-regression.md`](titan-hwm-v3/docs/benchmark-results/2026-11-21-v3.4-qemu-ab-regression.md).
-
-### Historical QEMU/KVM baseline (original THM v3)
-
-ArchTitan's dynamic resource orchestration was benchmarked using an automated headless QEMU/KVM stress harness (2 vCPU, 4 GB RAM, 2 GB swap) simulating developer-day pressure (continuous `make -j2` compilation, 100 ms latency probe, 2×400 MB idle background applications, and an aggressive memory hog bursting to 1.9 GB+):
-
-| Metric (↓ lower is better / ↑ higher is better) | ArchTitan + THM v3 | ArchTitan — THM Disabled | Impact / Verification |
-| :--- | :---: | :---: | :--- |
-| **↓ Full Memory-Stall Duration ($\Sigma$)** | **0.4 s** | **5.2 s** | **−92% memory stall time** |
-| **↓ Peak Memory Pressure (PSI full)** | **2.6%** | **24.1%** | **Nearly 10× lower stall severity** |
-| **↑ Minimum Available Memory Floor** | **653 MB** | **49 MB** | **Prevents near-OOM system freeze** |
-| **↓ Memory Hog Peak RSS** | **1932 MB** | **2721 MB** | **Contained rogue memory growth** |
-| **↓ Swap Thrashing** | **0 MB** | **305 MB** | **Zero swap-out latency penalty** |
-| **↓ Major Page Faults** | **91** | **409** | **−78% page fault reduction** |
-| **↑ Idle Workload Protection** | **98 freeze samples** | **0 samples** | **Proactive cgroup v2 freeze without SIGKILL** |
-| **↓ THM Daemon Footprint** | **≤ 5 MB RSS** | — | **Negligible resident set size** |
-
----
-
 ##  Building the Live ISO
 
 ArchTitan is built using the official Arch Linux `archiso` suite.
@@ -579,8 +468,7 @@ Comprehensive guides and technical documentation are available on the [ArchTitan
 | **Design System (TDL)** | Tokens, components, icon policy & consistency tooling | [`titan-ui/README.md`](titan-ui/README.md) |
 | **Building the ISO** | Archiso compilation steps and dependency handling | [Build Documentation](https://github.com/GitGuru29/archtitan-os/wiki/Building-the-ISO) |
 | **Installation Guide** | UEFI partitioning, live environment, and dual-booting | [Installation Manual](https://github.com/GitGuru29/archtitan-os/wiki/Installation-Guide) |
-| **Hardware Manager** | cgroups v2 resource orchestration and power policies | [THM Documentation](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Hardware-Manager) |
-| **THM Benchmark Results** | Per-task CPU/memory validation reports, including v3.4 regression repair, v3.9 Hyprland root binding, v3.10 dependency graph, and v3.11 I/O pressure awareness | [`titan-hwm-v3/docs/benchmark-results/`](titan-hwm-v3/docs/benchmark-results/) |
+| **Hardware Manager** | Autonomous background resource management CLI & service guide | [THM Documentation](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Hardware-Manager) |
 | **Titan Sandbox** | Namespaces, capability drops, and TOML policies | [Sandbox Manual](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Sandbox) |
 | **Titan Browser** | Qt6 WebEngine browser and sandboxing guide | [Titan Browser Guide](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Browser) |
 | **ArchTitan Settings** | System control center and THM profile manager | [Settings Manual](https://github.com/GitGuru29/archtitan-os/wiki/ArchTitan-Settings) |
@@ -599,7 +487,7 @@ Comprehensive guides and technical documentation are available on the [ArchTitan
 ##  License
 
 - **ArchTitan OS (general project files):** Licensed under the **[Apache License 2.0](LICENSE)**.
-- **Titan Hardware Manager (THM — `titan-hwm-v3/` & `subsystems/titan-hwm/`):** Licensed under the GNU General Public License family — **[GNU AGPL-3.0-or-later](titan-hwm-v3/COPYING.AGPL)** for the core daemon, enforcement plane, policy/reclaim engines, workload/dependency graphs, pressure controllers, classifiers, and IPC; **[GNU GPL-3.0-or-later](titan-hwm-v3/COPYING)** for the CLI client, integration scripts, tests, benchmarks, and build definitions (see [titan-hwm-v3/LICENSE.md](titan-hwm-v3/LICENSE.md)).
+- **Titan Hardware Manager (THM — private submodule `titan-hwm-v3/`):** **Proprietary — All Rights Reserved.** Source code, internal documentation, and future development of THM are maintained privately; no open-source license or patent grant is provided for the private THM codebase.
 - **Upstream & Third-Party Software:** Arch Linux and bundled upstream packages remain subject to their respective licenses.
 
 <br />
@@ -613,7 +501,7 @@ Comprehensive guides and technical documentation are available on the [ArchTitan
 *High-Performance Wayland Linux Distribution*
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://raw.githubusercontent.com/GitGuru29/archtitan-os/main/LICENSE)
-[![THM License](https://img.shields.io/badge/THM_License-AGPLv3%2B_%2F_GPLv3%2B-orange.svg)](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/LICENSE.md)
+[![THM License](https://img.shields.io/badge/THM_License-Proprietary-red.svg)](#license)
 [![GitHub](https://img.shields.io/badge/GitHub-archtitan--os-181717?logo=github)](https://github.com/GitGuru29/archtitan-os)
 
 </div>
