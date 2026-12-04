@@ -79,8 +79,8 @@ local mainMod = "SUPER"
 
 -- Bare Super is intentionally unbound. A release bind on SUPER_L fires on
 -- every Super chord (including Super+M / Super+Tab) and used to stack
--- Spotlight on top of them, so Spotlight is now only reachable via its
--- explicit Super+Space / Super+D / Super+R bindings below.
+-- Spotlight on top of them, so Spotlight is now only reachable via
+-- Super+Space below.
 local function superBind(combo, action, opts)
     hl.bind(combo, function()
         if type(action) == "function" then
@@ -97,7 +97,7 @@ end
 -- the same physical key. Binding more than one variant runs the command twice
 -- and `--toggle` closes the window it just opened. The
 -- searchToggleReleaseInterrupt binds below are release guards, not actions.
-superBind(mainMod .. " + Space", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Super+Space: Titan Spotlight
+superBind(mainMod .. " + Space", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Super+Space: Titan Spotlight (only binding)
 -- Suppress Quickshell's bare-Super release toggle, otherwise the overview
 -- opened here is closed again as soon as Super is released.
 hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:searchToggleReleaseInterrupt"), { description = "Shell: Keep overview open on Super release" })
@@ -105,11 +105,8 @@ hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:searchToggleReleaseInterr
 -- its IPC handler when a global shortcut handler is unavailable.
 superBind(mainMod .. " + Tab", hl.dsp.exec_cmd("titan-workspace-hud --toggle"), { description = "Shell: Toggle overview" })
 hl.bind(mainMod .. " + D", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Window: Maximize" })
-superBind(mainMod .. " + R", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Super+R: Secondary App runner (Spotlight)
 superBind(mainMod .. " + slash", hl.dsp.exec_cmd("titan-menu --toggle"))        -- Help & Shortcuts Cheat Sheet (Super+/)
 superBind(mainMod .. " + question", hl.dsp.exec_cmd("titan-menu --toggle"))     -- Super+?
-superBind(mainMod .. " + V", hl.dsp.exec_cmd("titan-spotlight --clipboard"))  -- Clipboard History Manager
-superBind(mainMod .. " + Period", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Quick symbols/emoji
 superBind(mainMod .. " + backslash", hl.dsp.exec_cmd("titan-wallpaper-picker"))  -- Wallpaper Picker (Super+\)
 superBind(mainMod .. " + bar", hl.dsp.exec_cmd("titan-wallpaper-picker"))
 superBind(mainMod .. " + SHIFT + backslash", hl.dsp.exec_cmd("titan-wallpaper-picker"))  -- Wallpaper Picker (Super+|)
