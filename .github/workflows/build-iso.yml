@@ -15,14 +15,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout private THM submodule (when token configured)
+        if: ${{ secrets.THM_SUBMODULE_TOKEN != '' }}
+        env:
+          THM_SUBMODULE_TOKEN: ${{ secrets.THM_SUBMODULE_TOKEN }}
+        run: |
+          git config --global url."https://x-access-token:${THM_SUBMODULE_TOKEN}@github.com/".insteadOf "git@github.com:"
+          git submodule update --init --recursive titan-hwm-v3
+
       - name: Initialize Pacman Keyring
         run: |
         
           pacman-key --init
           pacman-key --populate archlinux
 
-      - name: Install archiso
-        run: pacman -Syu --noconfirm archiso git
+      - name: Install archiso and build tools
+        run: pacman -Syu --noconfirm archiso git cmake gcc
+
+      - name: Build and stage THM binaries (if private submodule present)
+        run: |
+          if [ -f titan-hwm-v3/CMakeLists.txt ]; then
+            cmake -S titan-hwm-v3 -B titan-hwm-v3/build -DCMAKE_BUILD_TYPE=Release
+            cmake --build titan-hwm-v3/build -j"$(nproc)"
+            strip --strip-unneeded titan-hwm-v3/build/titan-hwm-daemon titan-hwm-v3/build/titan-hwm
+            install -Dm755 titan-hwm-v3/build/titan-hwm-daemon airootfs/usr/local/bin/titan-hwm-daemon
+            install -Dm755 titan-hwm-v3/build/titan-hwm-daemon airootfs/usr/bin/titan-hwm-daemon
+            install -Dm755 titan-hwm-v3/build/titan-hwm        airootfs/usr/local/bin/titan-hwm
+          else
+            echo "THM private submodule not checked out; building ISO without THM binaries."
+          fi
 
       - name: Build ArchTitan ISO
         run: |
