@@ -406,3 +406,13 @@ THM v3.11 is verified using an independent, auditable test harness:
 - **Live USB Real-Run Kit**: `scripts/thm-live-usb-prepare.sh` stages the current daemon to a writable pen partition, and the bundled `thm-live-usb-run.sh` runs real enforcement with destructive reclaim and `io.max` forced off. QEMU rehearsal and physical pen run both passed on 2026-11-30: 60 ticks, clean exit, burners moved to `archtitan-background.slice` (`cpu.max=max 25000` is a 25 ms CFS period, not a hard cap), latency/frozen/`io.max` guardrails clean, evidence archive written.
 - **Host NVMe Soak**: `benchmarks/thm_nvme_soak.sh` ran a 1-hour host-NVMe soak on 2026-12-02 at an 80 MiB/s per-direction fio cap: **PASS**, 281.25 GiB written / 248.91 GiB read, host max **41.0°C**, NVMe max **66°C**, no critical warning, no abort, and no forbidden `io.max`/latency/frozen changes. Full 7-hour runs remain pending because 100/150 MiB/s attempts hit the 80°C NVMe limit on this host. Real runs require `--yes` plus `CONFIRM_NVME_ENDURANCE=1` because they write TBs to the SSD.
 
+---
+
+## License
+
+Unlike general ArchTitan OS project files (which are licensed under the [Apache License 2.0](https://github.com/GitGuru29/archtitan-os/blob/main/LICENSE)), the Titan Hardware Manager (THM) suite uses tiered GNU copyleft licensing (see [`titan-hwm-v3/LICENSE.md`](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/LICENSE.md)):
+
+- **Core Daemon, Governance, Enforcement, Policy, Workload/Dependency Graphs, Pressure Engines, Classifiers & IPC (`titan-hwm-v3/`):** **[GNU AGPL-3.0-or-later](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/COPYING.AGPL)**
+- **CLI Client, Integration Scripts, Tests, Benchmarks & Build Definitions (`titan-hwm-v3/cli`, `tests/`, `benchmarks/`, `subsystems/titan-hwm/`):** **[GNU GPL-3.0-or-later](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/COPYING)**
+
+

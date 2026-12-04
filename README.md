@@ -5,6 +5,7 @@
 [![UI Framework](https://img.shields.io/badge/GUI-Qt6%20%2F%20QML-41CD52?logo=qt&logoColor=white)](https://www.qt.io/)
 [![Theme](https://img.shields.io/badge/Theme-Catppuccin%20Mocha-cba6f7)](https://github.com/catppuccin/catppuccin)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![THM License](https://img.shields.io/badge/THM_License-AGPLv3%2B%20%2F%20GPLv3%2B-orange.svg)](titan-hwm-v3/LICENSE.md)
 
 ArchTitan is a custom, high-performance Linux distribution built on top of Arch Linux. Designed around the modern Wayland ecosystem, it offers a deeply integrated, aesthetically pleasing, and resource-efficient environment tailored for power users, developers, and enthusiasts.
 
@@ -597,7 +598,9 @@ Comprehensive guides and technical documentation are available on the [ArchTitan
 
 ##  License
 
-This project is licensed under the **[Apache License 2.0](LICENSE)**. Arch Linux and upstream package software remain subject to their respective licenses.
+- **ArchTitan OS (general project files):** Licensed under the **[Apache License 2.0](LICENSE)**.
+- **Titan Hardware Manager (THM — `titan-hwm-v3/` & `subsystems/titan-hwm/`):** Licensed under the GNU General Public License family — **[GNU AGPL-3.0-or-later](titan-hwm-v3/COPYING.AGPL)** for the core daemon, enforcement plane, policy/reclaim engines, workload/dependency graphs, pressure controllers, classifiers, and IPC; **[GNU GPL-3.0-or-later](titan-hwm-v3/COPYING)** for the CLI client, integration scripts, tests, benchmarks, and build definitions (see [titan-hwm-v3/LICENSE.md](titan-hwm-v3/LICENSE.md)).
+- **Upstream & Third-Party Software:** Arch Linux and bundled upstream packages remain subject to their respective licenses.
 
 <br />
 ---
@@ -610,6 +613,7 @@ This project is licensed under the **[Apache License 2.0](LICENSE)**. Arch Linux
 *High-Performance Wayland Linux Distribution*
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://raw.githubusercontent.com/GitGuru29/archtitan-os/main/LICENSE)
+[![THM License](https://img.shields.io/badge/THM_License-AGPLv3%2B_%2F_GPLv3%2B-orange.svg)](https://github.com/GitGuru29/archtitan-os/blob/main/titan-hwm-v3/LICENSE.md)
 [![GitHub](https://img.shields.io/badge/GitHub-archtitan--os-181717?logo=github)](https://github.com/GitGuru29/archtitan-os)
 
 </div>
