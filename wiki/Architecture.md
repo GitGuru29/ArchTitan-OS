@@ -87,10 +87,10 @@ sequenceDiagram
 | `pacman.conf` | Mirror and repo configuration for the build |
 | `airootfs/` | Overlay copied onto the rootfs (configs, systemd units, binaries) |
 | `grub/` / `efiboot/` | Bootloader configuration & unicode font resources |
-| `subsystems/` | Dedicated directories for group subsystems (THM v3.11, Sandbox, Media HUD, Quick Settings, Menu, Sysmon, Hotzones, Wallpaper Picker, Tour) |
+| `subsystems/` | Dedicated directories for group subsystems (THM integration stubs, Sandbox, Media HUD, Quick Settings, Menu, Sysmon, Hotzones, Wallpaper Picker, Tour) |
 | `titan-browser-source/` | First-party TitanBrowser Qt6 WebEngine source |
 | `archtitan-settings/` | ArchTitan Settings C++/Qt6 control center source |
-| `titan-hwm-v3/` | Titan Hardware Manager v3.9 C++17 autonomous resource orchestrator source (C++20 bench harness) |
+| `titan-hwm-v3/` | Titan Hardware Manager private Git submodule (proprietary C++ resource management daemon) |
 | `titanfetch-src/` | TitanFetch C++/Qt6 application source |
 | `sandbox/` | Titan Sandbox C++ daemon & policy loader source |
 | `airootfs/usr/share/plymouth/themes/` | Plymouth boot splash themes (including "Rise, Titan." ceremony) |
@@ -98,26 +98,11 @@ sequenceDiagram
 
 ---
 
-## Titan Hardware Manager (THM v3.11) — Autonomous Control Loop
+## Titan Hardware Manager (`titan-hwm`)
 
-THM v3.11 is the central resource intelligence service written in C++17 (the empirical bench harness is C++20). It continuously samples Hyprland workspace state, process trees, and memory/I/O PSI metrics every 200ms, routing workloads across `archtitan.slice` sub-slices with zero foreground jitter.
+THM is ArchTitan's autonomous C++ background resource management service running under `archtitan.slice`. It coordinates with the Hyprland session and Linux kernel resource controls to keep interactive foreground workflows responsive during heavy CPU, memory, and I/O load while publishing live telemetry to desktop widgets and `titan-sysmon`.
 
-### Workload Taxonomy & Invariant Protection
-
-THM v3.11 evaluates processes using **multi-signal fusion** (process hierarchy, Hyprland window titles, CWD project signatures, and cmdline drift detection):
-
-| Workload Type | Identified Binaries & Workflows | Allocation & Invariant Protection |
-| :--- | :--- | :--- |
-| **`COMPILER`** | `gcc`, `clang`, `rustc`, `cargo`, `ninja`, `cmake` | High CPU priority; protected from freezing while compiling in background |
-| **`DEVELOPMENT_SERVICE`** | `vite`, `nodemon`, `webpack`, `tsc --watch`, `pytest`, `jest` | Watcher/runner awareness; remains EXECUTING during idle epoll pauses |
-| **`SERVICE`** | `dockerd`, `podman`, `redis-server`, `mysqld`, `postgres`, `mongod` | **Immunity invariant**: Strictly immune to freeze and memory reclaim |
-| **`VM`** | `qemu-system-*`, `libvirtd`, `firecracker`, Android Emulator | **Immunity invariant**: Strictly immune to freeze (prevents guest timer drift) |
-| **`BROWSER`** | `titanbrowser`, `chromium`, `firefox`, `zen-browser` | Latency-sensitive root protection; renderers freeze via cgroups only (no SIGSTOP) |
-| **`MEDIA`** | `pipewire`, `spotify`, `mpv`, `vlc` | **Audio whitelist**: Never frozen or deprioritized |
-
-I/O pressure arbitration follows HC-IO-1: only `io.weight` on bulk slices changes by default, and opt-in `io.max` applies only to `archtitan-throttled.slice`. Protected, active, and latency slices remain at `io.weight=100`.
-
-For in-depth architectural details, see the dedicated [Titan Hardware Manager](Titan-Hardware-Manager) documentation.
+Source code and internal design specifications are maintained in the private `titan-hwm-v3/` submodule. For user-facing CLI commands and service integration details, see the [Titan Hardware Manager](Titan-Hardware-Manager) guide.
 
 ---
 
@@ -170,7 +155,7 @@ TitanShare operates as a native C++ daemon coupled with an Android Jetpack Compo
 * **Base Storage Resolution**: Root execution defaults to `/var/lib/titanshare`, normal user to `$HOME/.local/share/titanshare`, and fallback to `/tmp/titanshare`.
 * **Sanitized File Layout**: Received files are saved in `<DATA_DIR>/received_files` with strict path traversal sanitization; outgoing files are staged in `<DATA_DIR>/send_to_android`.
 * **Systemd Sandboxing & IPC**: Runs under systemd with `ProtectSystem=strict`, `StateDirectory=titanshare`, and `RuntimeDirectory=titanshare`. Generates runtime pairing PINs at `/run/titanshare/titanshare-pin.json` monitored by ArchTitan Settings GUI (`QFileSystemWatcher`).
-* **Protected Status**: Registered in THM v3.11 `ProtectedRegistry` to prevent freeze or OOM reclaim during high-volume LAN transfers. See [Titan Share](Titan-Share) for full specs.
+* **Protected Status**: Protected by THM to prevent disruption during high-volume LAN transfers. See [Titan Share](Titan-Share) for full specs.
 
 ---
 
