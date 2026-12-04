@@ -16,6 +16,8 @@ add_executable(titan-spotlight
     src/ipcserver.cpp
     src/appindexer.h
     src/appindexer.cpp
+    src/fileindexer.h
+    src/fileindexer.cpp
     src/calculator.h
     src/calculator.cpp
     src/clipboard.h

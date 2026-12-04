@@ -193,6 +193,28 @@ QList<SearchResult> AppIndexer::search(const QString &query, int limit) const
                     score = 300;
                 } else if (commLower.contains(q)) {
                     score = 200;
+                } else if (q.length() >= 2) {
+                    // Subsequence / acronym fuzzy match (e.g. "ff" -> Firefox, "vsc" -> Visual Studio Code)
+                    int qi = 0;
+                    int wordBoundaryHits = 0;
+                    int consecutive = 0;
+                    int bestConsecutive = 0;
+                    for (int ni = 0; ni < nameLower.length() && qi < q.length(); ++ni) {
+                        if (nameLower.at(ni) == q.at(qi)) {
+                            if (ni == 0 || nameLower.at(ni - 1) == QLatin1Char(' ') || nameLower.at(ni - 1) == QLatin1Char('-')) {
+                                ++wordBoundaryHits;
+                            }
+                            ++consecutive;
+                            if (consecutive > bestConsecutive) bestConsecutive = consecutive;
+                            ++qi;
+                        } else {
+                            consecutive = 0;
+                        }
+                    }
+                    if (qi == q.length()) {
+                        score = 180 + wordBoundaryHits * 55 + bestConsecutive * 20 - qMin(80, nameLower.length() - q.length());
+                        if (score < 120) score = 120;
+                    }
                 }
             }
         }

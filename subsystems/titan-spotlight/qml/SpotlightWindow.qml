@@ -16,15 +16,18 @@ Window {
     property bool spotlightOpen: false
 
     function openSpotlight() {
+        closeTimer.stop();
         spotlightOpen = true;
         visible = true;
         requestActivate();
         Qt.callLater(function () {
+            card.input.syncFromController();
             card.input.inputItem.forceActiveFocus();
         });
     }
 
     function closeSpotlight() {
+        if (!spotlightOpen && !visible) return;
         spotlightOpen = false;
         closeTimer.restart();
     }
@@ -34,9 +37,16 @@ Window {
         else openSpotlight();
     }
 
+    Connections {
+        target: spotlight
+        function onCloseRequested() {
+            root.closeSpotlight();
+        }
+    }
+
     Timer {
         id: closeTimer
-        interval: 150
+        interval: 130
         onTriggered: {
             if (!root.spotlightOpen) {
                 root.visible = false;
@@ -44,42 +54,45 @@ Window {
         }
     }
 
-    // Scrim (click-away background with ambient wallpaper light passthrough)
-    Rectangle {
-        id: scrim
+    // Transparent click-away dismiss layer (keeps desktop sharp behind Spotlight)
+    MouseArea {
         anchors.fill: parent
-        color: TitanTheme.scrim
-        opacity: root.spotlightOpen ? 1.0 : 0.0
-
-        Behavior on opacity {
-            NumberAnimation { duration: TitanTheme.durBase; easing.type: TitanTheme.easingStandard }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.closeSpotlight()
-        }
+        onClicked: root.closeSpotlight()
     }
 
-    // Spotlight Floating Liquid Glass Card
+    // Floating Command Bar (top-anchored so expanding downward never jumps vertically)
     SpotlightCard {
         id: card
-        width: 780
-        x: (root.width - width) / 2
-        y: Math.max(30, (root.height - height) / 2 - 20)
+        onCloseRequested: root.closeSpotlight()
+
+        width: Math.min(720, Math.max(540, root.width - 80))
+        x: Math.round((root.width - width) / 2)
+        y: Math.round(Math.max(84, root.height * 0.20)) + (root.spotlightOpen ? 0 : -8)
 
         opacity: root.spotlightOpen ? 1.0 : 0.0
-        scale: root.spotlightOpen ? 1.0 : 0.96
-        transformOrigin: Item.Center
+        scale: root.spotlightOpen ? 1.0 : 0.975
+        transformOrigin: Item.Top
 
+        Behavior on y {
+            NumberAnimation {
+                duration: root.spotlightOpen ? 160 : 100
+                easing.type: TitanTheme.easingEmphasis
+            }
+        }
         Behavior on opacity {
-            NumberAnimation { duration: TitanTheme.durBase; easing.type: TitanTheme.easingStandard }
+            NumberAnimation {
+                duration: root.spotlightOpen ? 140 : 90
+                easing.type: TitanTheme.easingStandard
+            }
         }
         Behavior on scale {
-            NumberAnimation { duration: TitanTheme.durBase; easing.type: TitanTheme.easingStandard }
+            NumberAnimation {
+                duration: root.spotlightOpen ? 160 : 100
+                easing.type: TitanTheme.easingEmphasis
+            }
         }
 
-        // Prevent click events from reaching scrim
+        // Absorb clicks inside the card
         MouseArea {
             anchors.fill: parent
             z: -1
@@ -89,7 +102,6 @@ Window {
 
     Item {
         anchors.fill: parent
-        focus: true
         Keys.onEscapePressed: root.closeSpotlight()
     }
 }
