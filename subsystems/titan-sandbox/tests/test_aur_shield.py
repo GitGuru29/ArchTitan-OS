@@ -259,17 +259,17 @@ def test_layer4_exec_hook() -> None:
             "TITAN_TRUSTED_LIST": str(tlist),
         }
 
-        # Known app
+        # Known trusted desktop app -> native mode (browser.toml still listed for --sandbox)
         r1 = run([str(EXEC_HOOK), "--query", "firefox"], env=env)
-        if "browser.toml" in r1.stdout and "FailClosed:  yes" in r1.stdout:
-            ok("exec-hook --query firefox -> browser.toml (FailClosed)")
+        if "Mode:        native" in r1.stdout and "browser.toml" in r1.stdout:
+            ok("exec-hook --query firefox -> native (browser.toml available via --sandbox)")
         else:
             fail("exec-hook --query firefox", r1.stdout + r1.stderr)
 
-        # Quarantined AUR app -> aur-untrusted.toml
+        # Quarantined AUR app -> sandboxed in aur-untrusted.toml (FailClosed)
         r2 = run([str(EXEC_HOOK), "--query", "shady-aur-bin"], env=env)
-        if "aur-untrusted.toml" in r2.stdout and "Quarantined: yes" in r2.stdout and "FailClosed:  yes" in r2.stdout:
-            ok("exec-hook --query shady-aur-bin -> aur-untrusted.toml (Quarantined + FailClosed)")
+        if "Mode:        sandboxed" in r2.stdout and "aur-untrusted.toml" in r2.stdout and "Quarantined: yes" in r2.stdout and "FailClosed:  yes" in r2.stdout:
+            ok("exec-hook --query shady-aur-bin -> sandboxed aur-untrusted.toml (Quarantined + FailClosed)")
         else:
             fail("exec-hook --query shady-aur-bin", r2.stdout + r2.stderr)
 
@@ -354,6 +354,37 @@ def test_live_kernel_isolation() -> None:
             ok("live aur-build: AF_INET blocked by seccomp + CLONE_NEWNET")
         else:
             fail("live aur-build offline network", f"rc={net_probe.returncode} out={net_probe.stdout} err={net_probe.stderr}")
+
+        # Verify GUI-capable aur-untrusted isolation: real UID, isolated writable $HOME,
+        # /dev/shm writable (Landlock wl_shm), /sys readable (GPU), host ~/.ssh STILL hidden!
+        app_priv = bdir / "app-priv"
+        app_priv.mkdir()
+        gui_env = {
+            "TITAN_SANDBOX_APP_DIR": str(app_priv),
+        }
+        gui_probe = run(
+            [
+                str(SANDBOXD),
+                str(POLICY_DIR / "aur-untrusted.toml"),
+                "/usr/bin/sh",
+                "-c",
+                "echo UID=$(id -u); touch \"$HOME/.config/ok\" && echo HOME_RW=YES; touch /dev/shm/wl_test && echo SHM_RW=YES; test -d /sys/class && echo SYS_RO=YES; test ! -e \"$HOME/.ssh\" && echo SSH=HIDDEN",
+            ],
+            env=gui_env,
+        )
+        gout = gui_probe.stdout
+        if (
+            gui_probe.returncode == 0
+            and expected_uid in gout
+            and "HOME_RW=YES" in gout
+            and "SHM_RW=YES" in gout
+            and "SYS_RO=YES" in gout
+            and "SSH=HIDDEN" in gout
+            and (app_priv / ".config/ok").is_file()
+        ):
+            ok("live aur-untrusted: real UID, isolated writable $HOME, /dev/shm RW, /sys RO, ~/.ssh hidden")
+        else:
+            fail("live aur-untrusted GUI isolation", f"rc={gui_probe.returncode} out={gout} err={gui_probe.stderr}")
 
 
 def main() -> int:

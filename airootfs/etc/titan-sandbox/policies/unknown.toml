@@ -1,19 +1,22 @@
-# unknown.toml — Default-deny for unrecognized applications
-# Hardened: strict seccomp, offline, fail-CLOSED, zero $HOME access, zero D-Bus.
+# unknown.toml — Default-deny for unclassified / downloaded binaries
+# Hardened: strict seccomp, offline, isolated $HOME, fail-CLOSED, zero host D-Bus.
+# Still grants surgical Wayland + PipeWire + GPU so sandboxed GUI binaries render cleanly.
 
 [identity]
 name = "unknown"
-description = "Default sandbox for unclassified applications (most restrictive, fail-closed)"
+description = "Default sandbox for unclassified applications (offline, isolated $HOME, fail-closed)"
 
 [filesystem]
 rw_paths = ["{APP_PRIVATE_DIR}", "/tmp"]
 ro_paths = [
-    "/usr/lib",
-    "/usr/lib64",
-    "/usr/bin",
+    "/usr",
     "/lib",
     "/lib64",
     "/etc/ld.so.cache",
+    "/etc/ld.so.conf",
+    "/etc/ld.so.conf.d",
+    "/etc/fonts",
+    "/etc/xdg",
     "/etc/passwd",
     "/etc/group",
     "/etc/localtime",
@@ -24,12 +27,12 @@ enabled = false
 allow_unix_sockets = true
 
 [desktop]
-wayland = false
-pipewire = false
-pulse = false
+wayland = true
+pipewire = true
+pulse = true
 
 [devices]
-allowed = []
+allowed = ["/dev/dri/renderD128", "/dev/dri/card0"]
 
 [syscalls]
 risk_tier = "strict"
@@ -41,6 +44,6 @@ allowed = []
 fail_closed = true
 
 [limits]
-max_procs = 128
-max_file_mb = 512
-tmpfs_mb = 128
+max_procs = 256
+max_file_mb = 1024
+tmpfs_mb = 256
