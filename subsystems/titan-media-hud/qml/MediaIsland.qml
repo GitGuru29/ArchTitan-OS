@@ -103,7 +103,11 @@ Window {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: Qt.rgba(0.07, 0.07, 0.11, root.liquidGlass ? 0.58 : 0.82)
+                    color: TitanTheme.alphaColor(
+                        TitanTheme.crust,
+                        root.liquidGlass
+                            ? Math.max(0.32, Math.min(0.86, TitanTheme.glassOpacity * 1.15))
+                            : 0.88)
                 }
                 Canvas {
                     id: ambientWave

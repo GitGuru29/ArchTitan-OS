@@ -60,6 +60,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("titan-focus --daemon")
     hl.exec_cmd("bash -c 'sleep 1 && waybar'")
     hl.exec_cmd("titan-wallpaper-restore")
+    hl.exec_cmd("bash -c 'command -v titan-theme >/dev/null && titan-theme glass --restore'")
     hl.exec_cmd("titan-hotzones")
     hl.exec_cmd("swayosd-server")
     hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
@@ -412,6 +413,27 @@ hl.window_rule({
     opacity = "1.0",
 })
 
+-- Terminal native Liquid Glass (Kitty handles background_opacity via titan-theme glass
+-- so terminal fonts stay 100% opaque while the background reacts live)
+hl.window_rule({
+    name    = "kitty-native-glass",
+    match   = { class = "^kitty$" },
+    opacity = "1.0 override 1.0 override",
+})
+
+-- Exempt Browsers & IDEs from system-wide window transparency (always 100% opaque)
+hl.window_rule({
+    name    = "browsers-opaque",
+    match   = { class = "^(?i)(firefox|firefox-developer-edition|google-chrome|chromium|brave-browser|zen|zen-browser|vivaldi-stable|microsoft-edge|titanbrowser|org\\.qutebrowser\\.qutebrowser|librewolf|floorp|opera)$" },
+    opacity = "1.0 override 1.0 override",
+})
+
+hl.window_rule({
+    name    = "ides-opaque",
+    match   = { class = "^(?i)(code|code-url-handler|code-oss|codium|vscodium|cursor|antigravity|antigravity-ide|jetbrains-.*|android-studio|zed|dev\\.zed\\.zed|sublime_text|neovide|qtcreator|emacs)$" },
+    opacity = "1.0 override 1.0 override",
+})
+
 -------------------
 ---- LAYER RULES ----
 -------------------
@@ -419,7 +441,7 @@ hl.window_rule({
 -- Frosted-glass surfaces. (On Hyprland >= 0.55 these live here, not in
 -- hyprland.conf -- the .lua file supersedes .conf entirely.)
 hl.layer_rule({ match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.1 })
-hl.layer_rule({ match = { namespace = "^titan-spotlight$" }, blur = true, ignore_alpha = 0 })
+hl.layer_rule({ match = { namespace = "^titan-spotlight$" }, blur = true, ignore_alpha = 0.05 })
 hl.layer_rule({ match = { namespace = "^titan-powermenu$" }, blur = true, ignore_alpha = 0 })
 hl.layer_rule({ match = { namespace = "^swaync-control-center$" }, blur = true, ignore_alpha = 0 })
 hl.layer_rule({ match = { namespace = "^swaync-notification-window$" }, blur = true, ignore_alpha = 0 })

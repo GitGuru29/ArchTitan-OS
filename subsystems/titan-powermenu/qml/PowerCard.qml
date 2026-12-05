@@ -20,13 +20,19 @@ Item {
         NumberAnimation { duration: 140; easing.type: Easing.OutBack }
     }
 
+    readonly property real glassAlpha: Math.max(0.34, Math.min(0.88, TitanTheme.glassOpacity * 1.15))
+
     Rectangle {
         id: bgCard
         anchors.fill: parent
         radius: 26
         color: TitanTheme.isDark
-               ? (isSelected || mouseArea.containsMouse ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16) : "#B311111B")
-               : (isSelected || mouseArea.containsMouse ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.14) : "#D9FFFFFF")
+               ? (isSelected || mouseArea.containsMouse
+                  ? TitanTheme.alphaColor(accentColor, 0.18)
+                  : TitanTheme.alphaColor(TitanTheme.crust, cardRoot.glassAlpha))
+               : (isSelected || mouseArea.containsMouse
+                  ? TitanTheme.alphaColor(accentColor, 0.15)
+                  : TitanTheme.alphaColor(TitanTheme.surface0, Math.max(0.55, cardRoot.glassAlpha)))
 
         border.width: (isSelected || mouseArea.containsMouse) ? 2 : 1
         border.color: (isSelected || mouseArea.containsMouse)

@@ -497,9 +497,33 @@ def hyprlock_body(t: dict) -> str:
     return "\n".join(lines)
 
 
+def glass_metrics(t: dict) -> dict:
+    """Compute coordinated system-wide transparency values from theme.glassOpacity (0.10..0.95).
+
+    - kitty_alpha:    native Kitty background_opacity (0.50..0.98) — keeps terminal text 100% crisp.
+    - hypr_active:    general desktop window active_opacity (0.82..1.00) — IDEs & browsers exempt via windowrules.
+    - hypr_inactive:  general desktop window inactive_opacity (0.74..0.96).
+    """
+    v = float(t.get("glassOpacity", 0.35))
+    v = max(0.10, min(0.95, v))
+    norm = (v - 0.10) / 0.85
+    return {
+        "glass": round(v, 2),
+        "kitty_alpha": round(0.50 + 0.48 * norm, 2),
+        "hypr_active": round(0.82 + 0.18 * norm, 2),
+        "hypr_inactive": round(0.74 + 0.22 * norm, 2),
+    }
+
+
 def kitty_fragment(t: dict) -> str:
+    gm = glass_metrics(t)
+    opacity_lines = (
+        "\n# Liquid Glass background opacity (controlled live by Quick Settings / titan-theme glass)\n"
+        "dynamic_background_opacity yes\n"
+        f"background_opacity         {gm['kitty_alpha']:.2f}\n"
+    )
     if t.get("terminalProfile") == "host":
-        return HOST_TERMINAL_FRAGMENT
+        return HOST_TERMINAL_FRAGMENT.rstrip() + "\n" + opacity_lines
     p = t["palette"]
     acc = t["accent"]
     rows = [
@@ -534,12 +558,11 @@ def kitty_fragment(t: dict) -> str:
     rows += STARSHIP_SLOTS
     lines = [
         f"# titan-theme — generated from {t['id']}.json; do not edit.",
-        "# Rewritten by `titan-theme set/apply`; kitty picks it up live",
-        "# (auto_reload_config) or via SIGUSR1.",
+        "# Rewritten by `titan-theme set/apply/glass`; kitty picks it up live via SIGUSR1.",
         "",
     ]
     lines += [f"{name:<24} {val}" for name, val in rows]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + opacity_lines
 
 
 # ── Whole-file rewrites (hyprlock path & Pango spans, GTK, qt5ct) ────────────
@@ -636,16 +659,28 @@ def run_quiet(argv: list[str], env: dict | None = None, timeout: float = 1.5) ->
         pass
 
 
+def apply_hypr_glass(t: dict) -> None:
+    """Apply live window opacity to general Hyprland apps (IDEs & browsers stay 1.0 via windowrules)."""
+    if not shutil.which("hyprctl"):
+        return
+    gm = glass_metrics(t)
+    run_quiet(["hyprctl", "keyword", "decoration:active_opacity", f"{gm['hypr_active']:.2f}"], timeout=1.0)
+    run_quiet(["hyprctl", "keyword", "decoration:inactive_opacity", f"{gm['hypr_inactive']:.2f}"], timeout=1.0)
+
+
 def apply_hyprctl(t: dict) -> None:
     p = t["palette"]
     acc, acc2 = t["accent"].lower(), t["accent2"].lower()
     crust = p["crust"].lower()
     mantle = p["mantle"].lower()
+    gm = glass_metrics(t)
     keywords = {
         "general:col.active_border":
             f"rgba({acc}ee) rgba({acc2}ee) 45deg",
         "general:col.inactive_border": f"rgba({mantle}88)",
         "decoration:shadow:color": f"rgba({crust}99)",
+        "decoration:active_opacity": f"{gm['hypr_active']:.2f}",
+        "decoration:inactive_opacity": f"{gm['hypr_inactive']:.2f}",
     }
     if not shutil.which("hyprctl"):
         return
@@ -869,17 +904,22 @@ def cmd_mode(mode: str) -> None:
 
 
 def cmd_glass(val_str: str, quiet: bool = False) -> None:
-    try:
-        raw = val_str.strip().rstrip("%")
-        v = float(raw)
-    except ValueError:
-        die(f"bad glass value '{val_str}' (expected percentage 10..95 or float 0.1..0.95)")
-    if v > 1.0:
-        v /= 100.0
-    v = max(0.10, min(0.95, round(v, 2)))
     theme = read_state()
-    theme["glassOpacity"] = v
-    write_state(theme)
+    if val_str == "--restore":
+        v = float(theme.get("glassOpacity", 0.35))
+        v = max(0.10, min(0.95, round(v, 2)))
+        quiet = True
+    else:
+        try:
+            raw = val_str.strip().rstrip("%")
+            v = float(raw)
+        except ValueError:
+            die(f"bad glass value '{val_str}' (expected percentage 10..95 or float 0.1..0.95)")
+        if v > 1.0:
+            v /= 100.0
+        v = max(0.10, min(0.95, round(v, 2)))
+        theme["glassOpacity"] = v
+        write_state(theme)
 
     # 1. Update Waybar style with the new module-bg/border/hover alpha values
     replace_block(WAYBAR_CSS, CSS_BEGIN, CSS_END, waybar_body(theme))
@@ -893,11 +933,27 @@ def cmd_glass(val_str: str, quiet: bool = False) -> None:
         if os.path.isfile(dcss) and os.path.abspath(dcss) != os.path.abspath(WAYBAR_CSS):
             replace_block(dcss, CSS_BEGIN, CSS_END, waybar_body(theme))
 
-    # 2. Update SwayNC if present
+    # 2. Update SwayNC CSS and hot-reload if active
     replace_block(SWAYNC_CSS, CSS_BEGIN, CSS_END, swaync_body(theme))
+    if shutil.which("swaync-client") and shutil.which("pgrep"):
+        try:
+            res = subprocess.run(["pgrep", "-x", "swaync"], capture_output=True, timeout=0.5)
+            if res.returncode == 0:
+                run_quiet(["swaync-client", "-rs"], timeout=1.0)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
 
-    # Note: Waybar uses 'reload_style_on_change: true' to hot-reload CSS in-place
-    # without destroying the window or triggering a disruptive bar reset.
+    # 3. Update Kitty terminal background_opacity and hot-reload live via SIGUSR1
+    os.makedirs(os.path.dirname(KITTY_FRAGMENT), exist_ok=True)
+    _atomic_write(KITTY_FRAGMENT, kitty_fragment(theme))
+    run_quiet(["pkill", "-SIGUSR1", "-x", "kitty"], timeout=1.0)
+
+    # 4. Update Hyprland general app opacity live (IDEs & browsers remain 1.0 via windowrules)
+    apply_hypr_glass(theme)
+
+    # Note: Waybar uses 'reload_style_on_change: true' to hot-reload CSS in-place,
+    # and Qt/QML overlays (Quick Settings, Menu, Spotlight, Sysmon, Media HUD, Power Menu)
+    # watch theme.json live via ThemeBackend::glassOpacity.
 
     if not quiet and os.environ.get("TITAN_QUIET") != "1":
         notify("Glass Transparency", f"{int(v * 100)}% Opacity")
