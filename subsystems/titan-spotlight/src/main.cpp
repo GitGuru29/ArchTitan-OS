@@ -1,8 +1,12 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlPropertyMap>
 #include <QQuickWindow>
 #include <QQuickImageProvider>
+#include <QSettings>
+#include <QFileSystemWatcher>
+#include <QFileInfo>
 #include <QCommandLineParser>
 #include <QCommandLineOption>
 #include <QDateTime>
@@ -185,6 +189,23 @@ int main(int argc, char *argv[])
         engine.addImportPath(airootQml);
     engine.addImageProvider(QStringLiteral("icon"), new AppIconProvider());
     engine.rootContext()->setContextProperty(QStringLiteral("spotlight"), &controller);
+
+    // Mirror ArchTitan Settings > Appearance > Glassmorphism live into QML (same as titan-shell)
+    auto *appearance = QQmlPropertyMap::create(&app);
+    auto refreshGlass = [appearance]() {
+        QSettings settings(QStringLiteral("ArchTitan"), QStringLiteral("archtitan-settings"));
+        appearance->insert(QStringLiteral("glassmorphism"),
+                           settings.value(QStringLiteral("appearance/glassmorphism"), true).toBool());
+    };
+    refreshGlass();
+    engine.rootContext()->setContextProperty(QStringLiteral("AppearanceSettings"), appearance);
+
+    const QString settingsFile = QSettings(QStringLiteral("ArchTitan"),
+                                           QStringLiteral("archtitan-settings")).fileName();
+    auto *settingsWatcher = new QFileSystemWatcher(&app);
+    settingsWatcher->addPath(QFileInfo(settingsFile).absolutePath());
+    QObject::connect(settingsWatcher, &QFileSystemWatcher::directoryChanged,
+                     &app, refreshGlass);
 
     const QUrl url(QStringLiteral("qrc:/qml/SpotlightWindow.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
