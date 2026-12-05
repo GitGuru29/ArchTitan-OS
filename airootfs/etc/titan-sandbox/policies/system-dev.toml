@@ -1,41 +1,48 @@
-# system-dev.toml — C/C++/Rust system development tools
-# Risk: low — compilers, linkers, debuggers. Needs broad fs access but no net.
+# system-dev.toml — C/C++/Rust system development tools & editors
+# Hardened: offline build environment, surgical Wayland socket ONLY (NO host D-Bus!),
+# and all 27 sensitive $HOME secret/persistence paths masked even if PROJECT_DIR=$HOME.
 
 [identity]
 name = "system-dev"
-description = "C/C++/Rust system development tools (clang, cargo, gdb, cmake)"
+description = "C/C++/Rust system development tools (clang, cargo, cmake, nvim, zed)"
 
 [filesystem]
-# Project directory gets full read-write access
 rw_paths = ["{PROJECT_DIR}", "/tmp"]
-# Core system libraries and toolchain — read-only
 ro_paths = [
     "/usr", "/lib", "/lib64",
     "/etc/ld.so.cache", "/etc/ld.so.conf", "/etc/ld.so.conf.d",
     "/etc/alternatives",
-    "/etc/ssl/certs",
+    "/etc/ssl/certs", "/etc/ca-certificates",
     "/etc/resolv.conf",
     "/etc/passwd", "/etc/group",
     "/etc/localtime",
     "/etc/fonts",
-    # Wayland display — required for any GUI app including terminals
-    "/run/user",
-    "/proc/self",
 ]
 
 [network]
-# Compilers and build tools don't need network access.
-# cargo fetch / npm install must run OUTSIDE the box first.
+# Compilers and local dev tools run offline; fetch dependencies outside the box.
 enabled = false
+allow_unix_sockets = true
+
+[desktop]
+wayland = true
+pipewire = false
+pulse = false
 
 [devices]
-# GPU render node needed for terminal GPU rendering (kitty uses GPU)
 allowed = ["/dev/dri/renderD128"]
 
 [syscalls]
-# "low" tier: allows socket syscalls (for Unix IPC) + ptrace (for gdb)
+# "low" tier: no ptrace/mount/bpf (use dev-debug tier only when running gdb explicitly)
 risk_tier = "low"
 
 [capabilities]
-# Zero real capabilities needed. Compilers are normal user processes.
 allowed = []
+
+[security]
+fail_closed = false
+
+[limits]
+max_procs = 512
+max_file_mb = 4096
+tmpfs_mb = 512

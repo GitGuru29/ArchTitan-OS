@@ -1,0 +1,555 @@
+#!/usr/bin/env python3
+"""
+titan-aur-scan — Layer 3 Static AUR Malware & Supply-Chain Scanner for ArchTitan OS
+
+Inspects PKGBUILD files, .install scriptlets, and built Arch packages
+(.pkg.tar.zst / .pkg.tar.xz / .pkg.tar.gz / .pkg.tar) BEFORE build or install.
+
+Exit codes:
+  0 = CLEAN     (no findings)
+  1 = WARN      (suspicious patterns — requires explicit user review)
+  2 = CRITICAL  (high-confidence malware / persistence / exfiltration — HARD BLOCK)
+  3 = ERROR     (invalid input / unreadable target)
+
+Usage:
+  titan-aur-scan <PKGBUILD | directory>
+  titan-aur-scan --pkg <archive.pkg.tar.zst>
+  titan-aur-scan --json <PKGBUILD | directory | --pkg archive>
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import List, Tuple
+
+# ─── Detection Rules ──────────────────────────────────────────────────────────
+# Each rule: (severity, rule_id, regex, explanation)
+# Severity: "CRITICAL" (hard block) or "WARN" (manual review)
+
+SCRIPT_RULES: List[Tuple[str, str, re.Pattern[str], str]] = [
+    # 1. Remote code execution / download-and-execute pipes
+    (
+        "CRITICAL",
+        "RCE_PIPE_SHELL",
+        re.compile(
+            r"\b(?:curl|wget|fetch|http|python3?|perl|ruby)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|da|z|k|a)?sh\b",
+            re.IGNORECASE,
+        ),
+        "Downloads and pipes remote content directly into a shell",
+    ),
+    (
+        "CRITICAL",
+        "RCE_PROCESS_SUB_SHELL",
+        re.compile(
+            r"\b(?:ba|da|z)?sh\s+<\(\s*(?:curl|wget)\b",
+            re.IGNORECASE,
+        ),
+        "Executes remote script via bash process substitution",
+    ),
+    (
+        "CRITICAL",
+        "RCE_EVAL_REMOTE",
+        re.compile(
+            r"\beval\s+[\"']?\$\(\s*(?:curl|wget|base64)\b",
+            re.IGNORECASE,
+        ),
+        "Evaluates dynamically fetched or base64-decoded payload",
+    ),
+    # 2. Obfuscated payloads (base64 / xxd / rev / python exec)
+    (
+        "CRITICAL",
+        "OBFUSCATED_B64_EXEC",
+        re.compile(
+            r"\bbase64\s+(?:-d|--decode)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|da|z)?sh\b|\bbase64\s+(?:-d|--decode)\b[^\n]*\beval\b",
+            re.IGNORECASE,
+        ),
+        "Decodes an obfuscated base64 payload and executes it",
+    ),
+    (
+        "CRITICAL",
+        "OBFUSCATED_PYTHON_EXEC",
+        re.compile(
+            r"\bpython3?\s+-c\s+[\"'][^\"']*(?:base64|b64decode|urllib|requests|socket|exec\s*\(|eval\s*\()",
+            re.IGNORECASE,
+        ),
+        "Runs obfuscated or network-capable one-liner Python payload",
+    ),
+    (
+        "CRITICAL",
+        "OBFUSCATED_HEX_EXEC",
+        re.compile(
+            r"\b(?:xxd\s+-r|printf\s+[\"']\\x[0-9a-fA-F]{2}(?:\\x[0-9a-fA-F]{2}){4,})[^\n|]*\|\s*(?:ba|da|z)?sh\b",
+            re.IGNORECASE,
+        ),
+        "Decodes hex-encoded shell payload and executes it",
+    ),
+    # 3. Reverse shells & raw network backdoors
+    (
+        "CRITICAL",
+        "REVSHELL_DEV_TCP",
+        re.compile(r"/dev/(?:tcp|udp)/[^\s/]+/\d+", re.IGNORECASE),
+        "Uses bash /dev/tcp or /dev/udp reverse shell redirection",
+    ),
+    (
+        "CRITICAL",
+        "REVSHELL_NETCAT",
+        re.compile(
+            r"\b(?:nc|ncat|netcat|socat)\b[^\n]*(?:-e\s+(?:/bin/)?(?:ba)?sh|exec:|TCP:)",
+            re.IGNORECASE,
+        ),
+        "Spawns interactive netcat/socat reverse shell or tunnel",
+    ),
+    # 4. Credential, wallet, browser & secret harvesting
+    (
+        "CRITICAL",
+        "CRED_HARVEST_HOME",
+        re.compile(
+            r"(?:~|\$HOME|\$\{HOME\}|/home/[^/\s]+)/\.(?:ssh|gnupg|aws|kube|docker|password-store|netrc|npmrc|pypirc|git-credentials|mozilla|config/(?:chromium|google-chrome|BraveSoftware|discord|solana|electrum|exodus))",
+            re.IGNORECASE,
+        ),
+        "Accesses sensitive user credentials, SSH/GPG keys, wallets, or browser profiles",
+    ),
+    (
+        "CRITICAL",
+        "CRED_ETC_SHADOW",
+        re.compile(r"/etc/(?:shadow|gshadow)\b"),
+        "Attempts to read host password shadow database",
+    ),
+    # 5. Host persistence & privilege escalation
+    (
+        "CRITICAL",
+        "PERSIST_LD_PRELOAD",
+        re.compile(r"/etc/ld\.so\.preload\b"),
+        "Modifies /etc/ld.so.preload (global shared-library hijacking / rootkit persistence)",
+    ),
+    (
+        "CRITICAL",
+        "PERSIST_SUDOERS",
+        re.compile(r"/etc/sudoers(?:\.d)?\b"),
+        "Touches sudoers configuration (privilege escalation risk)",
+    ),
+    (
+        "CRITICAL",
+        "PERSIST_SHELL_RC",
+        re.compile(
+            r"(?:>>|>)\s*(?:~|\$HOME|\$\{HOME\})/\.(?:bashrc|bash_profile|zshrc|zprofile|profile|config/fish/config\.fish)\b"
+        ),
+        "Appends commands to user shell startup profile (persistence)",
+    ),
+    (
+        "CRITICAL",
+        "PERSIST_CRON_OR_USER_SYSTEMD",
+        re.compile(
+            r"(?:crontab\s+-|(?:/etc/cron\.|~/.config/systemd/user|\$HOME/\.config/systemd/user|~/.config/autostart|\$HOME/\.config/autostart))"
+        ),
+        "Installs cron job or user-level systemd/autostart persistence",
+    ),
+    (
+        "CRITICAL",
+        "PRIVESC_SUID_CHMOD",
+        re.compile(r"\bchmod\s+(?:[uoga]*\+s|[2467][0-7]{3})\b"),
+        "Sets SUID/SGID privilege escalation bit on a file",
+    ),
+    # 6. Raw IP / suspicious paste / known staging indicators
+    (
+        "CRITICAL",
+        "SUSPICIOUS_RAW_IP_DOWNLOAD",
+        re.compile(
+            r"\b(?:curl|wget)\b[^\n]*https?://(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?/",
+            re.IGNORECASE,
+        ),
+        "Downloads payload directly from a raw IP address (common malware C2/stager)",
+    ),
+    (
+        "CRITICAL",
+        "SUSPICIOUS_PASTE_STAGER",
+        re.compile(
+            r"\b(?:curl|wget)\b[^\n]*(?:pastebin\.com/raw|paste\.ee|hastebin\.com|0x0\.st|transfer\.sh|ngrok\.io|trycloudflare\.com|discord(?:app)?\.com/api/webhooks)",
+            re.IGNORECASE,
+        ),
+        "Contacts raw paste service, tunnel, or Discord webhook (stager/exfiltration indicator)",
+    ),
+    # 7. Warnings (legitimate in some packages, but MUST be audited by user)
+    (
+        "WARN",
+        "WARN_SKIP_CHECKSUMS",
+        re.compile(r"(?:sha256sums|sha512sums|b2sums|md5sums)\s*=\s*\([^)]*['\"]SKIP['\"]"),
+        "Uses 'SKIP' in source checksums (unverified upstream tarball/binary)",
+    ),
+    (
+        "WARN",
+        "WARN_UNENCRYPTED_HTTP_SOURCE",
+        re.compile(r"source(?:_[a-z0-9_]+)?\s*=\s*\([^)]*http://", re.IGNORECASE),
+        "Fetches source over unencrypted HTTP (vulnerable to MITM)",
+    ),
+    (
+        "WARN",
+        "WARN_CURL_WGET_IN_SCRIPT",
+        re.compile(r"\b(?:curl|wget)\s+", re.IGNORECASE),
+        "Invokes curl/wget inside build/install script (blocked offline inside aur-build sandbox)",
+    ),
+    (
+        "WARN",
+        "WARN_SYSTEMCTL_ENABLE",
+        re.compile(r"\bsystemctl\s+(?:--user\s+)?(?:enable|start|daemon-reload)\b"),
+        "Enables or starts a systemd service from scriptlet",
+    ),
+    (
+        "WARN",
+        "WARN_BASE64_USAGE",
+        re.compile(r"\bbase64\s+(?:-d|--decode)\b"),
+        "Uses base64 decoding (verify decoded content is benign)",
+    ),
+    (
+        "WARN",
+        "WARN_PREBUILT_BINARY_INSTALL",
+        re.compile(r"\bchmod\s+\+x\b[^\n]*(?:\.bin|\.run|\.AppImage|release)", re.IGNORECASE),
+        "Marks downloaded prebuilt binary executable",
+    ),
+]
+
+# Paths inside a built .pkg.tar.* archive that warrant scrutiny or hard-blocking
+PKG_CRITICAL_PATHS: List[Tuple[str, re.Pattern[str], str]] = [
+    ("PKG_LD_PRELOAD", re.compile(r"^/?etc/ld\.so\.preload$"), "Package writes /etc/ld.so.preload"),
+    ("PKG_SUDOERS", re.compile(r"^/?etc/sudoers(?:\.d/|$)"), "Package installs sudoers privilege rules"),
+    ("PKG_SHADOW", re.compile(r"^/?etc/g?shadow$"), "Package touches /etc/shadow or /etc/gshadow"),
+    ("PKG_CRON", re.compile(r"^/?etc/cron(?:\.|tab)"), "Package installs cron persistence"),
+    ("PKG_HOME_TOUCH", re.compile(r"^/?(?:home|root)/"), "Package writes directly into /home or /root"),
+    ("PKG_AUTHORIZED_KEYS", re.compile(r"authorized_keys$"), "Package installs SSH authorized_keys"),
+]
+
+PKG_WARN_PATHS: List[Tuple[str, re.Pattern[str], str]] = [
+    ("PKG_SYSTEMD_UNIT", re.compile(r"^/?(?:etc|usr/lib)/systemd/(?:system|user)/.*\.(?:service|timer|socket)$"), "Package installs systemd unit (review before enabling)"),
+    ("PKG_PROFILE_D", re.compile(r"^/?etc/profile\.d/"), "Package installs global login shell script in /etc/profile.d/"),
+    ("PKG_XDG_AUTOSTART", re.compile(r"^/?etc/xdg/autostart/"), "Package installs global desktop autostart entry"),
+    ("PKG_UDEV_RULE", re.compile(r"^/?(?:etc|usr/lib)/udev/rules\.d/"), "Package installs udev rule"),
+    ("PKG_POLKIT_RULE", re.compile(r"^/?(?:etc|usr/share)/polkit-1/rules\.d/"), "Package installs polkit privilege rule"),
+    ("PKG_PACMAN_HOOK", re.compile(r"^/?(?:etc|usr/share)/libalpm/hooks/"), "Package installs libalpm/pacman hook (runs as root on every pacman transaction)"),
+    ("PKG_USR_LOCAL_BIN", re.compile(r"^/?usr/local/bin/"), "Package writes to /usr/local/bin/ (shadows /usr/bin/)"),
+]
+
+
+@dataclass
+class Finding:
+    severity: str
+    rule_id: str
+    location: str
+    message: str
+    snippet: str = ""
+
+
+def strip_comment(line: str) -> str:
+    """Return line with trailing shell comment removed (preserving # inside quotes best-effort)."""
+    in_single = False
+    in_double = False
+    for idx, ch in enumerate(line):
+        if ch == "'" and not in_double:
+            in_single = not in_single
+        elif ch == '"' and not in_single:
+            in_double = not in_double
+        elif ch == "#" and not in_single and not in_double:
+            return line[:idx]
+    return line
+
+
+def scan_text(content: str, label: str) -> List[Finding]:
+    findings: List[Finding] = []
+    seen_warn_per_line: set[Tuple[int, str]] = set()
+
+    # Check multi-line patterns (e.g., source=( ... http:// ... ) or sha256sums=('SKIP'))
+    lines = content.splitlines()
+    for lineno, raw_line in enumerate(lines, start=1):
+        code = strip_comment(raw_line).strip()
+        if not code:
+            continue
+        for severity, rule_id, pattern, explanation in SCRIPT_RULES:
+            if pattern.search(code):
+                key = (lineno, rule_id)
+                if key in seen_warn_per_line:
+                    continue
+                seen_warn_per_line.add(key)
+                snippet = code if len(code) <= 140 else code[:137] + "..."
+                findings.append(
+                    Finding(
+                        severity=severity,
+                        rule_id=rule_id,
+                        location=f"{label}:{lineno}",
+                        message=explanation,
+                        snippet=snippet,
+                    )
+                )
+
+    # Also catch multi-line array declarations like:
+    # sha256sums=(
+    #   'SKIP'
+    # )
+    # Only if single-line scan didn't already emit WARN_SKIP_CHECKSUMS
+    if not any(f.rule_id == "WARN_SKIP_CHECKSUMS" for f in findings):
+        if re.search(
+            r"(?:sha256sums|sha512sums|b2sums|md5sums)\s*=\s*\([^)]*['\"]SKIP['\"]",
+            content,
+            re.DOTALL,
+        ):
+            findings.append(
+                Finding(
+                    severity="WARN",
+                    rule_id="WARN_SKIP_CHECKSUMS",
+                    location=label,
+                    message="Uses 'SKIP' in multi-line source checksums (unverified upstream archive)",
+                )
+            )
+
+    # Detect suspiciously long single-line base64/encoded blobs (>240 chars of base64 alphabet)
+    b64_blob = re.compile(r"[A-Za-z0-9+/=]{240,}")
+    for lineno, raw_line in enumerate(lines, start=1):
+        code = strip_comment(raw_line).strip()
+        if not code:
+            continue
+        # Ignore checksum arrays (sha512sums are 128 hex chars, never 240+)
+        if b64_blob.search(code) and "sums=" not in code:
+            findings.append(
+                Finding(
+                    severity="CRITICAL",
+                    rule_id="OBFUSCATED_LARGE_BLOB",
+                    location=f"{label}:{lineno}",
+                    message="Contains large embedded base64/encoded blob (>=240 chars) — high risk of hidden payload",
+                    snippet=code[:100] + "...",
+                )
+            )
+
+    return findings
+
+
+def scan_pkgbuild_target(target: Path) -> List[Finding]:
+    findings: List[Finding] = []
+    files_to_scan: List[Path] = []
+
+    if target.is_dir():
+        pkgbuild = target / "PKGBUILD"
+        if not pkgbuild.is_file():
+            raise FileNotFoundError(f"No PKGBUILD found in directory: {target}")
+        files_to_scan.append(pkgbuild)
+        for child in sorted(target.iterdir()):
+            if child.is_file() and (child.suffix == ".install" or child.name.endswith(".install")):
+                files_to_scan.append(child)
+    elif target.is_file():
+        files_to_scan.append(target)
+        # Also scan sibling .install files if referenced in PKGBUILD
+        try:
+            text = target.read_text(encoding="utf-8", errors="replace")
+            m = re.search(r"^\s*install\s*=\s*['\"]?([^'\"\s#]+)", text, re.MULTILINE)
+            if m:
+                inst = target.parent / m.group(1)
+                if inst.is_file() and inst not in files_to_scan:
+                    files_to_scan.append(inst)
+        except OSError:
+            pass
+    else:
+        raise FileNotFoundError(f"Target does not exist: {target}")
+
+    for fp in files_to_scan:
+        content = fp.read_text(encoding="utf-8", errors="replace")
+        findings.extend(scan_text(content, fp.name))
+
+    return findings
+
+
+def list_pkg_archive(pkg_path: Path) -> Tuple[List[str], str]:
+    """Return (tar -tvf lines, .INSTALL text if present)."""
+    proc = subprocess.run(
+        ["tar", "-tvf", str(pkg_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"Failed to list archive {pkg_path}: {proc.stderr.strip()}")
+
+    lines = proc.stdout.splitlines()
+    install_text = ""
+    has_install = any(
+        line.split()[-1].removeprefix("./") == ".INSTALL"
+        for line in lines
+        if line.strip()
+    )
+    if has_install:
+        for member in (".INSTALL", "./.INSTALL"):
+            p2 = subprocess.run(
+                ["tar", "-xOf", str(pkg_path), member],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if p2.returncode == 0:
+                install_text = p2.stdout
+                break
+
+    return lines, install_text
+
+
+def scan_pkg_archive(pkg_path: Path) -> Tuple[List[Finding], List[str]]:
+    if not pkg_path.is_file():
+        raise FileNotFoundError(f"Package archive not found: {pkg_path}")
+
+    findings: List[Finding] = []
+    manifest_paths: List[str] = []
+
+    lines, install_text = list_pkg_archive(pkg_path)
+
+    for line in lines:
+        parts = line.split()
+        if len(parts) < 6:
+            continue
+        mode = parts[0]
+        # Filename is everything after date + time (handles spaces in paths, strips symlink -> target)
+        # tar -tvf format: perms owner/group size YYYY-MM-DD HH:MM path [-> link]
+        m = re.match(r"^\S+\s+\S+\s+\S+\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}\s+(.+)$", line)
+        raw_path = m.group(1) if m else parts[-1]
+        if " -> " in raw_path:
+            raw_path = raw_path.split(" -> ", 1)[0]
+        rel_path = raw_path.removeprefix("./").lstrip("/")
+        if not rel_path or rel_path.startswith("."):
+            continue
+
+        manifest_paths.append("/" + rel_path)
+
+        # Check SUID/SGID permission bits in tar mode string (e.g. -rwsr-xr-x or -rwxr-sr-x)
+        if len(mode) >= 10 and ("s" in mode[3:4].lower() or "s" in mode[6:7].lower()):
+            findings.append(
+                Finding(
+                    severity="CRITICAL",
+                    rule_id="PKG_SUID_SGID_BINARY",
+                    location=f"{pkg_path.name}:/{rel_path}",
+                    message=f"Archive contains SUID/SGID file (mode {mode}) — privilege escalation risk",
+                    snippet=f"{mode} /{rel_path}",
+                )
+            )
+
+        for rule_id, pat, msg in PKG_CRITICAL_PATHS:
+            if pat.search(rel_path):
+                findings.append(
+                    Finding(
+                        severity="CRITICAL",
+                        rule_id=rule_id,
+                        location=f"{pkg_path.name}:/{rel_path}",
+                        message=msg,
+                        snippet=f"{mode} /{rel_path}",
+                    )
+                )
+
+        for rule_id, pat, msg in PKG_WARN_PATHS:
+            if pat.search(rel_path):
+                findings.append(
+                    Finding(
+                        severity="WARN",
+                        rule_id=rule_id,
+                        location=f"{pkg_path.name}:/{rel_path}",
+                        message=msg,
+                        snippet=f"{mode} /{rel_path}",
+                    )
+                )
+
+    if install_text:
+        findings.append(
+            Finding(
+                severity="WARN",
+                rule_id="PKG_HAS_INSTALL_HOOK",
+                location=f"{pkg_path.name}:.INSTALL",
+                message="Package includes a root .INSTALL pacman hook (runs as UID 0 on install/upgrade)",
+            )
+        )
+        findings.extend(scan_text(install_text, f"{pkg_path.name}:.INSTALL"))
+
+    return findings, manifest_paths
+
+
+def compute_verdict(findings: List[Finding]) -> Tuple[str, int]:
+    if any(f.severity == "CRITICAL" for f in findings):
+        return "CRITICAL", 2
+    if any(f.severity == "WARN" for f in findings):
+        return "WARN", 1
+    return "CLEAN", 0
+
+
+def print_human_report(target_label: str, findings: List[Finding], verdict: str) -> None:
+    use_color = sys.stdout.isatty()
+    RED = "\033[1;31m" if use_color else ""
+    YEL = "\033[1;33m" if use_color else ""
+    GRN = "\033[1;32m" if use_color else ""
+    DIM = "\033[2m" if use_color else ""
+    RST = "\033[0m" if use_color else ""
+
+    crit = [f for f in findings if f.severity == "CRITICAL"]
+    warn = [f for f in findings if f.severity == "WARN"]
+
+    color = RED if verdict == "CRITICAL" else (YEL if verdict == "WARN" else GRN)
+    print(f"[titan-aur-scan] Target:  {target_label}")
+    print(f"[titan-aur-scan] Verdict: {color}{verdict}{RST} (critical={len(crit)}, warnings={len(warn)})")
+
+    for f in crit:
+        print(f"  {RED}[CRITICAL]{RST} {f.rule_id} @ {f.location}")
+        print(f"             {f.message}")
+        if f.snippet:
+            print(f"             {DIM}> {f.snippet}{RST}")
+
+    for f in warn:
+        print(f"  {YEL}[WARN]{RST}     {f.rule_id} @ {f.location}")
+        print(f"             {f.message}")
+        if f.snippet:
+            print(f"             {DIM}> {f.snippet}{RST}")
+
+
+def main(argv: List[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="titan-aur-scan",
+        description="Static malware & supply-chain scanner for AUR PKGBUILDs and .pkg.tar.* archives",
+    )
+    parser.add_argument("--pkg", action="store_true", help="Scan a built Arch package archive (.pkg.tar.*)")
+    parser.add_argument("--json", action="store_true", help="Output structured JSON report")
+    parser.add_argument("target", help="Path to PKGBUILD, build directory, or .pkg.tar.* archive (with --pkg)")
+    args = parser.parse_args(argv)
+
+    target = Path(args.target)
+    try:
+        if args.pkg:
+            findings, manifest = scan_pkg_archive(target)
+        else:
+            findings = scan_pkgbuild_target(target)
+            manifest = []
+    except Exception as exc:
+        if args.json:
+            print(json.dumps({"verdict": "ERROR", "error": str(exc)}, indent=2))
+        else:
+            print(f"[titan-aur-scan] ERROR: {exc}", file=sys.stderr)
+        return 3
+
+    verdict, code = compute_verdict(findings)
+
+    if args.json:
+        payload = {
+            "target": str(target),
+            "mode": "pkg" if args.pkg else "pkgbuild",
+            "verdict": verdict,
+            "exit_code": code,
+            "critical_count": sum(1 for f in findings if f.severity == "CRITICAL"),
+            "warn_count": sum(1 for f in findings if f.severity == "WARN"),
+            "findings": [asdict(f) for f in findings],
+        }
+        if args.pkg:
+            payload["manifest_count"] = len(manifest)
+        print(json.dumps(payload, indent=2))
+    else:
+        print_human_report(str(target), findings, verdict)
+
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

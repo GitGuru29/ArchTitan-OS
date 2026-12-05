@@ -1,5 +1,5 @@
 # android-dev.toml — Android Studio, Gradle, ADB, emulator
-# Risk: medium — emulator needs /dev/kvm, ADB needs USB device access.
+# Hardened: KVM + USB + surgical Wayland socket ONLY (NO host D-Bus, NO cap_sys_ptrace).
 
 [identity]
 name = "android-dev"
@@ -10,26 +10,36 @@ rw_paths = ["{PROJECT_DIR}", "/tmp"]
 ro_paths = [
     "/usr", "/lib", "/lib64",
     "/etc/ld.so.cache", "/etc/ld.so.conf", "/etc/ld.so.conf.d",
-    "/etc/ssl/certs",
+    "/etc/ssl/certs", "/etc/ca-certificates",
     "/etc/resolv.conf",
     "/etc/passwd", "/etc/group",
     "/etc/localtime",
     "/etc/nsswitch.conf",
-    "/proc/self",
+    "/etc/fonts",
 ]
 
 [network]
-# Gradle downloads dependencies; ADB communicates with devices over TCP
 enabled = true
+allow_unix_sockets = true
+
+[desktop]
+wayland = true
+pipewire = true
+pulse = false
 
 [devices]
-# /dev/kvm needed for hardware-accelerated emulator
-# /dev/bus/usb needed for ADB physical device access
-allowed = ["/dev/kvm", "/dev/bus/usb"]
+allowed = ["/dev/kvm", "/dev/bus/usb", "/dev/dri/renderD128"]
 
 [syscalls]
 risk_tier = "medium"
 
 [capabilities]
-# CAP_SYS_PTRACE needed by the emulator for some operations
-allowed = ["cap_sys_ptrace"]
+allowed = []
+
+[security]
+fail_closed = false
+
+[limits]
+max_procs = 1024
+max_file_mb = 8192
+tmpfs_mb = 1024

@@ -1,5 +1,5 @@
 # media.toml — MPV, VLC, Spotify, audio/video players
-# Risk: medium — GPU for video decode, audio device access.
+# Hardened: GPU decode + PipeWire/ALSA audio, surgical sockets ONLY (NO host D-Bus!)
 
 [identity]
 name = "media"
@@ -11,22 +11,22 @@ ro_paths = [
     "/usr", "/lib", "/lib64",
     "/etc/ld.so.cache", "/etc/ld.so.conf", "/etc/ld.so.conf.d",
     "/etc/fonts",
-    "/etc/ssl/certs",
+    "/etc/ssl/certs", "/etc/ca-certificates",
     "/etc/resolv.conf", "/etc/nsswitch.conf",
     "/etc/passwd", "/etc/group", "/etc/localtime",
-    "/run/user",
-    "/proc/self",
-    # Media files are accessed via explicit bind-mounts set at launch time
-    # (titan-sandboxd sets TITAN_SANDBOX_APP_DIR to the user's media folder)
 ]
 
 [network]
 # Streaming apps (Spotify) need network
 enabled = true
+allow_unix_sockets = true
+
+[desktop]
+wayland = true
+pipewire = true
+pulse = true
 
 [devices]
-# Sound: /dev/snd for ALSA fallback (PipeWire runs on host and proxies via socket)
-# GPU: for hardware video decode
 allowed = ["/dev/snd", "/dev/dri", "/dev/dri/card0", "/dev/dri/renderD128"]
 
 [syscalls]
@@ -34,3 +34,11 @@ risk_tier = "medium"
 
 [capabilities]
 allowed = []
+
+[security]
+fail_closed = false
+
+[limits]
+max_procs = 256
+max_file_mb = 4096
+tmpfs_mb = 512

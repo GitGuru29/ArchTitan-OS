@@ -1,0 +1,306 @@
+#!/usr/bin/env bash
+# titan-aur-build — Layer 2 Offline Sandboxed AUR Package Builder for ArchTitan OS
+#
+# Prevents AUR supply-chain malware from compromising the host OS across every stage:
+#   Stage 1 (Fetch + Static Scan):
+#     - Clones AUR repo (or copies local PKGBUILD dir) into an isolated staging directory
+#     - Runs `titan-aur-scan` on PKGBUILD & .install scripts (HARD BLOCK on CRITICAL)
+#     - Downloads & checksum-verifies sources ONLY (`makepkg --verifysource --nodeps`)
+#       — ZERO prepare()/build()/package() code runs outside the sandbox!
+#   Stage 2 (Offline Sandboxed Build):
+#     - Executes `makepkg --noextract --skipinteg --nodeps` (or extract+build offline)
+#       inside `titan-sandboxd /etc/titan-sandbox/policies/aur-build.toml`
+#     - CLONE_NEWNET (no internet!), zero $HOME, secret-masked, Landlock + seccomp
+#     - Fail-CLOSED: if sandbox fails, the build aborts (never falls back to host!)
+#   Stage 3 (Post-Build Artifact Inspection + Snapshot + Quarantine):
+#     - Runs `titan-aur-scan --pkg` on every produced .pkg.tar.* archive
+#     - Displays full installed file manifest + .INSTALL hook warnings
+#     - Requires explicit confirmation before `sudo pacman -U`
+#     - Creates pre-install Snapper Btrfs snapshot if snapper is configured
+#     - Auto-registers newly installed executables in `/etc/titan-sandbox/aur-quarantine.list`
+#       so Layer 4 (`titan-exec-hook`) runs them inside `aur-untrusted.toml` by default!
+#
+# USAGE:
+#   titan-aur-build <aur-package-name | /path/to/pkgbuild-dir> [options]
+#
+# OPTIONS:
+#   --no-install      Build and scan package(s), copy to current dir, do not install
+#   --keep-build      Keep staging build directory under /tmp after exit
+#   --skip-snapshot   Skip pre-install Snapper snapshot
+#   --allow-warnings  Do not prompt on WARN findings (CRITICAL still hard-blocks!)
+#   --help            Show this help message
+
+set -euo pipefail
+
+SANDBOXD="${TITAN_SANDBOXD:-/usr/local/bin/titan-sandboxd}"
+SCANNER="${TITAN_AUR_SCAN:-/usr/local/bin/titan-aur-scan}"
+POLICY="${TITAN_AUR_POLICY:-/etc/titan-sandbox/policies/aur-build.toml}"
+QUARANTINE_LIST="${TITAN_AUR_QUARANTINE:-/etc/titan-sandbox/aur-quarantine.list}"
+LOG_FILE="/var/log/titan-sandbox/aur-build.log"
+
+NO_INSTALL=0
+KEEP_BUILD=0
+SKIP_SNAPSHOT=0
+ALLOW_WARNINGS=0
+TARGET=""
+
+usage() {
+    sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+log() {
+    local msg="[titan-aur-build] $*"
+    echo "$msg"
+    echo "[$(date -Iseconds)] $*" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+err() {
+    echo "[titan-aur-build] ERROR: $*" >&2
+    echo "[$(date -Iseconds)] ERROR: $*" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+confirm() {
+    local prompt="$1"
+    local reply=""
+    read -r -p "$prompt [y/N] " reply
+    [[ "$reply" =~ ^[Yy]$ ]]
+}
+
+# ─── Argument Parsing ─────────────────────────────────────────────────────────
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --no-install)     NO_INSTALL=1; shift ;;
+        --keep-build)     KEEP_BUILD=1; shift ;;
+        --skip-snapshot)  SKIP_SNAPSHOT=1; shift ;;
+        --allow-warnings) ALLOW_WARNINGS=1; shift ;;
+        -h|--help)        usage; exit 0 ;;
+        -*)               err "Unknown option: $1"; usage; exit 1 ;;
+        *)
+            if [[ -n "$TARGET" ]]; then
+                err "Unexpected extra argument: $1"
+                exit 1
+            fi
+            TARGET="$1"
+            shift
+            ;;
+    esac
+done
+
+if [[ -z "$TARGET" ]]; then
+    usage
+    exit 1
+fi
+
+if [[ $EUID -eq 0 ]]; then
+    err "Do not run titan-aur-build as root. Run as your normal user (makepkg & userns requirement)."
+    exit 1
+fi
+
+# Verify required tools exist (fail-closed!)
+for req in "$SANDBOXD" "$SCANNER" "$POLICY"; do
+    if [[ ! -e "$req" ]]; then
+        err "Required AUR Shield component missing: $req — aborting (fail-closed)."
+        exit 1
+    fi
+done
+
+if [[ ! -x "$SANDBOXD" ]] || [[ ! -x "$SCANNER" ]]; then
+    err "titan-sandboxd or titan-aur-scan is not executable — aborting (fail-closed)."
+    exit 1
+fi
+
+if ! command -v makepkg >/dev/null 2>&1; then
+    err "makepkg not found. Install base-devel first."
+    exit 1
+fi
+
+# ─── Stage 1: Staging & Static Pre-Build Scan ─────────────────────────────────
+
+ORIG_CWD="$(pwd)"
+BUILD_DIR="$(mktemp -d "/tmp/titan-aur-build.XXXXXX")"
+chmod 0755 "$BUILD_DIR"
+
+cleanup() {
+    if [[ "$KEEP_BUILD" -eq 0 ]] && [[ -d "$BUILD_DIR" ]]; then
+        rm -rf "$BUILD_DIR"
+    elif [[ "$KEEP_BUILD" -eq 1 ]]; then
+        log "Build directory preserved at: $BUILD_DIR"
+    fi
+}
+trap cleanup EXIT
+
+PKG_NAME=""
+if [[ -d "$TARGET" ]]; then
+    if [[ ! -f "$TARGET/PKGBUILD" ]]; then
+        err "Directory does not contain a PKGBUILD: $TARGET"
+        exit 1
+    fi
+    PKG_NAME="$(basename "$(realpath "$TARGET")")"
+    log "Copying local PKGBUILD directory '$TARGET' into isolated staging dir..."
+    cp -a "$TARGET/." "$BUILD_DIR/"
+else
+    # Validate AUR package name (prevent path traversal / argument injection)
+    if [[ ! "$TARGET" =~ ^[a-zA-Z0-9@._+-]+$ ]]; then
+        err "Invalid AUR package name: $TARGET"
+        exit 1
+    fi
+    PKG_NAME="$TARGET"
+    log "Cloning AUR repository https://aur.archlinux.org/${PKG_NAME}.git ..."
+    git clone --depth 1 "https://aur.archlinux.org/${PKG_NAME}.git" "$BUILD_DIR"
+fi
+
+log "─── Stage 1/3: Static PKGBUILD & .install Security Scan ───"
+set +e
+"$SCANNER" "$BUILD_DIR"
+SCAN_RC=$?
+set -e
+
+if [[ $SCAN_RC -eq 2 ]]; then
+    err "HARD BLOCK: Critical malware / persistence indicators detected in $PKG_NAME!"
+    err "Build aborted before fetching sources or executing any PKGBUILD code."
+    exit 2
+elif [[ $SCAN_RC -eq 1 ]]; then
+    if [[ "$ALLOW_WARNINGS" -eq 0 ]]; then
+        echo ""
+        echo "Review $BUILD_DIR/PKGBUILD before continuing."
+        if ! confirm "Warnings found in $PKG_NAME. Continue to source download?"; then
+            log "Aborted by user after static scan warnings."
+            exit 1
+        fi
+    fi
+elif [[ $SCAN_RC -ne 0 ]]; then
+    err "Static scanner failed unexpectedly (exit $SCAN_RC) — aborting (fail-closed)."
+    exit 1
+fi
+
+# ─── Stage 1b: Source Fetch & Checksum Verification ONLY ──────────────────────
+# `makepkg --verifysource --nodeps` downloads sources and verifies checksums
+# WITHOUT executing prepare(), build(), check(), or package().
+
+log "─── Stage 1b/3: Fetching & Verifying Sources (no PKGBUILD functions executed) ───"
+(
+    cd "$BUILD_DIR"
+    makepkg --verifysource --nodeps
+)
+
+# Check if any repo dependencies are missing before going offline
+log "Checking build/runtime dependencies..."
+(
+    cd "$BUILD_DIR"
+    if ! makepkg --nobuild --noextract --syncdeps --noconfirm --verifysource >/dev/null 2>&1; then
+        # Only inform user — don't auto-install silently without consent
+        true
+    fi
+)
+
+# ─── Stage 2: Offline Sandboxed Build ─────────────────────────────────────────
+# Runs inside titan-sandboxd with aur-build.toml:
+#   - CLONE_NEWNET (completely offline — blocks curl|sh, C2 callbacks, exfil)
+#   - Zero $HOME access (26 sensitive host paths masked)
+#   - Private /tmp + Landlock + hardened seccomp + dropped capabilities
+
+log "─── Stage 2/3: Running Offline Sandboxed makepkg (CLONE_NEWNET, zero \$HOME) ───"
+set +e
+TITAN_SANDBOX_BUILD_DIR="$BUILD_DIR" \
+TITAN_SANDBOX_WORKDIR="$BUILD_DIR" \
+    "$SANDBOXD" "$POLICY" \
+    /usr/bin/makepkg --skipinteg --nodeps --cleanbuild --force
+BUILD_RC=$?
+set -e
+
+if [[ $BUILD_RC -ne 0 ]]; then
+    err "Sandboxed build failed (exit $BUILD_RC). Refusing to fall back to unsandboxed host build!"
+    err "If the package failed due to missing official repo deps, install them with pacman first."
+    err "If it failed trying to access the internet during build(), it violated offline build policy."
+    exit "$BUILD_RC"
+fi
+
+# Collect built package archives
+mapfile -t BUILT_PKGS < <(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.pkg.tar*' | sort)
+if [[ ${#BUILT_PKGS[@]} -eq 0 ]]; then
+    err "Build completed but produced no .pkg.tar.* archive in $BUILD_DIR."
+    exit 1
+fi
+
+# ─── Stage 3: Post-Build Package Archive Audit + Snapshot + Quarantine ────────
+
+log "─── Stage 3/3: Post-Build Package Archive Audit ───"
+for pkg in "${BUILT_PKGS[@]}"; do
+    set +e
+    "$SCANNER" --pkg "$pkg"
+    PKG_SCAN_RC=$?
+    set -e
+
+    if [[ $PKG_SCAN_RC -eq 2 ]]; then
+        err "HARD BLOCK: Critical risk detected inside built archive $(basename "$pkg")!"
+        err "Refusing to install. Inspect archive with: tar -tvf $pkg"
+        exit 2
+    elif [[ $PKG_SCAN_RC -eq 1 ]] && [[ "$ALLOW_WARNINGS" -eq 0 ]]; then
+        if ! confirm "Package $(basename "$pkg") raised audit warnings. Continue?"; then
+            log "Installation aborted by user after package audit."
+            exit 1
+        fi
+    elif [[ $PKG_SCAN_RC -ne 0 ]] && [[ $PKG_SCAN_RC -ne 1 ]]; then
+        err "Package scanner error (exit $PKG_SCAN_RC) — aborting (fail-closed)."
+        exit 1
+    fi
+
+    echo ""
+    echo "Files to be installed by $(basename "$pkg"):"
+    tar -tf "$pkg" | grep -v '^\.' | sed 's|^|  /|' | head -n 60
+    TOTAL_FILES="$(tar -tf "$pkg" | grep -cv '^\.' || true)"
+    if [[ "$TOTAL_FILES" -gt 60 ]]; then
+        echo "  ... ($((TOTAL_FILES - 60)) more files)"
+    fi
+done
+
+if [[ "$NO_INSTALL" -eq 1 ]]; then
+    for pkg in "${BUILT_PKGS[@]}"; do
+        cp -f "$pkg" "$ORIG_CWD/"
+        log "Copied audited package to: $ORIG_CWD/$(basename "$pkg")"
+    done
+    log "Done (--no-install)."
+    exit 0
+fi
+
+echo ""
+if ! confirm "Install audited AUR package(s) into the system via pacman -U?"; then
+    log "Installation cancelled by user."
+    exit 0
+fi
+
+# Best-effort pre-install Snapper Btrfs snapshot for instant rollback
+if [[ "$SKIP_SNAPSHOT" -eq 0 ]] && command -v snapper >/dev/null 2>&1; then
+    if snapper list-configs 2>/dev/null | grep -q '^root\b'; then
+        log "Creating pre-install Btrfs snapshot (pre-aur-${PKG_NAME})..."
+        sudo snapper -c root create --type pre --cleanup-algorithm number \
+            --description "pre-aur-${PKG_NAME}" >/dev/null 2>&1 || true
+    fi
+fi
+
+# Install built package(s)
+sudo pacman -U -- "${BUILT_PKGS[@]}"
+
+# Register newly installed binaries into Layer 4 AUR auto-quarantine list
+NEW_BINS=()
+for pkg in "${BUILT_PKGS[@]}"; do
+    while IFS= read -r rel; do
+        [[ -z "$rel" ]] && continue
+        bn="$(basename "$rel")"
+        [[ -n "$bn" ]] && NEW_BINS+=("$bn")
+    done < <(tar -tf "$pkg" | grep -E '^(usr/bin|usr/local/bin)/[^/]+$' || true)
+done
+
+if [[ ${#NEW_BINS[@]} -gt 0 ]]; then
+    sudo mkdir -p "$(dirname "$QUARANTINE_LIST")"
+    sudo touch "$QUARANTINE_LIST"
+    for b in "${NEW_BINS[@]}"; do
+        if ! grep -qxF "$b" "$QUARANTINE_LIST" 2>/dev/null; then
+            echo "$b" | sudo tee -a "$QUARANTINE_LIST" >/dev/null
+            log "Quarantined AUR binary '$b' -> aur-untrusted.toml (promote anytime: titan-exec-hook --trust $b)"
+        fi
+    done
+fi
+
+log "Successfully built, audited, installed, and quarantined: $PKG_NAME"

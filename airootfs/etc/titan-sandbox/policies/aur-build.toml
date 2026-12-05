@@ -1,0 +1,52 @@
+# aur-build.toml — Offline Sandboxed AUR Package Builder (Layer 2 of AUR Malware Shield)
+# Runs makepkg (extract, prepare(), build(), package()) inside a network-isolated,
+# zero-$HOME, secret-masked, Landlock + seccomp hardened container.
+# Sources are fetched & checksum-verified BEFORE entering this sandbox.
+
+[identity]
+name = "aur-build"
+description = "Offline AUR package builder (makepkg) — zero $HOME, no network, no D-Bus"
+
+[filesystem]
+# ONLY the ephemeral build directory and private /tmp are writable.
+# Zero access to $HOME, ~/.ssh, ~/.gnupg, browser profiles, or host system dirs.
+rw_paths = ["{BUILD_DIR}", "/tmp"]
+ro_paths = [
+    "/usr", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/ld.so.conf", "/etc/ld.so.conf.d",
+    "/etc/makepkg.conf", "/etc/makepkg.conf.d",
+    "/etc/pacman.conf", "/etc/pacman.d",
+    "/etc/passwd", "/etc/group",
+    "/etc/localtime",
+    "/etc/ssl/certs", "/etc/ca-certificates",
+    "/var/lib/pacman",
+]
+
+[network]
+# CRITICAL: No internet during prepare()/build()/package() — blocks C2 callbacks,
+# staged payload downloads (curl|sh), and data exfiltration at build time.
+enabled = false
+allow_unix_sockets = true
+
+[desktop]
+# Build processes never need display or audio sockets.
+wayland = false
+pipewire = false
+pulse = false
+
+[devices]
+allowed = []
+
+[syscalls]
+risk_tier = "aur-build"
+
+[capabilities]
+allowed = []
+
+[security]
+fail_closed = true
+
+[limits]
+max_procs = 512
+max_file_mb = 4096
+tmpfs_mb = 1024

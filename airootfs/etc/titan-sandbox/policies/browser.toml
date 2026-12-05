@@ -1,9 +1,9 @@
-# browser.toml — Chromium, Firefox, web browsers
-# Risk: medium — GPU access needed for hardware acceleration.
+# browser.toml — Chromium, Firefox, TitanBrowser, Brave
+# Hardened: GPU + network + surgical Wayland/PipeWire sockets ONLY (NO host D-Bus!)
 
 [identity]
 name = "browser"
-description = "Web browsers (chromium, firefox) — network + GPU"
+description = "Web browsers (titanbrowser, chromium, firefox) — network + GPU, no D-Bus"
 
 [filesystem]
 rw_paths = ["{APP_PRIVATE_DIR}", "/tmp"]
@@ -14,20 +14,31 @@ ro_paths = [
     "/etc/resolv.conf", "/etc/nsswitch.conf",
     "/etc/fonts",
     "/etc/passwd", "/etc/group", "/etc/localtime",
-    "/run/user",
-    "/proc/self",
 ]
 
 [network]
 enabled = true
+allow_unix_sockets = true
+
+[desktop]
+# Surgical Wayland + PipeWire/Pulse sockets only — host D-Bus is strictly blocked
+wayland = true
+pipewire = true
+pulse = true
 
 [devices]
-# DRI for GPU acceleration; dri/renderD128 is the typical render node
 allowed = ["/dev/dri", "/dev/dri/card0", "/dev/dri/renderD128"]
 
 [syscalls]
 risk_tier = "medium"
 
 [capabilities]
-# Browsers use user namespaces internally for their own sandboxing
 allowed = []
+
+[security]
+fail_closed = true
+
+[limits]
+max_procs = 512
+max_file_mb = 4096
+tmpfs_mb = 512

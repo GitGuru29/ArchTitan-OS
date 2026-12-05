@@ -1,5 +1,5 @@
 # web-dev.toml — Node.js, TypeScript, web bundlers
-# Risk: low — but needs network access for package registries.
+# Hardened: project dir only, secret-masked, zero host D-Bus, no ptrace.
 
 [identity]
 name = "web-dev"
@@ -10,17 +10,21 @@ rw_paths = ["{PROJECT_DIR}", "/tmp"]
 ro_paths = [
     "/usr", "/lib", "/lib64",
     "/etc/ld.so.cache", "/etc/ld.so.conf", "/etc/ld.so.conf.d",
-    "/etc/ssl/certs",
+    "/etc/ssl/certs", "/etc/ca-certificates",
     "/etc/resolv.conf",
     "/etc/passwd", "/etc/group",
     "/etc/localtime",
     "/etc/nsswitch.conf",
-    "/proc/self",
 ]
 
 [network]
-# Web dev tools need npm/yarn registry access
 enabled = true
+allow_unix_sockets = true
+
+[desktop]
+wayland = false
+pipewire = false
+pulse = false
 
 [devices]
 allowed = []
@@ -30,3 +34,11 @@ risk_tier = "low"
 
 [capabilities]
 allowed = []
+
+[security]
+fail_closed = false
+
+[limits]
+max_procs = 512
+max_file_mb = 4096
+tmpfs_mb = 512

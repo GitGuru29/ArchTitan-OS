@@ -1,0 +1,7 @@
+# ArchTitan OS — Layer 4 AUR Auto-Quarantine List
+# Executables listed here (one binary basename per line) are automatically
+# routed through /etc/titan-sandbox/policies/aur-untrusted.toml by titan-exec-hook.
+#
+# Entries are added automatically by `titan-aur-build` after installing an AUR package.
+# To promote a trusted binary out of quarantine:
+#   titan-exec-hook --trust <binary> [general-gui.toml|media.toml|system-dev.toml]
