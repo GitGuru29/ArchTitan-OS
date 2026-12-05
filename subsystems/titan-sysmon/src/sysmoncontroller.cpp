@@ -5,11 +5,13 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QStorageInfo>
 #include <QStringList>
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 
 namespace {
 
@@ -82,6 +84,8 @@ void SysmonController::sample()
     sampleMemory();
     sampleThermal();
     sampleStorage();
+    sampleNetwork();
+    sampleUptime();
     sampleGpu();
     sampleThm();
 
@@ -164,7 +168,14 @@ void SysmonController::sampleCpu()
             const QList<QByteArray> lines = info.readAll().split('\n');
             for (const QByteArray &l : lines) {
                 if (l.startsWith("model name")) {
-                    m_cpuModel = QString::fromUtf8(l).section(':', 1).trimmed();
+                    QString model = QString::fromUtf8(l).section(':', 1).trimmed();
+                    model.remove(QStringLiteral("(R)"));
+                    model.remove(QStringLiteral("(TM)"));
+                    model.remove(QRegularExpression(QStringLiteral(R"(\s*@\s*[0-9.]+\s*[GM]Hz.*$)"),
+                                                    QRegularExpression::CaseInsensitiveOption));
+                    model.remove(QRegularExpression(QStringLiteral(R"(\bCPU\b)"),
+                                                    QRegularExpression::CaseInsensitiveOption));
+                    m_cpuModel = model.simplified();
                     break;
                 }
                 if (l.trimmed().isEmpty())
@@ -508,4 +519,109 @@ void SysmonController::sampleThm()
 QString SysmonController::thmWeightRatio() const
 {
     return QStringLiteral("%1:%2").arg(m_thm.activeCpuWeight).arg(m_thm.backgroundCpuWeight);
+}
+
+static QString formatThroughputKbs(double kbs)
+{
+    if (kbs >= 1024.0) {
+        return QString::number(kbs / 1024.0, 'f', 1) + QStringLiteral(" MB/s");
+    }
+    if (kbs >= 10.0) {
+        return QString::number(kbs, 'f', 0) + QStringLiteral(" KB/s");
+    }
+    return QString::number(kbs, 'f', 1) + QStringLiteral(" KB/s");
+}
+
+QString SysmonController::netDownText() const
+{
+    return formatThroughputKbs(m_netDownKbs);
+}
+
+QString SysmonController::netUpText() const
+{
+    return formatThroughputKbs(m_netUpKbs);
+}
+
+void SysmonController::sampleUptime()
+{
+    const QString raw = readText(QStringLiteral("/proc/uptime"), 64);
+    if (raw.isEmpty()) return;
+    bool ok = false;
+    const double secsD = raw.section(QLatin1Char(' '), 0, 0).toDouble(&ok);
+    if (!ok || secsD < 0.0) return;
+
+    const qint64 totalMins = static_cast<qint64>(secsD) / 60;
+    const qint64 days  = totalMins / (60 * 24);
+    const qint64 hours = (totalMins / 60) % 24;
+    const qint64 mins  = totalMins % 60;
+
+    if (days > 0) {
+        m_uptimeText = QStringLiteral("%1d %2h").arg(days).arg(hours);
+    } else if (hours > 0) {
+        m_uptimeText = QStringLiteral("%1h %2m").arg(hours).arg(mins);
+    } else {
+        m_uptimeText = QStringLiteral("%1m").arg(mins);
+    }
+}
+
+void SysmonController::sampleNetwork()
+{
+    QFile f(QStringLiteral("/proc/net/dev"));
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return;
+
+    const QList<QByteArray> lines = f.readAll().split('\n');
+    qulonglong totalRx = 0;
+    qulonglong totalTx = 0;
+    QString bestIf;
+    qulonglong bestTraffic = 0;
+
+    for (int i = 2; i < lines.size(); ++i) {
+        const QByteArray line = lines.at(i).trimmed();
+        if (line.isEmpty()) continue;
+        const int colon = line.indexOf(':');
+        if (colon <= 0) continue;
+
+        const QString iface = QString::fromUtf8(line.left(colon)).trimmed();
+        if (iface == QLatin1String("lo") ||
+            iface.startsWith(QLatin1String("veth")) ||
+            iface.startsWith(QLatin1String("docker")) ||
+            iface.startsWith(QLatin1String("br-"))) {
+            continue;
+        }
+
+        const QList<QByteArray> fields = line.mid(colon + 1).simplified().split(' ');
+        if (fields.size() < 9) continue;
+        const qulonglong rx = fields.at(0).toULongLong();
+        const qulonglong tx = fields.at(8).toULongLong();
+        totalRx += rx;
+        totalTx += tx;
+
+        if ((rx + tx) >= bestTraffic) {
+            bestTraffic = rx + tx;
+            bestIf = iface;
+        }
+    }
+
+    if (!bestIf.isEmpty()) {
+        m_netInterface = bestIf;
+    }
+
+    const double intervalSec = std::max(0.25, m_timer.interval() / 1000.0);
+    if (m_netSeeded) {
+        const qulonglong dRx = totalRx >= m_prevNetRxBytes ? (totalRx - m_prevNetRxBytes) : 0;
+        const qulonglong dTx = totalTx >= m_prevNetTxBytes ? (totalTx - m_prevNetTxBytes) : 0;
+        m_netDownKbs = (static_cast<double>(dRx) / 1024.0) / intervalSec;
+        m_netUpKbs   = (static_cast<double>(dTx) / 1024.0) / intervalSec;
+    }
+    m_prevNetRxBytes = totalRx;
+    m_prevNetTxBytes = totalTx;
+    m_netSeeded = true;
+
+    // Normalise log-scaled combined throughput for sparkline readability (0..100%)
+    const double combinedKbs = m_netDownKbs + m_netUpKbs;
+    const double normPct = combinedKbs > 0.1
+                               ? clampPct(std::log10(1.0 + combinedKbs) / 4.2 * 100.0)
+                               : 0.0;
+    pushHistory(m_netHistory, normPct);
 }

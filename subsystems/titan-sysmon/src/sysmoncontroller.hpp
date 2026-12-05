@@ -72,6 +72,15 @@ class SysmonController : public QObject
     Q_PROPERTY(double diskReadMbs READ diskReadMbs NOTIFY updated)
     Q_PROPERTY(double diskWriteMbs READ diskWriteMbs NOTIFY updated)
 
+    // ── Network & System ─────────────────────────────────────────────────
+    Q_PROPERTY(QString uptimeText READ uptimeText NOTIFY updated)
+    Q_PROPERTY(QString netInterface READ netInterface NOTIFY updated)
+    Q_PROPERTY(double netDownKbs READ netDownKbs NOTIFY updated)
+    Q_PROPERTY(double netUpKbs READ netUpKbs NOTIFY updated)
+    Q_PROPERTY(QString netDownText READ netDownText NOTIFY updated)
+    Q_PROPERTY(QString netUpText READ netUpText NOTIFY updated)
+    Q_PROPERTY(QVariantList netHistory READ netHistory NOTIFY updated)
+
     // ── THM v3 ───────────────────────────────────────────────────────────
     Q_PROPERTY(bool thmAvailable READ thmAvailable NOTIFY updated)
     Q_PROPERTY(QString thmVersion READ thmVersion NOTIFY updated)
@@ -90,6 +99,11 @@ class SysmonController : public QObject
     Q_PROPERTY(bool thmHeadroomEngaged READ thmHeadroomEngaged NOTIFY updated)
     Q_PROPERTY(double thmBackgroundCpuMaxPct READ thmBackgroundCpuMaxPct NOTIFY updated)
     Q_PROPERTY(QString thmWeightRatio READ thmWeightRatio NOTIFY updated)
+    Q_PROPERTY(bool thmIoValid READ thmIoValid NOTIFY updated)
+    Q_PROPERTY(QString thmIoPressure READ thmIoPressure NOTIFY updated)
+    Q_PROPERTY(double thmIoPsi READ thmIoPsi NOTIFY updated)
+    Q_PROPERTY(int thmDepEdges READ thmDepEdges NOTIFY updated)
+    Q_PROPERTY(int thmDepShielded READ thmDepShielded NOTIFY updated)
     Q_PROPERTY(QString thmLastAction READ thmLastAction NOTIFY updated)
     Q_PROPERTY(QString thmLastActionTarget READ thmLastActionTarget NOTIFY updated)
     Q_PROPERTY(QVariantList thmWorkloads READ thmWorkloads NOTIFY updated)
@@ -145,6 +159,15 @@ public:
     double diskReadMbs() const { return m_diskReadMbs; }
     double diskWriteMbs() const { return m_diskWriteMbs; }
 
+    // Network & System
+    QString uptimeText() const { return m_uptimeText; }
+    QString netInterface() const { return m_netInterface; }
+    double netDownKbs() const { return m_netDownKbs; }
+    double netUpKbs() const { return m_netUpKbs; }
+    QString netDownText() const;
+    QString netUpText() const;
+    QVariantList netHistory() const { return m_netHistory; }
+
     // THM v3
     bool thmAvailable() const { return m_thm.available; }
     QString thmVersion() const { return m_thm.version; }
@@ -163,6 +186,11 @@ public:
     bool thmHeadroomEngaged() const { return m_thm.cpuHeadroomEngaged; }
     double thmBackgroundCpuMaxPct() const { return m_thm.backgroundCpuMaxPct; }
     QString thmWeightRatio() const;
+    bool thmIoValid() const { return m_thm.ioPsiValid; }
+    QString thmIoPressure() const { return m_thm.ioPressureLevel; }
+    double thmIoPsi() const { return m_thm.ioPsiSome; }
+    int thmDepEdges() const { return m_thm.depEdges; }
+    int thmDepShielded() const { return m_thm.depShielded; }
     QString thmLastAction() const { return m_thm.lastAction; }
     QString thmLastActionTarget() const { return m_thm.lastActionTarget; }
     QVariantList thmWorkloads() const { return m_thm.workloads; }
@@ -181,6 +209,8 @@ private:
     void sampleMemory();
     void sampleThermal();
     void sampleStorage();
+    void sampleNetwork();
+    void sampleUptime();
     void sampleGpu();
     void sampleThm();
 
@@ -237,6 +267,16 @@ private:
     qulonglong m_prevDiskReadSectors = 0;
     qulonglong m_prevDiskWriteSectors = 0;
     bool m_diskSeeded = false;
+
+    // Network & System
+    QString m_uptimeText;
+    QString m_netInterface;
+    double  m_netDownKbs = 0.0;
+    double  m_netUpKbs   = 0.0;
+    qulonglong m_prevNetRxBytes = 0;
+    qulonglong m_prevNetTxBytes = 0;
+    bool    m_netSeeded = false;
+    QVariantList m_netHistory;
 
     // THM
     ThmState m_thm;

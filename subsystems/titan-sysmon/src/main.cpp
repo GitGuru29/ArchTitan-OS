@@ -2,9 +2,11 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlPropertyMap>
 #include <QQuickWindow>
 #include <QSettings>
 #include <QScreen>
@@ -64,7 +66,8 @@ LayoutConfig readConfig()
 int main(int argc, char *argv[])
 {
     qputenv("QML_DISABLE_DISK_CACHE", "1");
-    qputenv("QT_QPA_PLATFORM", "wayland;xcb");
+    if (qgetenv("QT_QPA_PLATFORM").isEmpty())
+        qputenv("QT_QPA_PLATFORM", "wayland;xcb");
     qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 
     // Fast-path CLI dispatch — a running daemon handles these over the socket.
@@ -128,10 +131,30 @@ int main(int argc, char *argv[])
     const QString devQml = QDir::currentPath() + QStringLiteral("/titan-ui/build/qml");
     if (QDir(devQml).exists())
         engine.addImportPath(devQml);
+    const QString airootQml = QDir::currentPath() + QStringLiteral("/airootfs/usr/lib/qt6/qml");
+    if (QDir(airootQml).exists())
+        engine.addImportPath(airootQml);
 
     auto *context = engine.rootContext();
     context->setContextProperty("sysmon",   &sysmon);
     context->setContextProperty("gpuModel", &gpuModel);
+
+    // Mirror ArchTitan Settings > Appearance > Glassmorphism live into QML (same as titan-shell)
+    auto *appearance = QQmlPropertyMap::create(&app);
+    auto refreshGlass = [appearance]() {
+        QSettings settings(QStringLiteral("ArchTitan"), QStringLiteral("archtitan-settings"));
+        appearance->insert(QStringLiteral("glassmorphism"),
+                           settings.value(QStringLiteral("appearance/glassmorphism"), true).toBool());
+    };
+    refreshGlass();
+    context->setContextProperty(QStringLiteral("AppearanceSettings"), appearance);
+
+    const QString settingsFile = QSettings(QStringLiteral("ArchTitan"),
+                                           QStringLiteral("archtitan-settings")).fileName();
+    auto *settingsWatcher = new QFileSystemWatcher(&app);
+    settingsWatcher->addPath(QFileInfo(settingsFile).absolutePath());
+    QObject::connect(settingsWatcher, &QFileSystemWatcher::directoryChanged,
+                     &app, refreshGlass);
 
     const QUrl url(QStringLiteral("qrc:/qml/SystemMonitorWindow.qml"));
     QObject::connect(

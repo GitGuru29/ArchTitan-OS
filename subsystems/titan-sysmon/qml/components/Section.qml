@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import ArchTitan.TitanUI
 
 /**
- * Section — frosted bento card with an optional icon/title header.
- * Children are placed in a ColumnLayout, so `Layout.*` works on them.
+ * Section — Translucent smoked-glass bento card with clean header & top hairline.
+ * Automatically adapts opacity to ArchTitan Liquid Glass mode.
  */
 Rectangle {
     id: root
@@ -12,20 +12,43 @@ Rectangle {
     property string title: ""
     property string subtitle: ""
     property string glyph: ""
+    property color  accentColor: TitanTheme.accent
+    property bool   liquidGlass: true
+    property real   glassAlpha: 0.45
 
     default property alias content: body.data
 
-    color: TitanTheme.isDark ? TitanTheme.alphaColor(TitanTheme.surface0, 0.78)
-                             : TitanTheme.alphaColor(TitanTheme.base, 0.90)
-    radius: TitanTheme.radiusCard
+    color: root.liquidGlass
+           ? (TitanTheme.isDark
+              ? TitanTheme.alphaColor(TitanTheme.surface0, Math.max(0.20, root.glassAlpha * 0.48))
+              : TitanTheme.alphaColor(TitanTheme.base, Math.max(0.32, root.glassAlpha * 0.56)))
+           : (TitanTheme.isDark
+              ? TitanTheme.alphaColor(TitanTheme.surface0, 0.72)
+              : TitanTheme.alphaColor(TitanTheme.base, 0.92))
+
+    radius: 14
     border.width: 1
-    border.color: TitanTheme.borderSubtle
+    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, root.liquidGlass ? (TitanTheme.isDark ? 0.10 : 0.24) : (TitanTheme.isDark ? 0.08 : 0.12))
     clip: true
 
     implicitWidth: 0
-    implicitHeight: layout.implicitHeight + TitanTheme.space4 * 2
+    implicitHeight: layout.implicitHeight + 28
     Layout.fillWidth: true
     Layout.minimumWidth: 0
+
+    // Subtle inner top sheen hairline
+    Rectangle {
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: parent.width - 28
+        height: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.textHigh, root.liquidGlass ? 0.16 : 0.09) }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
 
     ColumnLayout {
         id: layout
@@ -33,45 +56,47 @@ Rectangle {
             left: parent.left
             right: parent.right
             top: parent.top
-            margins: TitanTheme.space4
+            margins: 14
         }
-        spacing: TitanTheme.space3
+        spacing: 10
 
         RowLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.maximumWidth: layout.width
             visible: root.title !== ""
-            spacing: TitanTheme.space2
+            spacing: 8
 
             TitanIcon {
                 visible: root.glyph !== ""
                 glyph: root.glyph
-                size: 15
-                color: TitanTheme.accent
+                size: 14
+                color: root.accentColor
                 Layout.alignment: Qt.AlignVCenter
             }
+
             Text {
                 text: root.title
                 color: TitanTheme.textHigh
                 font.family: TitanTheme.fontFamily
-                font.pixelSize: TitanTheme.sizeBody
+                font.pixelSize: 13
                 font.weight: TitanTheme.weightSemiBold
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignVCenter
             }
+
             Text {
                 visible: root.subtitle !== ""
                 text: root.subtitle
                 color: TitanTheme.textMid
-                font.family: TitanTheme.fontFamily
-                font.pixelSize: TitanTheme.sizeCaption
+                font.family: TitanTheme.monoFamily
+                font.pixelSize: 11
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignRight
                 Layout.minimumWidth: 0
-                Layout.maximumWidth: Math.max(80, layout.width * 0.48)
+                Layout.maximumWidth: Math.max(80, layout.width * 0.50)
                 Layout.alignment: Qt.AlignVCenter
             }
         }
@@ -81,7 +106,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.maximumWidth: layout.width
-            spacing: TitanTheme.space3
+            spacing: 10
         }
     }
 }

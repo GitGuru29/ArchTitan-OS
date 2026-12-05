@@ -45,6 +45,12 @@ struct ThmState
     int      processesAssigned  = 0;
     int      processesUnmanaged = 0;
     bool     hyprlandConnected  = false;
+    bool     ioPsiValid         = false;
+    QString  ioPressureLevel    = QStringLiteral("NORMAL");
+    double   ioPsiSome          = 0.0;
+    int      depNodes           = 0;
+    int      depEdges           = 0;
+    int      depShielded        = 0;
     bool     hasLastAction   = false;
     QString  lastAction;                 // e.g. THROTTLE / FREEZE / RECLAIM
     QString  lastActionTarget;
