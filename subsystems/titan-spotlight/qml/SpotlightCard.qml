@@ -5,10 +5,15 @@ import QtQuick.Effects
 import ArchTitan.TitanUI
 
 /**
- * SpotlightCard — Precision macOS Spotlight / Raycast Command Surface.
+ * SpotlightCard — ArchTitan Liquid Glass Command Surface.
  *
- * Crisp 720×56 floating Obsidian surface when idle, smoothly expanding downward
- * into a 2-column result list + Quick Look preview pane + keyboard footer.
+ * Reacts live to both:
+ *  - ArchTitan Settings > Appearance > Glassmorphism (`AppearanceSettings.glassmorphism`)
+ *  - Quick Settings > Liquid Glass opacity slider (`TitanTheme.glassOpacity`)
+ *
+ * When Liquid Glass is enabled, the card uses genuine frosted translucency with
+ * refractive Fresnel edges so Hyprland's compositor blur shines through cleanly.
+ * When disabled, it falls back to a crisp high-density Obsidian surface with drop shadow.
  */
 Item {
     id: cardRoot
@@ -19,6 +24,15 @@ Item {
     readonly property int expandedBodyHeight: 410
     readonly property bool isExpanded: spotlight.expanded
     readonly property int cornerRadius: 16
+
+    // Live Liquid Glass state driven by ArchTitan Settings + Quick Settings slider
+    readonly property bool liquidGlass: (typeof AppearanceSettings !== "undefined" && AppearanceSettings && AppearanceSettings.glassmorphism !== undefined)
+                                        ? AppearanceSettings.glassmorphism
+                                        : true
+    // Map TitanTheme.glassOpacity (0.05..1.0, default 0.35) into readable Liquid Glass alpha (0.34..0.88)
+    readonly property real glassAlpha: liquidGlass
+                                       ? Math.max(0.34, Math.min(0.88, TitanTheme.glassOpacity * 1.15))
+                                       : 0.96
 
     readonly property color modeAccent: {
         if (spotlight.isClipboardMode) return TitanTheme.mauve;
@@ -55,16 +69,18 @@ Item {
         function onResultsChanged() { cardRoot.lockPointerHover(); }
     }
 
-    // ── Elevation Shadow Surface ─────────────────────────────────────────────
+    // ── Solid-Mode Elevation Shadow (disabled during Liquid Glass so Hyprland
+    //    ignore_alpha blur never produces a foggy rectangular shadow halo) ───
     Rectangle {
-        id: shadowHost
+        id: solidShadowHost
         anchors.fill: parent
         radius: cardRoot.cornerRadius
+        visible: !cardRoot.liquidGlass
         color: TitanTheme.isDark
                ? TitanTheme.alphaColor(TitanTheme.crust, 0.96)
                : TitanTheme.alphaColor(TitanTheme.surface0, 0.98)
 
-        layer.enabled: true
+        layer.enabled: visible
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: TitanTheme.scrim
@@ -75,7 +91,7 @@ Item {
         }
     }
 
-    // ── Main Surface Container ───────────────────────────────────────────────
+    // ── Main Liquid Glass / Obsidian Surface Container ───────────────────────
     Rectangle {
         id: surfaceCard
         anchors.fill: parent
@@ -83,7 +99,7 @@ Item {
         clip: true
         color: "transparent"
 
-        // Rich opaque-enough Obsidian vertical gradient (crisp with or without compositor blur)
+        // 1. Base Frosted Glass Tint Gradient (genuinely translucent for Hyprland Kawase blur)
         Rectangle {
             anchors.fill: parent
             radius: surfaceCard.radius
@@ -91,31 +107,80 @@ Item {
                 GradientStop {
                     position: 0.0
                     color: TitanTheme.isDark
-                           ? TitanTheme.alphaColor(TitanTheme.mantle, 0.95)
-                           : TitanTheme.alphaColor(TitanTheme.surface0, 0.98)
+                           ? TitanTheme.alphaColor(TitanTheme.mantle, cardRoot.liquidGlass ? Math.max(0.30, cardRoot.glassAlpha * 0.88) : 0.95)
+                           : TitanTheme.alphaColor(TitanTheme.surface0, cardRoot.liquidGlass ? Math.max(0.45, cardRoot.glassAlpha * 0.94) : 0.98)
                 }
                 GradientStop {
                     position: 1.0
                     color: TitanTheme.isDark
-                           ? TitanTheme.alphaColor(TitanTheme.crust, 0.97)
-                           : TitanTheme.alphaColor(TitanTheme.base, 0.98)
+                           ? TitanTheme.alphaColor(TitanTheme.crust, cardRoot.liquidGlass ? Math.min(0.92, cardRoot.glassAlpha * 1.15) : 0.97)
+                           : TitanTheme.alphaColor(TitanTheme.base, cardRoot.liquidGlass ? Math.min(0.94, cardRoot.glassAlpha * 1.08) : 0.98)
                 }
             }
         }
 
-        // Precision 1px outer contour
+        // 2. Smooth Liquid Glass Optical Top-Down Sheen (pure linear reflection, zero hard-cut shapes)
+        Rectangle {
+            anchors.fill: parent
+            radius: surfaceCard.radius
+            visible: cardRoot.liquidGlass
+            gradient: Gradient {
+                GradientStop {
+                    position: 0.0
+                    color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.09 : 0.35)
+                }
+                GradientStop {
+                    position: 0.22
+                    color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.02 : 0.10)
+                }
+                GradientStop {
+                    position: 1.0
+                    color: "transparent"
+                }
+            }
+        }
+
+        // 3. Tactile Micro-Grain Texture (subtle frosted glass texture in Liquid Glass mode)
+        Image {
+            anchors.fill: parent
+            anchors.margins: 8
+            source: "qrc:/assets/noise.png"
+            fillMode: Image.Tile
+            opacity: cardRoot.liquidGlass ? 0.022 : 0.0
+            visible: cardRoot.liquidGlass && status === Image.Ready
+        }
+
+        // 4. Outer Refractive Fresnel Rim
         Rectangle {
             anchors.fill: parent
             radius: surfaceCard.radius
             color: "transparent"
             border.width: 1
-            border.color: TitanTheme.isDark
-                          ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
-                          : TitanTheme.borderStrong
+            border.color: cardRoot.liquidGlass
+                          ? (TitanTheme.isDark
+                             ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.22)
+                             : TitanTheme.alphaColor(TitanTheme.textHigh, 0.65))
+                          : (TitanTheme.isDark
+                             ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
+                             : TitanTheme.borderStrong)
             z: 10
         }
 
-        // Subtle neutral 1px top specular highlight
+        // 5. Inner Recessed Bevel Contour (gives real glass thickness)
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: Math.max(4, surfaceCard.radius - 1)
+            visible: cardRoot.liquidGlass
+            color: "transparent"
+            border.width: 1
+            border.color: TitanTheme.isDark
+                          ? TitanTheme.alphaColor(TitanTheme.crust, 0.42)
+                          : TitanTheme.alphaColor(TitanTheme.border, 0.35)
+            z: 9
+        }
+
+        // 6. Top Specular Glass Refraction Highlight
         Rectangle {
             anchors.top: parent.top
             anchors.topMargin: 1
@@ -126,7 +191,7 @@ Item {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.16 : 0.50) }
+                GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.textHigh, cardRoot.liquidGlass ? (TitanTheme.isDark ? 0.36 : 0.80) : (TitanTheme.isDark ? 0.16 : 0.50)) }
                 GradientStop { position: 1.0; color: "transparent" }
             }
         }
@@ -161,14 +226,14 @@ Item {
             }
         }
 
-        // ── 2. Clean 1px Hairline Divider ────────────────────────────────────
+        // ── 2. Clean 1px Glass Hairline Divider ──────────────────────────────
         Rectangle {
             id: topDivider
             anchors.top: searchHeader.bottom
             anchors.left: parent.left
             anchors.right: parent.right
             height: 1
-            color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.08 : 0.12)
+            color: TitanTheme.alphaColor(TitanTheme.textHigh, cardRoot.liquidGlass ? (TitanTheme.isDark ? 0.12 : 0.22) : (TitanTheme.isDark ? 0.08 : 0.12))
             visible: cardRoot.height > cardRoot.headerHeight + 4
         }
 
@@ -227,7 +292,7 @@ Item {
                         contentItem: Rectangle {
                             implicitWidth: 3
                             radius: 2
-                            color: TitanTheme.alphaColor(TitanTheme.textMid, 0.30)
+                            color: TitanTheme.alphaColor(TitanTheme.textMid, 0.35)
                         }
                         background: Item {}
                     }
@@ -300,7 +365,7 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.left: leftPane.right
                 width: 1
-                color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.07 : 0.10)
+                color: TitanTheme.alphaColor(TitanTheme.textHigh, cardRoot.liquidGlass ? (TitanTheme.isDark ? 0.10 : 0.18) : (TitanTheme.isDark ? 0.07 : 0.10))
                 visible: splitBody.hasResults
             }
 
@@ -312,6 +377,8 @@ Item {
                 anchors.left: verticalDivider.right
                 anchors.right: parent.right
                 modeAccent: cardRoot.modeAccent
+                liquidGlass: cardRoot.liquidGlass
+                glassAlpha: cardRoot.glassAlpha
                 visible: splitBody.hasResults
             }
         }

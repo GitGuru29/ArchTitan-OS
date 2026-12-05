@@ -12,6 +12,8 @@ Item {
     id: paneRoot
 
     property color modeAccent: TitanTheme.accent
+    property bool liquidGlass: true
+    property real glassAlpha: 0.45
 
     readonly property var currentItem: (spotlight.results && spotlight.selectedIndex >= 0 && spotlight.selectedIndex < spotlight.results.length)
                                        ? spotlight.results[spotlight.selectedIndex]
@@ -50,11 +52,15 @@ Item {
         radius: 15
         clip: true
 
-        color: TitanTheme.isDark
-               ? TitanTheme.alphaColor(TitanTheme.crust, 0.42)
-               : TitanTheme.alphaColor(TitanTheme.base, 0.55)
+        color: paneRoot.liquidGlass
+               ? (TitanTheme.isDark
+                  ? TitanTheme.alphaColor(TitanTheme.crust, Math.max(0.18, paneRoot.glassAlpha * 0.45))
+                  : TitanTheme.alphaColor(TitanTheme.base, Math.max(0.25, paneRoot.glassAlpha * 0.48)))
+               : (TitanTheme.isDark
+                  ? TitanTheme.alphaColor(TitanTheme.crust, 0.42)
+                  : TitanTheme.alphaColor(TitanTheme.base, 0.55))
         border.width: 1
-        border.color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.08 : 0.14)
+        border.color: TitanTheme.alphaColor(TitanTheme.textHigh, paneRoot.liquidGlass ? (TitanTheme.isDark ? 0.12 : 0.28) : (TitanTheme.isDark ? 0.08 : 0.14))
 
         // Subtle inner top specular reflection inside stage
         Rectangle {
