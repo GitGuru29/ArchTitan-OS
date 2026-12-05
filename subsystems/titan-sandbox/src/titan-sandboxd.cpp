@@ -316,7 +316,9 @@ static void apply_rlimits(const Policy& policy) {
 
 // ─── Landlock LSM Defense-in-Depth ────────────────────────────────────────────
 
-static int apply_landlock(const Policy& policy, const std::string& runtime_dir) {
+static int apply_landlock(const Policy& policy,
+                          const std::string& runtime_dir,
+                          const std::string& isolated_home) {
 #if TITAN_HAS_LANDLOCK_HEADERS
     const long abi = syscall(SYS_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
     if (abi < 1) {
@@ -376,16 +378,22 @@ static int apply_landlock(const Policy& policy, const std::string& runtime_dir) 
         close(fd);
     };
 
-    // Always allow read-only /proc, /dev, and rw /tmp inside the pivoted root
-    allow_path("/proc", ro_access | LANDLOCK_ACCESS_FS_WRITE_FILE);
-    allow_path("/dev",  ro_access | LANDLOCK_ACCESS_FS_WRITE_FILE);
-    allow_path("/tmp",  rw_access);
+    // Always allow read-only /proc, /dev, /sys (when present), and rw /tmp + /dev/shm inside the pivoted root
+    allow_path("/proc",    ro_access | LANDLOCK_ACCESS_FS_WRITE_FILE);
+    allow_path("/dev",     ro_access | LANDLOCK_ACCESS_FS_WRITE_FILE);
+    allow_path("/dev/shm", rw_access);
+    allow_path("/dev/pts", ro_access | LANDLOCK_ACCESS_FS_WRITE_FILE);
+    allow_path("/sys",     ro_access);
+    allow_path("/tmp",     rw_access);
 
     for (const auto& p : policy.ro_paths) {
         allow_path(p, ro_access);
     }
     for (const auto& p : policy.rw_paths) {
         allow_path(p, rw_access);
+    }
+    if (!isolated_home.empty()) {
+        allow_path(isolated_home, rw_access);
     }
     if (!runtime_dir.empty() && (policy.desktop_wayland || policy.desktop_pipewire || policy.desktop_pulse)) {
         allow_path(runtime_dir, ro_access | LANDLOCK_ACCESS_FS_WRITE_FILE);
@@ -452,9 +460,14 @@ static int apply_seccomp(const Policy& policy) {
         SCMP_SYS(futex), SCMP_SYS(set_robust_list), SCMP_SYS(get_robust_list),
         SCMP_SYS(rseq), SCMP_SYS(set_tid_address),
         SCMP_SYS(sched_yield), SCMP_SYS(sched_getaffinity), SCMP_SYS(sched_setaffinity),
+        SCMP_SYS(sched_getparam), SCMP_SYS(sched_setparam),
+        SCMP_SYS(sched_getscheduler), SCMP_SYS(sched_setscheduler),
+        SCMP_SYS(sched_get_priority_max), SCMP_SYS(sched_get_priority_min),
+        SCMP_SYS(getpriority), SCMP_SYS(setpriority), SCMP_SYS(getcpu),
         SCMP_SYS(clone), SCMP_SYS(clone3), SCMP_SYS(fork), SCMP_SYS(vfork),
         SCMP_SYS(execve), SCMP_SYS(execveat),
         SCMP_SYS(wait4), SCMP_SYS(waitid), SCMP_SYS(kill), SCMP_SYS(tgkill), SCMP_SYS(tkill),
+        SCMP_SYS(pidfd_open), SCMP_SYS(pidfd_send_signal),
         SCMP_SYS(setpgid), SCMP_SYS(getpgid), SCMP_SYS(getpgrp), SCMP_SYS(setsid), SCMP_SYS(getsid),
         SCMP_SYS(madvise), SCMP_SYS(mincore),
         SCMP_SYS(prctl), SCMP_SYS(arch_prctl),
@@ -465,8 +478,12 @@ static int apply_seccomp(const Policy& policy) {
         SCMP_SYS(timerfd_create), SCMP_SYS(timerfd_settime), SCMP_SYS(timerfd_gettime),
         SCMP_SYS(eventfd), SCMP_SYS(eventfd2),
         SCMP_SYS(signalfd), SCMP_SYS(signalfd4),
-        SCMP_SYS(inotify_init1), SCMP_SYS(inotify_add_watch), SCMP_SYS(inotify_rm_watch),
+        SCMP_SYS(inotify_init), SCMP_SYS(inotify_init1), SCMP_SYS(inotify_add_watch), SCMP_SYS(inotify_rm_watch),
+        SCMP_SYS(epoll_create),
+        SCMP_SYS(getxattr), SCMP_SYS(lgetxattr), SCMP_SYS(fgetxattr),
+        SCMP_SYS(listxattr), SCMP_SYS(llistxattr), SCMP_SYS(flistxattr),
         SCMP_SYS(umask), SCMP_SYS(truncate), SCMP_SYS(ftruncate), SCMP_SYS(fallocate),
+        SCMP_SYS(fadvise64), SCMP_SYS(readahead), SCMP_SYS(utime), SCMP_SYS(utimes),
         SCMP_SYS(sendfile), SCMP_SYS(copy_file_range), SCMP_SYS(splice),
         SCMP_SYS(fsync), SCMP_SYS(fdatasync),
         SCMP_SYS(capget),
@@ -572,7 +589,9 @@ static int drop_capabilities(const std::vector<std::string>& keep) {
 static int setup_filesystem(const Policy& policy,
                             const std::string& new_root,
                             const std::string& home_dir,
-                            const std::string& runtime_dir) {
+                            const std::string& runtime_dir,
+                            const std::string& app_private_dir,
+                            std::string& out_isolated_home) {
     // CRITICAL: Stop mount events from propagating back to the host mount namespace!
     if (mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr) < 0) {
         std::cerr << "[sandboxd] MS_PRIVATE failed: " << strerror(errno) << "\n";
@@ -612,10 +631,25 @@ static int setup_filesystem(const Policy& policy,
     bind_file("/dev/random",  new_root + "/dev/random",  false);
     bind_file("/dev/tty",     new_root + "/dev/tty",     false);
 
-    // /dev/shm (needed for Wayland/GUI/build tools)
+    // Standard descriptor symlinks (required for shell redirection & process substitution)
+    symlink("/proc/self/fd",   (new_root + "/dev/fd").c_str());
+    symlink("/proc/self/fd/0", (new_root + "/dev/stdin").c_str());
+    symlink("/proc/self/fd/1", (new_root + "/dev/stdout").c_str());
+    symlink("/proc/self/fd/2", (new_root + "/dev/stderr").c_str());
+
+    // Private /dev/pts + /dev/ptmx for terminal / PTY apps
+    const std::string pts_dst = new_root + "/dev/pts";
+    mkdir(pts_dst.c_str(), 0755);
+    if (mount("devpts", pts_dst.c_str(), "devpts", MS_NOSUID | MS_NOEXEC, "newinstance,ptmxmode=0666,mode=0620") == 0) {
+        symlink("pts/ptmx", (new_root + "/dev/ptmx").c_str());
+    } else {
+        bind_file("/dev/ptmx", new_root + "/dev/ptmx", false);
+    }
+
+    // /dev/shm (needed for Wayland wl_shm, PipeWire, Qt6, GTK, Chromium, build tools)
     const std::string shm_dst = new_root + "/dev/shm";
     mkdir(shm_dst.c_str(), 01777);
-    mount("tmpfs", shm_dst.c_str(), "tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC, "size=128m");
+    mount("tmpfs", shm_dst.c_str(), "tmpfs", MS_NOSUID | MS_NODEV, "size=256m");
 
     // Policy-specified extra devices (e.g. /dev/dri/renderD128)
     for (const auto& d : policy.devices) {
@@ -711,8 +745,25 @@ static int setup_filesystem(const Policy& policy,
         }
     }
 
+    // 2b. Provide a real, isolated writable $HOME backed by app_private_dir
+    //     so GUI apps (Qt/GTK/Electron/browsers/AUR apps) never crash with ENOENT
+    //     on $HOME/.config while host $HOME and all secrets stay 100% invisible.
+    if (!app_private_dir.empty() && !home_dir.empty()) {
+        std::error_code ec;
+        const std::string dst_home = new_root + home_dir;
+        if (!fs::exists(dst_home, ec) && fs::exists(app_private_dir, ec)) {
+            fs::create_directories(app_private_dir + "/.config", ec);
+            fs::create_directories(app_private_dir + "/.cache", ec);
+            fs::create_directories(app_private_dir + "/.local/share", ec);
+            fs::create_directories(dst_home, ec);
+            if (mount(app_private_dir.c_str(), dst_home.c_str(), nullptr, MS_BIND | MS_REC, nullptr) == 0) {
+                out_isolated_home = home_dir;
+            }
+        }
+    }
+
     // 3. Mask sensitive subpaths inside new_root in case a parent directory (e.g. $HOME) was mounted
-    if (!home_dir.empty()) {
+    if (!home_dir.empty() && out_isolated_home.empty()) {
         for (const auto& rel : sensitive_home_subpaths()) {
             const std::string masked = new_root + home_dir + "/" + rel;
             std::error_code ec;
@@ -724,6 +775,11 @@ static int setup_filesystem(const Policy& policy,
                 mount(nullptr, masked.c_str(), nullptr, MS_BIND | MS_REMOUNT | MS_RDONLY, nullptr);
             }
         }
+    }
+
+    // 3b. Read-only /sys for GPU/Mesa/Vulkan/EGL device discovery in desktop/GPU policies
+    if (policy.desktop_wayland || !policy.devices.empty()) {
+        bind_path("/sys", true);
     }
 
     // 4. Surgical Desktop Sockets ONLY (Wayland / PipeWire / Pulse — NEVER raw host D-Bus!)
@@ -773,6 +829,7 @@ struct ChildArgs {
     std::string                new_root;
     std::string                home_dir;
     std::string                runtime_dir;
+    std::string                app_private_dir;
     std::string                work_dir;
     int                        sync_read_fd;
 };
@@ -793,8 +850,10 @@ static int box_child(void* arg) {
     const char* box_host = "titan-sandbox";
     sethostname(box_host, std::strlen(box_host));
 
-    // Set up private filesystem view + secret masking + surgical sockets + pivot_root
-    if (setup_filesystem(policy, ca->new_root, ca->home_dir, ca->runtime_dir) < 0) {
+    // Set up private filesystem view + isolated $HOME + secret masking + surgical sockets + pivot_root
+    std::string isolated_home;
+    if (setup_filesystem(policy, ca->new_root, ca->home_dir, ca->runtime_dir,
+                         ca->app_private_dir, isolated_home) < 0) {
         _exit(125);
     }
 
@@ -803,6 +862,8 @@ static int box_child(void* arg) {
         if (chdir(ca->work_dir.c_str()) != 0) {
             (void)chdir("/");
         }
+    } else if (!isolated_home.empty() && fs::exists(isolated_home)) {
+        (void)chdir(isolated_home.c_str());
     }
 
     // Scrub sensitive env vars & apply RLIMITs
@@ -816,7 +877,7 @@ static int box_child(void* arg) {
     }
 
     // Apply Landlock LSM defense-in-depth
-    if (apply_landlock(policy, ca->runtime_dir) < 0) {
+    if (apply_landlock(policy, ca->runtime_dir, isolated_home) < 0) {
         std::cerr << "[sandboxd] landlock_restrict_self failed: " << strerror(errno) << "\n";
         if (policy.fail_closed) _exit(126);
     }
@@ -909,13 +970,14 @@ int main(int argc, char* argv[]) {
     const std::string new_root = "/tmp/titan-box-" + std::to_string(getpid());
 
     ChildArgs ca;
-    ca.policy       = &policy;
-    ca.argv         = &child_argv;
-    ca.new_root     = new_root;
-    ca.home_dir     = home_dir;
-    ca.runtime_dir  = runtime_dir;
-    ca.work_dir     = work_dir;
-    ca.sync_read_fd = sync_pipe[0];
+    ca.policy          = &policy;
+    ca.argv            = &child_argv;
+    ca.new_root        = new_root;
+    ca.home_dir        = home_dir;
+    ca.runtime_dir     = runtime_dir;
+    ca.app_private_dir = app_private_dir;
+    ca.work_dir        = work_dir;
+    ca.sync_read_fd    = sync_pipe[0];
 
     int clone_flags = SIGCHLD
         | CLONE_NEWNS
@@ -949,9 +1011,10 @@ int main(int argc, char* argv[]) {
         if (deny) deny << "deny\n";
         deny.close();
 
-        // Preserve non-root identity for aur-build (makepkg refuses to run as UID 0!)
-        const uid_t inner_uid = (policy.risk_tier == "aur-build") ? real_uid : 0;
-        const gid_t inner_gid = (policy.risk_tier == "aur-build") ? real_gid : 0;
+        // Always preserve real non-root UID/GID inside user namespace so Wayland
+        // XDG_RUNTIME_DIR ownership, PipeWire, Qt/GTK, Chromium, and makepkg all work cleanly.
+        const uid_t inner_uid = real_uid;
+        const gid_t inner_gid = real_gid;
 
         std::ofstream umap(base + "/uid_map");
         std::ofstream gmap(base + "/gid_map");

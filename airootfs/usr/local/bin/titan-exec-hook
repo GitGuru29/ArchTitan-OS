@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
 # titan-exec-hook — ArchTitan OS Application Sandbox & AUR Quarantine Dispatcher
 #
-# Intercepts application launches from Hyprland / Spotlight / Rofi / .desktop entries
-# and routes them through titan-sandboxd with declarative TOML security policies.
-#
-# Layer 4 (AUR Malware Shield):
-#   - Binaries registered in /etc/titan-sandbox/aur-quarantine.list (added automatically
-#     by `titan-aur-build`) are routed through `aur-untrusted.toml` (offline, strict
-#     seccomp, zero $HOME, fail-CLOSED) until explicitly trusted by the user.
-#   - Unknown/untrusted policies FAIL CLOSED (refuse to launch unsandboxed on error).
+# Intercepts application launches from Hyprland / Spotlight / Rofi / .desktop entries:
+#   1. Layer 4 AUR Auto-Quarantine (/etc/titan-sandbox/aur-quarantine.list):
+#      Every executable installed from AUR runs inside `aur-untrusted.toml`
+#      (offline, isolated $HOME, strict seccomp, zero host D-Bus, FAIL-CLOSED)
+#      until explicitly promoted with `titan-exec-hook --trust <binary>`.
+#   2. Untrusted / downloaded binaries (outside /usr/bin & /usr/local/bin, e.g.
+#      ~/Downloads/*.AppImage or /tmp/*):
+#      Automatically sandboxed in `unknown.toml` (FAIL-CLOSED).
+#   3. Trusted interactive OS / Dev / Official system apps (terminals needing sudo/ssh,
+#      IDEs, file managers, browsers w/ internal sandboxes & desktop portals, official
+#      system utilities): run natively so system workflows never break.
+#   4. Explicit forced sandboxing anytime:
+#      `titan-exec-hook --sandbox <policy.toml> <command> [args...]`
 #
 # USAGE:
 #   titan-exec-hook <command> [args...]
+#   titan-exec-hook --sandbox <policy.toml> <command> [args...]
 #   titan-exec-hook --query <binary>
-#   titan-exec-hook --trust <binary> [policy.toml]
+#   titan-exec-hook --trust <binary> [native|policy.toml]
 #   titan-exec-hook --untrust <binary>
 #   titan-exec-hook --list-quarantine
 
@@ -29,7 +35,7 @@ mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
 # ─── Policy Resolution ────────────────────────────────────────────────────────
 
 declare -A APP_POLICY=(
-    # Browsers
+    # Curated sandbox profiles (used with --sandbox / --query / TITAN_SANDBOX_ALL=1)
     [titanbrowser]="browser.toml"
     [titan-browser]="browser.toml"
     [chromium]="browser.toml"
@@ -37,28 +43,23 @@ declare -A APP_POLICY=(
     [brave]="browser.toml"
     [falkon]="browser.toml"
     [firefox-developer-edition]="browser.toml"
-    # Media
     [mpv]="media.toml"
     [vlc]="media.toml"
     [spotify]="media.toml"
-    # Comms
     [telegram-desktop]="general-gui.toml"
     [discord]="general-gui.toml"
     [slack]="general-gui.toml"
     [element-desktop]="general-gui.toml"
     [thunderbird]="general-gui.toml"
-    # File managers
     [nautilus]="general-gui.toml"
     [dolphin]="general-gui.toml"
     [thunar]="general-gui.toml"
     [ranger]="general-gui.toml"
-    # Dev tools
     [code]="system-dev.toml"
     [cursor]="system-dev.toml"
     [zed]="system-dev.toml"
     [nvim]="system-dev.toml"
     [kitty]="system-dev.toml"
-    # Launchers
     [wofi]="general-gui.toml"
 )
 
@@ -108,24 +109,77 @@ is_policy_fail_closed() {
     return 1
 }
 
+# Trusted interactive session / system / desktop apps that require host portals,
+# sudo/pacman/ssh, internal browser multi-process sandboxes, or host toolchains.
+is_trusted_system_app() {
+    local binary="$1"
+    local cmd_path="$2"
+
+    # Never bypass quarantine!
+    if is_quarantined "$binary"; then
+        return 1
+    fi
+
+    # Core ArchTitan shell & system utilities
+    case "$binary" in
+        archtitan-*|titan-*|calamares|launch-installer)
+            return 0
+            ;;
+        # Interactive terminals (need sudo, pacman, ssh, git, titan-aur-build)
+        kitty|alacritty|foot|wezterm|ghostty|konsole|gnome-terminal|xterm)
+            return 0
+            ;;
+        # IDEs, editors, system monitors & admin GUIs
+        code|cursor|zed|antigravity|nvim|vim|nano|android-studio|btop|htop|pavucontrol|nm-connection-editor|blueman-manager|gparted|gnome-disks|baobab)
+            return 0
+            ;;
+        # File managers & browsers (use internal sandboxes + xdg-desktop-portal)
+        dolphin|nautilus|thunar|pcmanfm|ranger|firefox|firefox-developer-edition|chromium|brave|google-chrome|falkon|titanbrowser|titan-browser)
+            return 0
+            ;;
+    esac
+
+    # Official system binaries installed under /usr/bin or /usr/local/bin (and NOT in
+    # aur-quarantine.list) run natively unless TITAN_SANDBOX_ALL=1 is explicitly set.
+    if [[ "${TITAN_SANDBOX_ALL:-0}" != "1" ]]; then
+        local resolved=""
+        if [[ "$cmd_path" == /* ]]; then
+            resolved="$cmd_path"
+        else
+            resolved="$(command -v "$cmd_path" 2>/dev/null || true)"
+        fi
+        case "$resolved" in
+            /usr/bin/*|/usr/local/bin/*|/bin/*)
+                return 0
+                ;;
+        esac
+    fi
+
+    return 1
+}
+
 resolve_policy() {
     local binary
     binary="$(basename "$1")"
 
-    # 1. Explicit user trust override (promotes a quarantined AUR binary)
+    # 1. Explicit user trust override
     local trusted_pol=""
     if trusted_pol="$(lookup_trusted_override "$binary")"; then
-        echo "${POLICY_DIR}/${trusted_pol}"
+        if [[ "$trusted_pol" == "native" ]]; then
+            echo "native"
+        else
+            echo "${POLICY_DIR}/${trusted_pol}"
+        fi
         return 0
     fi
 
-    # 2. Layer 4 AUR Auto-Quarantine list takes precedence over default unknown.toml
+    # 2. Layer 4 AUR Auto-Quarantine list ALWAYS takes precedence
     if is_quarantined "$binary"; then
         echo "${POLICY_DIR}/aur-untrusted.toml"
         return 0
     fi
 
-    # 3. Built-in curated application policy map
+    # 3. Built-in policy map (or unknown.toml)
     local policy="${APP_POLICY[$binary]:-unknown.toml}"
     echo "${POLICY_DIR}/${policy}"
 }
@@ -145,14 +199,30 @@ notify_blocked() {
 
 if [[ $# -eq 0 ]]; then
     echo "Usage: titan-exec-hook <command> [args...]" >&2
+    echo "       titan-exec-hook --sandbox <policy.toml> <command> [args...]" >&2
     echo "       titan-exec-hook --query <binary>" >&2
-    echo "       titan-exec-hook --trust <binary> [policy.toml]" >&2
+    echo "       titan-exec-hook --trust <binary> [native|policy.toml]" >&2
     echo "       titan-exec-hook --untrust <binary>" >&2
     echo "       titan-exec-hook --list-quarantine" >&2
     exit 1
 fi
 
+FORCED_POLICY=""
+
 case "$1" in
+    --sandbox)
+        shift
+        if [[ $# -lt 2 ]]; then
+            echo "Usage: titan-exec-hook --sandbox <policy.toml> <command> [args...]" >&2
+            exit 1
+        fi
+        if [[ "$1" == /* ]]; then
+            FORCED_POLICY="$1"
+        else
+            FORCED_POLICY="${POLICY_DIR}/$1"
+        fi
+        shift
+        ;;
     --query)
         shift
         binary="$(basename "${1:-unknown}")"
@@ -162,10 +232,15 @@ case "$1" in
         trusted="no"
         lookup_trusted_override "$binary" >/dev/null 2>&1 && trusted="yes"
         fc="no"
-        is_policy_fail_closed "$policy" && fc="yes"
+        [[ "$policy" != "native" ]] && is_policy_fail_closed "$policy" && fc="yes"
+        mode="sandboxed"
+        if [[ "$policy" == "native" ]] || { [[ "$quar" == "no" ]] && [[ "$trusted" == "no" ]] && is_trusted_system_app "$binary" "${1:-$binary}"; }; then
+            mode="native"
+        fi
         echo "Binary:      $binary"
+        echo "Mode:        $mode"
         echo "Policy:      $policy"
-        echo "Exists:      $(test -f "$policy" && echo yes || echo NO — using unknown.toml)"
+        echo "Exists:      $([[ "$policy" == "native" || -f "$policy" ]] && echo yes || echo NO — using unknown.toml)"
         echo "Quarantined: $quar"
         echo "Trusted:     $trusted"
         echo "FailClosed:  $fc"
@@ -174,18 +249,17 @@ case "$1" in
     --trust)
         shift
         if [[ $# -lt 1 ]]; then
-            echo "Usage: titan-exec-hook --trust <binary> [policy.toml]" >&2
+            echo "Usage: titan-exec-hook --trust <binary> [native|policy.toml]" >&2
             exit 1
         fi
         binary="$(basename "$1")"
         pol="${2:-general-gui.toml}"
-        if [[ ! -f "${POLICY_DIR}/${pol}" ]]; then
+        if [[ "$pol" != "native" ]] && [[ ! -f "${POLICY_DIR}/${pol}" ]]; then
             echo "[titan-exec-hook] ERROR: Policy not found: ${POLICY_DIR}/${pol}" >&2
             exit 1
         fi
         mkdir -p "$(dirname "$TRUSTED_LIST")"
         touch "$TRUSTED_LIST"
-        # Replace any existing entry for this binary
         tmp="$(mktemp)"
         grep -Ev "^${binary}[[:space:]]" "$TRUSTED_LIST" > "$tmp" || true
         echo "${binary} ${pol}" >> "$tmp"
@@ -231,14 +305,19 @@ CMD="$1"
 shift
 BINARY="$(basename "$CMD")"
 
-# Core ArchTitan system utilities, control panels, installers, and desktop shell overlays
-case "$BINARY" in
-    archtitan-settings|titan-settings|calamares|launch-installer|titan-shell|titan-quicksettings|titan-menu|titan-sysmon|titan-spotlight|titan-tour|titan-powermenu|titan-aur-build|titan-aur-scan)
+# If not explicitly forced via --sandbox, check trust / native system apps first
+if [[ -z "$FORCED_POLICY" ]]; then
+    POLICY="$(resolve_policy "$BINARY")"
+    if [[ "$POLICY" == "native" ]]; then
         exec "$CMD" "$@"
-        ;;
-esac
+    fi
+    if ! lookup_trusted_override "$BINARY" >/dev/null 2>&1 && is_trusted_system_app "$BINARY" "$CMD"; then
+        exec "$CMD" "$@"
+    fi
+else
+    POLICY="$FORCED_POLICY"
+fi
 
-POLICY="$(resolve_policy "$BINARY")"
 if [[ ! -f "$POLICY" ]]; then
     echo "[titan-exec-hook] WARNING: $POLICY not found — falling back to unknown.toml" >&2
     POLICY="${POLICY_DIR}/unknown.toml"
@@ -249,7 +328,7 @@ if is_policy_fail_closed "$POLICY"; then
     FAIL_CLOSED=1
 fi
 
-# Per-app private directory (created if absent)
+# Per-app private directory (backs isolated $HOME inside the sandbox)
 APP_PRIVATE_DIR="/var/titan-sandbox/apps/${BINARY}"
 mkdir -p "$APP_PRIVATE_DIR" 2>/dev/null || APP_PRIVATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/titan-sandbox/${BINARY}"
 mkdir -p "$APP_PRIVATE_DIR" 2>/dev/null || true
@@ -268,7 +347,7 @@ if [[ ! -x "$SANDBOXD" ]]; then
     exec "$CMD" "$@"
 fi
 
-# On live ISO (/run/archiso), skip pivot_root for trusted desktop policies only;
+# On live ISO (/run/archiso), skip pivot_root for non-AUR policies only;
 # NEVER silently bypass quarantined AUR binaries.
 if [[ -d /run/archiso ]] && [[ "$(basename "$POLICY")" != "aur-untrusted.toml" ]] && [[ "$(basename "$POLICY")" != "aur-build.toml" ]]; then
     echo "[titan-exec-hook] INFO: live ISO detected — running unsandboxed: $BINARY" >> "$LOG" 2>/dev/null || true
@@ -278,7 +357,7 @@ fi
 REGISTRY_DIR="/run/titan-sandbox"
 mkdir -p "$REGISTRY_DIR" 2>/dev/null || true
 
-# Launch inside titan-sandboxd with per-app and project context
+# Launch inside titan-sandboxd with per-app isolated $HOME & project context
 set +e
 TITAN_SANDBOX_APP_DIR="$APP_PRIVATE_DIR" \
 TITAN_SANDBOX_PROJECT_DIR="$PROJECT_DIR" \
@@ -302,7 +381,6 @@ if [[ "$SB_RC" -eq 0 ]]; then
 fi
 
 # Exit codes 124..127 indicate sandbox setup failure (namespace/seccomp/landlock/exec).
-# Any other non-zero code is the sandboxed app's own normal exit status.
 if [[ "$SB_RC" -ge 124 && "$SB_RC" -le 127 ]]; then
     if [[ "$FAIL_CLOSED" -eq 1 ]]; then
         notify_blocked "$BINARY" "sandbox initialization failed (exit $SB_RC)"
