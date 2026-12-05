@@ -130,6 +130,7 @@ window#waybar.hidden {
 #custom-titan-hwm,
 #custom-cava.playing,
 #capture,
+#audio,
 #clock,
 #quicksettings,
 #tray,
@@ -143,7 +144,7 @@ window#waybar.hidden {
     box-shadow:
         inset 0 1px 0 0 @module-highlight,
         0 1px 3px rgba(0, 0, 0, 0.04);
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #custom-install-badge:hover,
@@ -155,15 +156,16 @@ window#waybar.hidden {
 #custom-titan-hwm:hover,
 #custom-cava.playing:hover,
 #capture:hover,
+#audio:hover,
 #clock:hover,
 #quicksettings:hover,
 #tray:hover,
 #quick-controls:hover {
     background: @module-hover;
-    border-color: @module-border;
+    border-color: @bar-border-top;
     box-shadow:
-        0 0 10px @accent-glow,
-        inset 0 1px 0 0 @module-highlight;
+        inset 0 1px 0 0 @bar-border-top,
+        0 2px 10px rgba(0, 0, 0, 0.12);
 }
 
 #custom-install-badge:active,
@@ -174,11 +176,13 @@ window#waybar.hidden {
 #custom-titan-hwm:active,
 #custom-cava.playing:active,
 #capture:active,
+#audio:active,
 #clock:active,
 #quicksettings:active,
 #tray:active,
 #quick-controls:active {
     background: @accent-soft;
+    border-color: @accent-border;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
 }
 
@@ -417,12 +421,11 @@ window#waybar.hidden {
 /* ═══════════════════════════════════════════════════════════════
  * RIGHT — Clock, Telemetry & 3-Button Control Pack
  * ═══════════════════════════════════════════════════════════════ */
-/* Hardware Performance Capsule (CPU, Swap, RAM) */
+/* Hardware Performance Capsule (CPU, Swap, RAM) — Unified Glass Surface */
 #hardware {
-    padding: 0 8px;
+    padding: 0 9px;
     margin: 5px 3px;
 }
-
 
 #cpu,
 #memory.swap,
@@ -430,19 +433,20 @@ window#waybar.hidden {
     color: @text-mid;
     background: transparent;
     border: none;
+    box-shadow: none;
     font-size: 11px;
     font-weight: 600;
     padding: 0 5px;
-    margin: 0 1px;
-    border-radius: 8px;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    margin: 0;
+    border-radius: 0;
+    transition: color 0.18s ease;
 }
 
 #cpu:hover,
 #memory.swap:hover,
 #memory:hover {
-    background: @accent-soft;
-    color: @text-high;
+    background: transparent;
+    box-shadow: none;
 }
 
 #cpu {
@@ -551,18 +555,17 @@ window#waybar.hidden {
     opacity: 0.65;
 }
 
-/* Live Cava Audio Visualizer (Auto-reveals on Music Playback) */
+/* Optional Cava Audio Visualizer (clean single-accent glass style if re-enabled) */
 #custom-cava {
     color: @accent;
     font-size: 11px;
     letter-spacing: 1px;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 0.22s ease;
 }
 
 #custom-cava.playing {
     padding: 0 10px;
-    margin: 5px 4px;
-    animation: cava-glow 3s ease-in-out infinite alternate;
+    margin: 5px 3px;
 }
 
 #custom-cava.silent {
@@ -572,26 +575,6 @@ window#waybar.hidden {
     border: none;
     box-shadow: none;
     background: transparent;
-}
-
-@keyframes cava-glow {
-    0% {
-        border-color: @accent-border;
-        box-shadow: 0 0 10px @accent-glow;
-        color: @accent;
-    }
-
-    50% {
-        border-color: alpha(@teal, 0.60);
-        box-shadow: 0 0 14px alpha(@teal, 0.40);
-        color: @teal;
-    }
-
-    100% {
-        border-color: alpha(@mauve, 0.60);
-        box-shadow: 0 0 14px alpha(@mauve, 0.40);
-        color: @mauve;
-    }
 }
 
 /* Screen Capture & Recording Bento Island */
@@ -660,33 +643,108 @@ window#waybar.hidden {
     color: @accent;
 }
 
-/* Unified Telemetry Capsule (Temperature, Audio, Battery) */
-#quicksettings {
-    padding: 0 6px;
+/* ── Audio Control Capsule (Dynamic Icons + Hover-Expand Liquid Glass Slider) ── */
+#audio {
+    padding: 0 10px;
     margin: 5px 3px;
 }
 
+#audio #pulseaudio {
+    color: @accent;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 0 2px;
+    margin: 0;
+    min-height: 22px;
+    min-width: 48px;
+    transition: color 0.18s ease;
+}
+
+#audio:hover #pulseaudio {
+    color: @text-high;
+}
+
+#audio #pulseaudio:hover {
+    background: transparent;
+    box-shadow: none;
+}
+
+#audio #pulseaudio.bluetooth {
+    color: @teal;
+}
+
+#audio #pulseaudio.muted {
+    color: @danger;
+    opacity: 0.78;
+}
+
+#pulseaudio-slider {
+    padding: 0 8px 0 2px;
+    margin: 0;
+    min-height: 22px;
+    background: transparent;
+}
+
+#pulseaudio-slider trough {
+    min-height: 4px;
+    min-width: 72px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.16);
+    border: none;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+#pulseaudio-slider highlight {
+    min-height: 4px;
+    border-radius: 999px;
+    background-color: @accent;
+    border: none;
+}
+
+#pulseaudio-slider slider {
+    min-height: 11px;
+    min-width: 11px;
+    margin: -4px 0;
+    border-radius: 999px;
+    background-color: @on-bar;
+    border: 1px solid @accent-border;
+    box-shadow: 0 0 6px @accent-glow;
+    transition: all 0.15s ease;
+}
+
+#pulseaudio-slider:hover slider {
+    background-color: #ffffff;
+    box-shadow: 0 0 9px @accent;
+}
+
+/* Unified System Telemetry Capsule (Temperature, Battery) — Single Glass Surface */
+#quicksettings {
+    padding: 0 9px;
+    margin: 5px 3px;
+}
 
 #temperature,
-#pulseaudio,
 #battery {
     color: @text-mid;
     background: transparent;
     border: none;
+    box-shadow: none;
     font-size: 11px;
     font-weight: 600;
     padding: 0 5px;
-    margin: 0 1px;
-    border-radius: 6px;
+    margin: 0;
+    border-radius: 0;
     min-height: 22px;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: color 0.18s ease;
 }
 
 #temperature:hover,
-#pulseaudio:hover,
 #battery:hover {
-    background: @accent-soft;
-    color: @text-high;
+    background: transparent;
+    box-shadow: none;
 }
 
 /* Temperature */
@@ -697,24 +755,15 @@ window#waybar.hidden {
 #temperature.critical {
     color: #ffffff;
     background: @danger;
-    border-radius: 6px;
-    box-shadow: 0 0 10px rgba(243, 139, 168, 0.45);
-}
-
-/* Volume / Audio */
-#pulseaudio {
-    color: @accent;
-}
-
-#pulseaudio.muted {
-    color: @text-low;
-    opacity: 0.7;
+    border-radius: 999px;
+    padding: 0 7px;
+    box-shadow: 0 0 8px rgba(243, 139, 168, 0.45);
 }
 
 /* Battery */
 #battery {
     color: @success;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 #battery.warning {
@@ -724,8 +773,9 @@ window#waybar.hidden {
 #battery.critical {
     color: #ffffff;
     background: @danger;
-    border-radius: 6px;
-    box-shadow: 0 0 10px rgba(243, 139, 168, 0.45);
+    border-radius: 999px;
+    padding: 0 7px;
+    box-shadow: 0 0 8px rgba(243, 139, 168, 0.45);
 }
 
 #battery.charging,
@@ -756,12 +806,12 @@ window#waybar.hidden {
     border-radius: 6px;
 }
 
-/* 3-Button Control Pack (Notification, Wi-Fi, Bluetooth) */
+/* Unified Control Center Pill (Notification, Wi-Fi, Bluetooth)
+ * Single cohesive Liquid Glass button — zero per-icon hover boxes or flicker. */
 #quick-controls {
-    padding: 0 6px;
+    padding: 0 10px;
     margin: 5px 3px;
 }
-
 
 #quick-controls #custom-notification,
 #quick-controls #network,
@@ -769,58 +819,63 @@ window#waybar.hidden {
     color: @text-mid;
     background: transparent;
     border: none;
-    font-size: 11px;
-    padding: 0 6px;
-    margin: 0 1px;
-    border-radius: 6px;
+    box-shadow: none;
+    font-size: 12.5px;
+    padding: 0 5px;
+    margin: 0;
+    border-radius: 0;
     min-height: 22px;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: color 0.18s ease, opacity 0.18s ease;
 }
 
 #quick-controls #custom-notification:hover,
 #quick-controls #network:hover,
 #quick-controls #bluetooth:hover {
-    background: @accent-soft;
-    color: @text-high;
+    background: transparent;
+    box-shadow: none;
 }
 
-/* Notification state styling */
-#custom-notification.notification {
+#quick-controls:hover #custom-notification,
+#quick-controls:hover #network,
+#quick-controls:hover #bluetooth {
+    opacity: 1.0;
+}
+
+/* Notification state styling (clean tint only, never an inner glow box) */
+#quick-controls #custom-notification.notification {
     color: @accent;
-    box-shadow: 0 0 8px @accent-glow;
 }
 
-#custom-notification.dnd-none,
-#custom-notification.dnd-notification {
+#quick-controls #custom-notification.dnd-none,
+#quick-controls #custom-notification.dnd-notification {
     color: @text-low;
-    opacity: 0.6;
+    opacity: 0.55;
 }
 
 /* Network state styling */
-#network {
+#quick-controls #network {
     color: @teal;
 }
 
-#network.disconnected,
-#network.disabled {
+#quick-controls #network.disconnected,
+#quick-controls #network.disabled {
     color: @text-low;
-    opacity: 0.6;
+    opacity: 0.55;
 }
 
-/* Bluetooth state styling */
-#bluetooth {
+/* Bluetooth state styling (clean tint only, never an inner glow box) */
+#quick-controls #bluetooth {
     color: @text-mid;
 }
 
-#bluetooth.connected {
+#quick-controls #bluetooth.connected {
     color: @accent;
-    box-shadow: 0 0 8px @accent-glow;
 }
 
-#bluetooth.off,
-#bluetooth.disabled {
+#quick-controls #bluetooth.off,
+#quick-controls #bluetooth.disabled {
     color: @text-low;
-    opacity: 0.6;
+    opacity: 0.55;
 }
 
 /* Tooltips — 3D Liquid Frosted Glass Card */

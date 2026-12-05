@@ -23,8 +23,8 @@
     "modules-right": [
         "custom/focus-ring",
         "custom/titan-hwm",
-        "custom/cava",
         "group/capture",
+        "group/audio",
         "clock",
         "group/quicksettings",
         "tray",
@@ -200,11 +200,56 @@
         }
     },
 
+    // ── Audio Control Capsule (Dynamic Icons + Hover-Expand Slider) ──
+    "group/audio": {
+        "orientation": "horizontal",
+        "drawer": {
+            "transition-duration": 260,
+            "children-class": "audio-drawer-child",
+            "transition-left-to-right": false
+        },
+        "modules": [
+            "pulseaudio",
+            "pulseaudio/slider"
+        ]
+    },
+
+    "pulseaudio": {
+        "scroll-step"           : 5,
+        "format"                : "{icon} {volume}%",
+        "format-bluetooth"      : "󰂰 {volume}%",
+        "format-bluetooth-muted": "󰂲 0%",
+        "format-muted"          : "󰝟 0%",
+        "format-source"         : "󰍬",
+        "format-source-muted"   : "󰍭",
+        "format-icons"          : {
+            "headphone" : "󰋋",
+            "hands-free": "󰋎",
+            "headset"   : "󰋎",
+            "phone"     : "󰏲",
+            "portable"  : "󰏲",
+            "car"       : "󰄋",
+            "default"   : ["󰕿", "󰖀", "󰕾"]
+        },
+        "on-click"       : "titan-quicksettings --toggle",
+        "on-click-right" : "pavucontrol",
+        "on-click-middle": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "on-scroll-up"   : "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+",
+        "on-scroll-down" : "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
+        "tooltip"        : true,
+        "tooltip-format" : "{desc}\nVolume: {volume}% · Mic: {format_source}\nScroll: adjust · Middle-click: mute · Click: Quick Settings"
+    },
+
+    "pulseaudio/slider": {
+        "min"        : 0,
+        "max"        : 100,
+        "orientation": "horizontal"
+    },
+
     "group/quicksettings": {
         "orientation": "horizontal",
         "modules": [
             "temperature",
-            "pulseaudio",
             "battery"
         ]
     },
@@ -220,18 +265,8 @@
         ],
         "input-filename"    : "temp1_input",
         "on-click"          : "titan-quicksettings --toggle",
-        "tooltip"           : false
-    },
-
-    "pulseaudio": {
-        "format"         : "󰕾 {volume}%",
-        "format-muted"   : "󰖁 Muted",
-        "on-click"       : "titan-quicksettings --toggle",
-        "on-click-right" : "pavucontrol",
-        "on-click-middle": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-        "on-scroll-up"   : "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+",
-        "on-scroll-down" : "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
-        "tooltip"        : false
+        "tooltip"           : true,
+        "tooltip-format"    : "CPU Temperature: {temperatureC}°C"
     },
 
     "battery": {
