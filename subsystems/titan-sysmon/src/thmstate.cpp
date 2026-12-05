@@ -82,6 +82,16 @@ ThmState ThmReader::read(const QString &path)
     s.processesUnmanaged = procs.value(QStringLiteral("unmanaged")).toInt();
     s.hyprlandConnected  = procs.value(QStringLiteral("hyprland_connected")).toBool();
 
+    const QJsonObject io = o.value(QStringLiteral("io")).toObject();
+    s.ioPsiValid      = io.value(QStringLiteral("psi_valid")).toBool();
+    s.ioPressureLevel = io.value(QStringLiteral("pressure")).toString(QStringLiteral("NORMAL"));
+    s.ioPsiSome       = io.value(QStringLiteral("psi_some_avg10")).toDouble();
+
+    const QJsonObject dep = o.value(QStringLiteral("dependency")).toObject();
+    s.depNodes    = dep.value(QStringLiteral("nodes")).toInt();
+    s.depEdges    = dep.value(QStringLiteral("edges")).toInt();
+    s.depShielded = dep.value(QStringLiteral("shielded")).toInt();
+
     const QJsonValue last = o.value(QStringLiteral("last_action"));
     if (last.isObject()) {
         const QJsonObject la = last.toObject();

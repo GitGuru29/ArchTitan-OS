@@ -7,15 +7,11 @@ import ArchTitan.TitanUI
 import "components"
 
 /**
- * titan-sysmon — ArchTitan left-edge system monitor.
+ * titan-sysmon — ArchTitan Liquid Glass System Monitor Sidebar.
  *
- * A compact, glassy overlay anchored to the left edge and vertically centred,
- * summarising CPU / memory / GPU / storage / thermals and the Titan Hardware
- * Manager v3 state. Toggled by the left-middle hot zone.
- *
- * Blur is supplied compositor-side (see the `titan-sysmon` layer rule). The
- * surface spans the full screen height but the frosted card only occupies the
- * left strip, so `ignore_alpha` keeps the blur confined to the card.
+ * Pinned header + unified 3-ring hero gauge bar + animated 3-tab segmented
+ * workspace (Overview / Hardware / THM) with live Liquid Glass transparency
+ * reacting to AppearanceSettings.glassmorphism and TitanTheme.glassOpacity.
  */
 Window {
     id: root
@@ -29,8 +25,18 @@ Window {
     title: "titan-sysmon"
 
     property bool panelOpen: false
+    property int  activeTab: 0   // 0 = Overview, 1 = Hardware, 2 = THM
+
+    // Live Liquid Glass state synced with ArchTitan Settings + Quick Settings slider
+    readonly property bool liquidGlass: (typeof AppearanceSettings !== "undefined" && AppearanceSettings && AppearanceSettings.glassmorphism !== undefined)
+                                        ? AppearanceSettings.glassmorphism
+                                        : true
+    readonly property real glassAlpha: liquidGlass
+                                       ? Math.max(0.36, Math.min(0.88, TitanTheme.glassOpacity * 1.15))
+                                       : 0.96
 
     function openPanel() {
+        closeTimer.stop();
         panelOpen = true;
         root.visible = true;
         root.requestActivate();
@@ -45,10 +51,14 @@ Window {
     }
 
     function tempColor(t) {
-        if (t >= 85) return TitanTheme.danger;
-        if (t >= 70) return TitanTheme.warning;
-        if (t >= 50) return TitanTheme.peach;
+        if (t >= 80) return TitanTheme.danger;
+        if (t >= 50) return TitanTheme.warning;
         return TitanTheme.success;
+    }
+    function loadColor(pct) {
+        if (pct >= 85) return TitanTheme.danger;
+        if (pct >= 65) return TitanTheme.warning;
+        return TitanTheme.accent;
     }
     function pressureColor(p) {
         var s = (p || "").toString().toUpperCase();
@@ -59,779 +69,1231 @@ Window {
 
     Timer {
         id: closeTimer
-        interval: 260
+        interval: 240
         onTriggered: if (!root.panelOpen) root.visible = false
     }
 
+    // Keyboard navigation: Esc closes, 1/2/3 or Left/Right switch tabs
     Item {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: root.closePanel()
+        Keys.onPressed: function(event) {
+            if (event.key === Qt.Key_1) { root.activeTab = 0; event.accepted = true; }
+            else if (event.key === Qt.Key_2) { root.activeTab = 1; event.accepted = true; }
+            else if (event.key === Qt.Key_3) { root.activeTab = 2; event.accepted = true; }
+            else if (event.key === Qt.Key_Left) { root.activeTab = (root.activeTab + 2) % 3; event.accepted = true; }
+            else if (event.key === Qt.Key_Right) { root.activeTab = (root.activeTab + 1) % 3; event.accepted = true; }
+        }
     }
 
-    // ── Slide-in container ───────────────────────────────────────────────────
+    // ── Slide-In Drawer Container ────────────────────────────────────────────
     Item {
         id: container
-        anchors.fill: parent
-        x: root.panelOpen ? 0 : -width
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: parent.width - 12
+        x: root.panelOpen ? 6 : -(width + 16)
         opacity: root.panelOpen ? 1.0 : 0.0
-        Behavior on x { NumberAnimation { duration: TitanTheme.durSlow; easing.type: TitanTheme.easingStandard } }
+
+        Behavior on x { NumberAnimation { duration: TitanTheme.durSlow; easing.type: TitanTheme.easingEmphasis } }
         Behavior on opacity { NumberAnimation { duration: TitanTheme.durBase; easing.type: TitanTheme.easingStandard } }
 
-        // ── Frosted glass background ─────────────────────────────────────────
+        // Solid-mode drop shadow host (disabled in Liquid Glass so Hyprland ignore_alpha blur stays razor-clean)
         Rectangle {
-            id: glassCard
             anchors.fill: parent
-            radius: TitanTheme.radiusWindow
-            color: "transparent"
-            border.width: 1
-            border.color: TitanTheme.border
+            radius: 18
+            visible: !root.liquidGlass
+            color: TitanTheme.isDark
+                   ? TitanTheme.alphaColor(TitanTheme.crust, 0.96)
+                   : TitanTheme.alphaColor(TitanTheme.surface0, 0.98)
 
-            layer.enabled: true
+            layer.enabled: visible
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: TitanTheme.scrim
-                shadowBlur: 0.8
-                shadowVerticalOffset: TitanTheme.isDark ? 12 : 6
-                shadowHorizontalOffset: 0
+                shadowBlur: 0.9
+                shadowVerticalOffset: 10
+                shadowHorizontalOffset: 4
                 autoPaddingEnabled: true
             }
+        }
 
-            // Staged fill: vertical gradient, mantle → base
+        // ── Main Liquid Glass / Obsidian Panel Shell ─────────────────────────
+        Rectangle {
+            id: glassCard
+            anchors.fill: parent
+            radius: 18
+            clip: true
+            color: "transparent"
+
+            // 1. Translucent vertical obsidian tint gradient
             Rectangle {
                 anchors.fill: parent
                 radius: glassCard.radius
                 gradient: Gradient {
                     GradientStop {
                         position: 0.0
-                        color: TitanTheme.isDark ? TitanTheme.alphaColor(TitanTheme.mantle, 0.97)
-                                                 : TitanTheme.alphaColor(TitanTheme.surface0, 0.97)
+                        color: TitanTheme.isDark
+                               ? TitanTheme.alphaColor(TitanTheme.mantle, root.liquidGlass ? Math.max(0.32, root.glassAlpha * 0.88) : 0.95)
+                               : TitanTheme.alphaColor(TitanTheme.surface0, root.liquidGlass ? Math.max(0.46, root.glassAlpha * 0.94) : 0.98)
                     }
                     GradientStop {
                         position: 1.0
-                        color: TitanTheme.isDark ? TitanTheme.alphaColor(TitanTheme.base, 0.95)
-                                                 : TitanTheme.alphaColor(TitanTheme.mantle, 0.95)
+                        color: TitanTheme.isDark
+                               ? TitanTheme.alphaColor(TitanTheme.crust, root.liquidGlass ? Math.min(0.92, root.glassAlpha * 1.14) : 0.97)
+                               : TitanTheme.alphaColor(TitanTheme.base, root.liquidGlass ? Math.min(0.94, root.glassAlpha * 1.08) : 0.98)
                     }
                 }
             }
 
-            // Inner hairline
+            // 2. Pure linear optical top-down glass sheen (zero hard-cut ovals)
+            Rectangle {
+                anchors.fill: parent
+                radius: glassCard.radius
+                visible: root.liquidGlass
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.08 : 0.34) }
+                    GradientStop { position: 0.18; color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.02 : 0.08) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+
+            // 3. Subtle physical film grain
+            Image {
+                anchors.fill: parent
+                anchors.margins: 12
+                source: "qrc:/assets/noise.png"
+                fillMode: Image.Tile
+                opacity: root.liquidGlass ? 0.022 : 0.0
+                visible: root.liquidGlass && status === Image.Ready
+            }
+
+            // 4. Outer Fresnel glass contour
+            Rectangle {
+                anchors.fill: parent
+                radius: glassCard.radius
+                color: "transparent"
+                border.width: 1
+                border.color: root.liquidGlass
+                              ? (TitanTheme.isDark
+                                 ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.20)
+                                 : TitanTheme.alphaColor(TitanTheme.textHigh, 0.65))
+                              : (TitanTheme.isDark
+                                 ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
+                                 : TitanTheme.borderStrong)
+                z: 20
+            }
+
+            // 5. Inner glass thickness bevel
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
                 radius: glassCard.radius - 1
+                visible: root.liquidGlass
                 color: "transparent"
                 border.width: 1
-                border.color: TitanTheme.borderSubtle
+                border.color: TitanTheme.isDark
+                              ? TitanTheme.alphaColor(TitanTheme.crust, 0.42)
+                              : TitanTheme.alphaColor(TitanTheme.border, 0.30)
+                z: 19
             }
 
-            // Top specular highlight
+            // 6. Top specular edge highlight
             Rectangle {
-                x: glassCard.radius
-                y: 0
-                width: glassCard.width - glassCard.radius * 2
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - glassCard.radius * 2
                 height: 1
-                color: TitanTheme.stateHover
-            }
-
-            // Faint accent edge glow along the left rim
-            Rectangle {
-                anchors.left: parent.left
-                anchors.leftMargin: 1
-                anchors.verticalCenter: parent.verticalCenter
-                width: 2
-                height: parent.height - glassCard.radius * 2
-                radius: 1
-                opacity: 0.35
-                color: TitanTheme.accent
-            }
-
-            // Film grain (inset so it never reaches the rounded corners)
-            Image {
-                anchors.fill: parent
-                anchors.margins: 22
-                source: "qrc:/assets/noise.png"
-                fillMode: Image.Tile
-                opacity: 0.03
-            }
-        }
-
-        // ── Scrolling content ────────────────────────────────────────────────
-        Flickable {
-            id: flick
-            anchors.fill: parent
-            contentWidth: width
-            contentHeight: contentColumn.implicitHeight + 28
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-
-            QQC2.ScrollBar.vertical: QQC2.ScrollBar {
-                policy: QQC2.ScrollBar.AsNeeded
-                width: 4
-                contentItem: Rectangle {
-                    implicitWidth: 4
-                    radius: 2
-                    color: TitanTheme.alphaColor(TitanTheme.textMid, 0.32)
+                z: 21
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.textHigh, root.liquidGlass ? 0.34 : 0.16) }
+                    GradientStop { position: 1.0; color: "transparent" }
                 }
             }
 
+            // ═════════════════════════════════════════════════════════════════
+            //  PINNED TOP SECTION (Header + Hero Ring Strip + Segmented Tabs)
+            // ═════════════════════════════════════════════════════════════════
             ColumnLayout {
-                id: contentColumn
-                x: 14
-                y: 14
-                width: flick.width - 28
+                id: pinnedTop
+                anchors {
+                    top: parent.top
+                    left: parent.left
+                    right: parent.right
+                    topMargin: 16
+                    leftMargin: 14
+                    rightMargin: 14
+                }
                 spacing: 12
 
-                // ── Header ───────────────────────────────────────────────────
+                // ── 1. Compact Header ────────────────────────────────────────
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    Layout.maximumWidth: contentColumn.width
                     spacing: 10
 
+                    // Live pulse dot
                     Rectangle {
                         width: 8; height: 8; radius: 4
                         color: TitanTheme.success
                         Layout.alignment: Qt.AlignVCenter
                         SequentialAnimation on opacity {
+                            running: root.panelOpen
                             loops: Animation.Infinite
-                            NumberAnimation { to: 0.35; duration: 900; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 1.0;  duration: 900; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 0.30; duration: 1000; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 1.0;  duration: 1000; easing.type: Easing.InOutSine }
                         }
                     }
+
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         spacing: 1
+
                         Text {
                             text: "System Monitor"
                             color: TitanTheme.textHigh
                             font.family: TitanTheme.fontFamily
-                            font.pixelSize: TitanTheme.sizeTitle
+                            font.pixelSize: 16
                             font.weight: TitanTheme.weightBold
                             elide: Text.ElideRight
                             Layout.fillWidth: true
-                            Layout.minimumWidth: 0
                         }
+
                         Text {
-                            text: "ArchTitan · " + sysmon.cpuModel
+                            text: (sysmon.cpuModel || "ArchTitan")
+                                  + (sysmon.uptimeText !== "" ? (" · up " + sysmon.uptimeText) : "")
                             color: TitanTheme.textMid
                             font.family: TitanTheme.fontFamily
                             font.pixelSize: 10
                             elide: Text.ElideRight
                             Layout.fillWidth: true
-                            Layout.minimumWidth: 0
                         }
                     }
 
-                    // THM governor pill
+                    // THM Governor Chip (clicks jump to THM tab)
                     Rectangle {
-                        visible: sysmon.thmAvailable
+                        visible: sysmon.thmAvailable && sysmon.thmGovernor !== ""
                         Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: govText.implicitWidth + 16
+                        implicitWidth: govText.implicitWidth + 14
                         implicitHeight: 22
-                        radius: 9
-                        color: TitanTheme.accentSoft
+                        radius: 11
+                        color: TitanTheme.alphaColor(TitanTheme.accent, 0.16)
                         border.width: 1
-                        border.color: TitanTheme.accentEdge
+                        border.color: TitanTheme.alphaColor(TitanTheme.accent, 0.38)
+
                         Text {
                             id: govText
                             anchors.centerIn: parent
                             text: (sysmon.thmGovernor || "").toString().toUpperCase()
                             color: TitanTheme.accent
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: 10
+                            font.family: TitanTheme.monoFamily
+                            font.pixelSize: 9
                             font.weight: TitanTheme.weightSemiBold
                             font.letterSpacing: 0.5
                         }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.activeTab = 2
+                        }
                     }
 
-                    // Close button
+                    // Close Button
                     Rectangle {
-                        id: closeBtn
                         Layout.alignment: Qt.AlignVCenter
-                        width: 26; height: 26; radius: 9
-                        color: closeArea.containsMouse ? TitanTheme.bg4 : "transparent"
+                        width: 26; height: 26; radius: 13
+                        color: closeArea.containsMouse
+                               ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
+                               : TitanTheme.alphaColor(TitanTheme.textHigh, 0.05)
                         border.width: 1
-                        border.color: closeArea.containsMouse ? TitanTheme.borderHover : "transparent"
+                        border.color: closeArea.containsMouse
+                                      ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.22)
+                                      : TitanTheme.alphaColor(TitanTheme.textHigh, 0.08)
+
                         TitanIcon {
                             anchors.centerIn: parent
                             glyph: "\uf00d"
-                            size: 12
+                            size: 11
                             color: closeArea.containsMouse ? TitanTheme.textHigh : TitanTheme.textMid
                         }
                         MouseArea {
                             id: closeArea
                             anchors.fill: parent
                             hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: root.closePanel()
                         }
                     }
                 }
 
-                // ── Hero gauges ──────────────────────────────────────────────
-                RowLayout {
+                // ── 2. Unified 3-Ring Hero Telemetry Strip ───────────────────
+                Rectangle {
                     Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    Layout.maximumWidth: contentColumn.width
-                    spacing: 10
+                    implicitHeight: 112
+                    radius: 14
+                    color: root.liquidGlass
+                           ? (TitanTheme.isDark
+                              ? TitanTheme.alphaColor(TitanTheme.crust, Math.max(0.24, root.glassAlpha * 0.52))
+                              : TitanTheme.alphaColor(TitanTheme.base, Math.max(0.32, root.glassAlpha * 0.55)))
+                           : (TitanTheme.isDark
+                              ? TitanTheme.alphaColor(TitanTheme.surface0, 0.72)
+                              : TitanTheme.alphaColor(TitanTheme.base, 0.92))
+                    border.width: 1
+                    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, root.liquidGlass ? (TitanTheme.isDark ? 0.10 : 0.24) : 0.08)
 
-                    Repeater {
-                        model: [
-                            { cap: "CPU", value: sysmon.cpuUsage / 100.0,
-                              disp: Math.round(sysmon.cpuUsage) + "%",
-                              col: TitanTheme.info },
-                            { cap: "MEM", value: sysmon.ramUsedPct / 100.0,
-                              disp: Math.round(sysmon.ramUsedPct) + "%",
-                              col: TitanTheme.teal },
-                            { cap: "TEMP",
-                              value: sysmon.hasAnyTemp ? Math.min(1, sysmon.highestTemp / 100.0) : 0,
-                              disp: sysmon.hasAnyTemp ? (Math.round(sysmon.highestTemp) + "°") : "—",
-                              col: root.tempColor(sysmon.highestTemp) }
-                        ]
-                        delegate: Rectangle {
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 6
+                        anchors.rightMargin: 6
+                        spacing: 0
+
+                        // CPU Ring
+                        Item {
                             Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            Layout.preferredWidth: 1
-                            implicitHeight: 114
-                            radius: TitanTheme.radiusCard
-                            color: TitanTheme.isDark ? TitanTheme.alphaColor(TitanTheme.surface0, 0.82)
-                                                     : TitanTheme.alphaColor(TitanTheme.base, 0.95)
-                            border.width: 1
-                            border.color: TitanTheme.borderSubtle
-
+                            Layout.fillHeight: true
                             GaugeRing {
                                 anchors.centerIn: parent
-                                width: Math.min(parent.width - 18, 90)
-                                height: width
-                                value: modelData.value
-                                display: modelData.disp
-                                caption: modelData.cap
-                                ringColor: modelData.col
+                                width: 84; height: 84
+                                value: sysmon.cpuUsage / 100.0
+                                display: Math.round(sysmon.cpuUsage) + "%"
+                                caption: "CPU"
+                                ringColor: root.loadColor(sysmon.cpuUsage)
+                            }
+                        }
+
+                        Rectangle {
+                            width: 1
+                            Layout.fillHeight: true
+                            Layout.topMargin: 22
+                            Layout.bottomMargin: 22
+                            color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.08)
+                        }
+
+                        // MEM Ring
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            GaugeRing {
+                                anchors.centerIn: parent
+                                width: 84; height: 84
+                                value: sysmon.ramUsedPct / 100.0
+                                display: Math.round(sysmon.ramUsedPct) + "%"
+                                caption: "MEM"
+                                ringColor: sysmon.ramUsedPct >= 90 ? TitanTheme.danger
+                                         : sysmon.ramUsedPct >= 75 ? TitanTheme.warning
+                                         : TitanTheme.teal
+                            }
+                        }
+
+                        Rectangle {
+                            width: 1
+                            Layout.fillHeight: true
+                            Layout.topMargin: 22
+                            Layout.bottomMargin: 22
+                            color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.08)
+                        }
+
+                        // TEMP Ring
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            GaugeRing {
+                                anchors.centerIn: parent
+                                width: 84; height: 84
+                                value: sysmon.hasAnyTemp ? Math.min(1, sysmon.highestTemp / 100.0) : 0
+                                display: sysmon.hasAnyTemp ? (Math.round(sysmon.highestTemp) + "°") : "—"
+                                caption: "TEMP"
+                                ringColor: sysmon.hasAnyTemp ? root.tempColor(sysmon.highestTemp) : TitanTheme.textLow
                             }
                         }
                     }
                 }
 
-                // ── CPU ──────────────────────────────────────────────────────
-                Section {
-                    title: "Processor"
-                    glyph: "\uf2db"
-                    subtitle: sysmon.cpuCores + " threads"
+                // ── 3. Animated 3-Tab Glass Segmented Control ────────────────
+                Rectangle {
+                    id: tabBar
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    radius: 10
+                    color: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.36 : 0.08)
+                    border.width: 1
+                    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.08 : 0.14)
 
-                    MeterRow {
-                        Layout.fillWidth: true
-                        label: "Total load"
-                        valueText: sysmon.cpuUsage.toFixed(1) + "%"
-                        pct: sysmon.cpuUsage
-                        barColor: sysmon.cpuUsage >= 85 ? TitanTheme.danger
-                                : sysmon.cpuUsage >= 60 ? TitanTheme.warning
-                                : TitanTheme.accent
-                    }
+                    readonly property real segW: (width - 6) / 3
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        spacing: 8
-                        Text {
-                            text: "Freq"
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: 10
-                        }
-                        Text {
-                            text: sysmon.cpuFreqMhz > 0
-                                  ? (sysmon.cpuFreqMhz / 1000).toFixed(2) + " GHz"
-                                  : "—"
-                            color: TitanTheme.textHigh
-                            font.family: TitanTheme.monoFamily
-                            font.pixelSize: 10
-                        }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            text: "Load " + (sysmon.loadAvg || "—")
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.monoFamily
-                            font.pixelSize: 10
-                            elide: Text.ElideRight
-                            Layout.minimumWidth: 0
+                    // Sliding active pill
+                    Rectangle {
+                        id: tabIndicator
+                        y: 3
+                        x: 3 + root.activeTab * tabBar.segW
+                        width: tabBar.segW
+                        height: parent.height - 6
+                        radius: 7
+                        color: TitanTheme.isDark
+                               ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
+                               : TitanTheme.alphaColor(TitanTheme.surface0, 0.92)
+                        border.width: 1
+                        border.color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.14 : 0.25)
+
+                        Behavior on x {
+                            NumberAnimation { duration: 170; easing.type: TitanTheme.easingEmphasis }
                         }
                     }
 
-                    Sparkline {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 44
-                        points: sysmon.cpuHistory
-                        lineColor: TitanTheme.accent
-                    }
+                    Row {
+                        anchors.fill: parent
+                        anchors.margins: 3
 
-                    Item {
-                        Layout.fillWidth: true
-                        implicitHeight: 42
-                        Text {
-                            text: "Per-core"
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: 10
-                        }
-                        Row {
-                            id: coreRow
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            height: 26
-                            spacing: 3
-                            readonly property int n: sysmon.cpuCoreUsage.length
-                            Repeater {
-                                model: sysmon.cpuCoreUsage
-                                delegate: Item {
-                                    width: coreRow.n > 0
-                                           ? (coreRow.width - (coreRow.n - 1) * coreRow.spacing) / coreRow.n
-                                           : 0
-                                    height: coreRow.height
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 2
-                                        color: TitanTheme.bgInset
-                                    }
-                                    Rectangle {
-                                        anchors.bottom: parent.bottom
-                                        width: parent.width
-                                        radius: 2
-                                        color: TitanTheme.accent
-                                        height: Math.max(2, Math.min(1, modelData / 100.0) * parent.height)
-                                        Behavior on height { NumberAnimation { duration: TitanTheme.durBase } }
-                                    }
+                        Repeater {
+                            model: [
+                                { label: "Overview" },
+                                { label: "Hardware" },
+                                { label: sysmon.thmAvailable ? ("THM · " + sysmon.thmWorkloadCount) : "THM" }
+                            ]
+                            delegate: Item {
+                                width: tabBar.segW
+                                height: parent.height
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    color: root.activeTab === index ? TitanTheme.textHigh : TitanTheme.textMid
+                                    font.family: TitanTheme.fontFamily
+                                    font.pixelSize: 11
+                                    font.weight: root.activeTab === index ? TitanTheme.weightSemiBold : TitanTheme.weightMedium
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.activeTab = index
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                // ── Memory ───────────────────────────────────────────────────
-                Section {
-                    title: "Memory"
-                    glyph: "\uf538"
-                    subtitle: sysmon.ramUsedGb.toFixed(1) + " / " + sysmon.ramTotalGb.toFixed(1) + " GB"
+            // ═════════════════════════════════════════════════════════════════
+            //  SCROLLING TAB CONTENT AREA
+            // ═════════════════════════════════════════════════════════════════
+            Flickable {
+                id: flick
+                anchors {
+                    top: pinnedTop.bottom
+                    left: parent.left
+                    right: parent.right
+                    bottom: parent.bottom
+                    topMargin: 10
+                }
+                contentWidth: width
+                contentHeight: tabStack.implicitHeight + 22
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
 
-                    MeterRow {
-                        Layout.fillWidth: true
-                        label: "RAM"
-                        valueText: sysmon.ramUsedPct.toFixed(1) + "%"
-                        pct: sysmon.ramUsedPct
-                        barColor: sysmon.ramUsedPct >= 90 ? TitanTheme.danger
-                                : sysmon.ramUsedPct >= 75 ? TitanTheme.warning
-                                : TitanTheme.teal
+                QQC2.ScrollBar.vertical: QQC2.ScrollBar {
+                    policy: QQC2.ScrollBar.AsNeeded
+                    width: 4
+                    contentItem: Rectangle {
+                        implicitWidth: 3
+                        radius: 2
+                        color: TitanTheme.alphaColor(TitanTheme.textMid, 0.32)
                     }
-
-                    MeterRow {
-                        Layout.fillWidth: true
-                        visible: sysmon.hasSwap
-                        label: "Swap"
-                        valueText: sysmon.swapUsedGb.toFixed(1) + " / " + sysmon.swapTotalGb.toFixed(1) + " GB"
-                        pct: sysmon.swapUsedPct
-                        barColor: TitanTheme.accent
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        spacing: 8
-                        Text {
-                            text: "Pressure"
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: 10
-                        }
-                        Rectangle {
-                            implicitWidth: presText.implicitWidth + 14
-                            implicitHeight: 20
-                            radius: 7
-                            color: TitanTheme.alphaColor(root.pressureColor(sysmon.pressureLevel), 0.16)
-                            border.width: 1
-                            border.color: TitanTheme.alphaColor(root.pressureColor(sysmon.pressureLevel), 0.40)
-                            Text {
-                                id: presText
-                                anchors.centerIn: parent
-                                text: (sysmon.pressureLevel || "—").toString()
-                                color: root.pressureColor(sysmon.pressureLevel)
-                                font.family: TitanTheme.fontFamily
-                                font.pixelSize: 10
-                                font.weight: TitanTheme.weightSemiBold
-                            }
-                        }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            text: "PSI " + sysmon.memPressure.toFixed(1)
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.monoFamily
-                            font.pixelSize: 10
-                        }
-                    }
-
-                    Sparkline {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 44
-                        points: sysmon.ramHistory
-                        lineColor: TitanTheme.teal
-                    }
+                    background: Item {}
                 }
 
-                // ── GPU ──────────────────────────────────────────────────────
-                Section {
-                    title: "Graphics"
-                    glyph: "\uf1b3"
-                    subtitle: gpuModel.count > 0 ? (gpuModel.count + (gpuModel.count === 1 ? " device" : " devices")) : ""
-                    visible: gpuModel.count > 0
+                ColumnLayout {
+                    id: tabStack
+                    x: 14
+                    y: 2
+                    width: flick.width - 28
+                    spacing: 10
 
-                    Repeater {
-                        model: gpuModel
-                        delegate: ColumnLayout {
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            spacing: 8
+                    // ╔═══════════════════════════════════════════════════════╗
+                    // ║  TAB 0: OVERVIEW (CPU, Memory, Storage+Net, THM Bar)  ║
+                    // ╚═══════════════════════════════════════════════════════╝
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        visible: root.activeTab === 0
+
+                        // ── Processor Live Card ──────────────────────────────
+                        Section {
+                            title: "Processor"
+                            glyph: "\uf2db"
+                            accentColor: root.loadColor(sysmon.cpuUsage)
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: {
+                                if (sysmon.cpuFreqMhz > 0 && sysmon.cpuMaxFreqMhz > 0) {
+                                    return (sysmon.cpuFreqMhz / 1000).toFixed(2) + " / "
+                                           + (sysmon.cpuMaxFreqMhz / 1000).toFixed(2) + " GHz · "
+                                           + sysmon.cpuCores + "T";
+                                }
+                                if (sysmon.cpuFreqMhz > 0) {
+                                    return (sysmon.cpuFreqMhz / 1000).toFixed(2) + " GHz · " + sysmon.cpuCores + "T";
+                                }
+                                return sysmon.cpuCores + " threads";
+                            }
+
+                            Sparkline {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 54
+                                points: sysmon.cpuHistory
+                                lineColor: root.loadColor(sysmon.cpuUsage)
+                            }
+
+                            // Heat-colored per-core equalizer
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 5
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        text: "Threads"
+                                        color: TitanTheme.textLow
+                                        font.family: TitanTheme.fontFamily
+                                        font.pixelSize: 10
+                                        font.weight: TitanTheme.weightMedium
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Text {
+                                        text: "Load " + (sysmon.loadAvg || "—")
+                                        color: TitanTheme.textMid
+                                        font.family: TitanTheme.monoFamily
+                                        font.pixelSize: 10
+                                    }
+                                }
+
+                                Row {
+                                    id: coreRow
+                                    Layout.fillWidth: true
+                                    height: 28
+                                    spacing: 3
+                                    readonly property int n: sysmon.cpuCoreUsage.length
+
+                                    Repeater {
+                                        model: sysmon.cpuCoreUsage
+                                        delegate: Item {
+                                            width: coreRow.n > 0
+                                                   ? (coreRow.width - (coreRow.n - 1) * coreRow.spacing) / coreRow.n
+                                                   : 0
+                                            height: coreRow.height
+
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: 3
+                                                color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.07 : 0.08)
+                                            }
+                                            Rectangle {
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width
+                                                radius: 3
+                                                color: root.loadColor(modelData)
+                                                height: Math.max(3, Math.min(1, modelData / 100.0) * parent.height)
+                                                Behavior on height { NumberAnimation { duration: TitanTheme.durBase } }
+                                                Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── Memory & PSI Card ────────────────────────────────
+                        Section {
+                            title: "Memory"
+                            glyph: "\uf538"
+                            accentColor: TitanTheme.teal
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: sysmon.ramUsedGb.toFixed(1) + " / " + sysmon.ramTotalGb.toFixed(1) + " GB"
+
+                            Sparkline {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 46
+                                points: sysmon.ramHistory
+                                lineColor: sysmon.ramUsedPct >= 90 ? TitanTheme.danger
+                                         : sysmon.ramUsedPct >= 75 ? TitanTheme.warning
+                                         : TitanTheme.teal
+                            }
+
+                            MeterRow {
+                                Layout.fillWidth: true
+                                visible: sysmon.hasSwap
+                                label: "Swap"
+                                valueText: sysmon.swapUsedGb.toFixed(1) + " / " + sysmon.swapTotalGb.toFixed(1) + " GB"
+                                pct: sysmon.swapUsedPct
+                                barColor: TitanTheme.mauve
+                            }
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                Layout.minimumWidth: 0
+                                spacing: 8
                                 Text {
-                                    text: model.name
-                                    color: TitanTheme.textHigh
-                                    font.family: TitanTheme.fontFamily
-                                    font.pixelSize: TitanTheme.sizeLabel
-                                    font.weight: TitanTheme.weightSemiBold
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                    Layout.minimumWidth: 0
-                                }
-                                Text {
-                                    text: model.vendor
-                                    color: TitanTheme.textMid
+                                    text: "Pressure"
+                                    color: TitanTheme.textLow
                                     font.family: TitanTheme.fontFamily
                                     font.pixelSize: 10
                                 }
+                                Rectangle {
+                                    implicitWidth: memPresLbl.implicitWidth + 12
+                                    implicitHeight: 19
+                                    radius: 6
+                                    color: TitanTheme.alphaColor(root.pressureColor(sysmon.pressureLevel), 0.16)
+                                    border.width: 1
+                                    border.color: TitanTheme.alphaColor(root.pressureColor(sysmon.pressureLevel), 0.36)
+                                    Text {
+                                        id: memPresLbl
+                                        anchors.centerIn: parent
+                                        text: (sysmon.pressureLevel || "NORMAL").toString()
+                                        color: root.pressureColor(sysmon.pressureLevel)
+                                        font.family: TitanTheme.monoFamily
+                                        font.pixelSize: 9
+                                        font.weight: TitanTheme.weightSemiBold
+                                    }
+                                }
+                                Item { Layout.fillWidth: true }
+                                Text {
+                                    text: "PSI " + sysmon.memPressure.toFixed(1) + "%"
+                                    color: TitanTheme.textMid
+                                    font.family: TitanTheme.monoFamily
+                                    font.pixelSize: 10
+                                }
+                            }
+                        }
+
+                        // ── 2-Column Compact Bento: Storage + Network ────────
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            // Storage Mini Card
+                            Section {
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                title: "Disk"
+                                glyph: "\uf0a0"
+                                accentColor: TitanTheme.success
+                                liquidGlass: root.liquidGlass
+                                glassAlpha: root.glassAlpha
+                                subtitle: Math.round(sysmon.diskUsedPct) + "%"
+
+                                TitanProgress {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 5
+                                    value: Math.max(0, Math.min(1, sysmon.diskUsedPct / 100.0))
+                                    fillColor: sysmon.diskUsedPct >= 90 ? TitanTheme.danger
+                                             : sysmon.diskUsedPct >= 75 ? TitanTheme.warning
+                                             : TitanTheme.success
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: sysmon.diskFreeGb.toFixed(0) + " GB free"
+                                    color: TitanTheme.textHigh
+                                    font.family: TitanTheme.monoFamily
+                                    font.pixelSize: 11
+                                    font.weight: TitanTheme.weightSemiBold
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "R " + sysmon.diskReadMbs.toFixed(1) + " · W " + sysmon.diskWriteMbs.toFixed(1)
+                                    color: TitanTheme.textLow
+                                    font.family: TitanTheme.monoFamily
+                                    font.pixelSize: 10
+                                    elide: Text.ElideRight
+                                }
                             }
 
-                            MeterRow {
+                            // Network Mini Card
+                            Section {
                                 Layout.fillWidth: true
-                                label: "Utilisation"
-                                valueText: model.util.toFixed(0) + "%"
-                                pct: model.util
-                                barColor: model.util >= 90 ? TitanTheme.danger : TitanTheme.info
+                                Layout.preferredWidth: 1
+                                title: "Network"
+                                glyph: "\uf1eb"
+                                accentColor: TitanTheme.info
+                                liquidGlass: root.liquidGlass
+                                glassAlpha: root.glassAlpha
+                                subtitle: sysmon.netInterface !== "" ? sysmon.netInterface : "net"
+
+                                Sparkline {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 22
+                                    points: sysmon.netHistory
+                                    lineColor: TitanTheme.info
+                                    showGrid: false
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    Text {
+                                        text: "↓"
+                                        color: TitanTheme.info
+                                        font.family: TitanTheme.monoFamily
+                                        font.pixelSize: 11
+                                        font.weight: TitanTheme.weightBold
+                                    }
+                                    Text {
+                                        text: sysmon.netDownText
+                                        color: TitanTheme.textHigh
+                                        font.family: TitanTheme.monoFamily
+                                        font.pixelSize: 10
+                                        font.weight: TitanTheme.weightSemiBold
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        text: "↑"
+                                        color: TitanTheme.peach
+                                        font.family: TitanTheme.monoFamily
+                                        font.pixelSize: 11
+                                        font.weight: TitanTheme.weightBold
+                                    }
+                                    Text {
+                                        text: sysmon.netUpText
+                                        color: TitanTheme.textMid
+                                        font.family: TitanTheme.monoFamily
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── Compact THM Pulse Summary Strip (Click -> THM Tab) ─
+                        Section {
+                            title: "Titan Hardware Manager"
+                            glyph: "\uf0e7"
+                            accentColor: sysmon.thmAvailable ? TitanTheme.accent : TitanTheme.textLow
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: sysmon.thmAvailable ? (sysmon.thmActiveWorkloads + " active ›") : "offline"
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                visible: sysmon.thmAvailable
+
+                                Repeater {
+                                    model: [
+                                        { k: "MEM", v: sysmon.thmPressure || "NORMAL" },
+                                        { k: "CPU", v: sysmon.thmCpuPressure || "NORMAL" },
+                                        { k: "I/O", v: sysmon.thmIoPressure || "NORMAL" }
+                                    ]
+                                    delegate: Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        implicitHeight: 26
+                                        radius: 8
+                                        color: TitanTheme.alphaColor(root.pressureColor(modelData.v), 0.14)
+                                        border.width: 1
+                                        border.color: TitanTheme.alphaColor(root.pressureColor(modelData.v), 0.32)
+
+                                        Row {
+                                            anchors.centerIn: parent
+                                            spacing: 5
+                                            Text {
+                                                text: modelData.k
+                                                color: TitanTheme.textMid
+                                                font.family: TitanTheme.monoFamily
+                                                font.pixelSize: 9
+                                                font.weight: TitanTheme.weightSemiBold
+                                            }
+                                            Text {
+                                                text: modelData.v
+                                                color: root.pressureColor(modelData.v)
+                                                font.family: TitanTheme.monoFamily
+                                                font.pixelSize: 9
+                                                font.weight: TitanTheme.weightBold
+                                            }
+                                        }
+                                    }
+                                }
                             }
 
-                            MeterRow {
+                            Text {
+                                visible: !sysmon.thmAvailable
+                                text: "titan-hwm.service inactive · Click to inspect"
+                                color: TitanTheme.textLow
+                                font.family: TitanTheme.fontFamily
+                                font.pixelSize: 11
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.activeTab = 2
+                            }
+                        }
+                    }
+
+                    // ╔═══════════════════════════════════════════════════════╗
+                    // ║  TAB 1: HARDWARE (GPU, Thermals, Storage, Network)    ║
+                    // ╚═══════════════════════════════════════════════════════╝
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        visible: root.activeTab === 1
+
+                        // ── Graphics (GPU) ───────────────────────────────────
+                        Section {
+                            title: "Graphics"
+                            glyph: "\uf1b3"
+                            accentColor: TitanTheme.info
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: gpuModel.count > 0
+                                      ? (gpuModel.count + (gpuModel.count === 1 ? " GPU" : " GPUs"))
+                                      : "No telemetry"
+
+                            Text {
+                                visible: gpuModel.count === 0
+                                text: "No active GPU utilization or DRM sensors detected."
+                                color: TitanTheme.textLow
+                                font.family: TitanTheme.fontFamily
+                                font.pixelSize: 11
+                                wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
-                                visible: model.hasMem
-                                label: "VRAM"
-                                valueText: model.memUsed + " / " + model.memTotal + " MB"
-                                pct: model.memPct
-                                barColor: TitanTheme.teal
+                            }
+
+                            Repeater {
+                                model: gpuModel
+                                delegate: ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    spacing: 8
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text {
+                                            text: model.name
+                                            color: TitanTheme.textHigh
+                                            font.family: TitanTheme.fontFamily
+                                            font.pixelSize: 12
+                                            font.weight: TitanTheme.weightSemiBold
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            visible: model.hasTemp
+                                            text: model.temp + "°C"
+                                            color: root.tempColor(model.temp)
+                                            font.family: TitanTheme.monoFamily
+                                            font.pixelSize: 11
+                                            font.weight: TitanTheme.weightSemiBold
+                                        }
+                                        Rectangle {
+                                            implicitWidth: vendTxt.implicitWidth + 10
+                                            implicitHeight: 18
+                                            radius: 5
+                                            color: TitanTheme.alphaColor(TitanTheme.info, 0.14)
+                                            Text {
+                                                id: vendTxt
+                                                anchors.centerIn: parent
+                                                text: model.vendor
+                                                color: TitanTheme.info
+                                                font.family: TitanTheme.monoFamily
+                                                font.pixelSize: 9
+                                                font.weight: TitanTheme.weightSemiBold
+                                            }
+                                        }
+                                    }
+
+                                    MeterRow {
+                                        Layout.fillWidth: true
+                                        label: "Core Load"
+                                        valueText: model.util.toFixed(0) + "%"
+                                        pct: model.util
+                                        barColor: model.util >= 90 ? TitanTheme.danger : TitanTheme.info
+                                    }
+
+                                    MeterRow {
+                                        Layout.fillWidth: true
+                                        visible: model.hasMem
+                                        label: "VRAM"
+                                        valueText: model.memUsed + " / " + model.memTotal + " MB"
+                                        pct: model.memPct
+                                        barColor: TitanTheme.teal
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        visible: index < gpuModel.count - 1
+                                        height: 1
+                                        color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.08)
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── Thermals & Cooling ───────────────────────────────
+                        Section {
+                            title: "Thermals & Cooling"
+                            glyph: "\uf2c9"
+                            accentColor: sysmon.hasAnyTemp ? root.tempColor(sysmon.highestTemp) : TitanTheme.textMid
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: sysmon.hasAnyTemp ? sysmon.tempStatus : "—"
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 10
+
+                                Repeater {
+                                    model: [
+                                        { label: "CPU Package", has: sysmon.hasCpuTemp, value: sysmon.cpuTemp },
+                                        { label: "GPU Die",     has: sysmon.hasGpuTemp, value: sysmon.gpuTemp }
+                                    ]
+                                    delegate: Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        implicitHeight: 62
+                                        radius: 10
+                                        color: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.34 : 0.06)
+                                        border.width: 1
+                                        border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.08)
+
+                                        ColumnLayout {
+                                            anchors.centerIn: parent
+                                            spacing: 2
+                                            Text {
+                                                Layout.alignment: Qt.AlignHCenter
+                                                text: modelData.has ? (Math.round(modelData.value) + "°C") : "—"
+                                                color: modelData.has ? root.tempColor(modelData.value) : TitanTheme.textLow
+                                                font.family: TitanTheme.monoFamily
+                                                font.pixelSize: 20
+                                                font.weight: TitanTheme.weightBold
+                                            }
+                                            Text {
+                                                Layout.alignment: Qt.AlignHCenter
+                                                text: modelData.label
+                                                color: TitanTheme.textMid
+                                                font.family: TitanTheme.fontFamily
+                                                font.pixelSize: 10
+                                            }
+                                        }
+                                    }
+                                }
                             }
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                visible: model.hasTemp
+                                visible: sysmon.hasFan
                                 Text {
-                                    text: "Temperature"
+                                    text: "Cooling Fan"
                                     color: TitanTheme.textMid
                                     font.family: TitanTheme.fontFamily
+                                    font.pixelSize: 11
+                                }
+                                Item { Layout.fillWidth: true }
+                                Text {
+                                    text: sysmon.fanRpm + " RPM"
+                                    color: TitanTheme.textHigh
+                                    font.family: TitanTheme.monoFamily
+                                    font.pixelSize: 11
+                                    font.weight: TitanTheme.weightSemiBold
+                                }
+                            }
+
+                            Sparkline {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 48
+                                points: sysmon.tempHistory
+                                lineColor: root.tempColor(sysmon.highestTemp)
+                                minValue: 0.0
+                                maxValue: 1.0
+                            }
+                        }
+
+                        // ── Storage Full Detail ──────────────────────────────
+                        Section {
+                            title: "Storage"
+                            glyph: "\uf0a0"
+                            accentColor: TitanTheme.success
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: sysmon.diskName !== "" ? sysmon.diskName : "/"
+
+                            MeterRow {
+                                Layout.fillWidth: true
+                                label: "Root Filesystem"
+                                valueText: sysmon.diskUsedGb.toFixed(1) + " / " + sysmon.diskTotalGb.toFixed(1) + " GB"
+                                pct: sysmon.diskUsedPct
+                                barColor: sysmon.diskUsedPct >= 90 ? TitanTheme.danger
+                                        : sysmon.diskUsedPct >= 75 ? TitanTheme.warning
+                                        : TitanTheme.success
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text {
+                                    text: "Available " + sysmon.diskFreeGb.toFixed(1) + " GB"
+                                    color: TitanTheme.textMid
+                                    font.family: TitanTheme.monoFamily
                                     font.pixelSize: 10
                                 }
                                 Item { Layout.fillWidth: true }
                                 Text {
-                                    text: model.temp + "°C"
-                                    color: root.tempColor(model.temp)
+                                    text: "R " + sysmon.diskReadMbs.toFixed(1) + "  W " + sysmon.diskWriteMbs.toFixed(1) + " MB/s"
+                                    color: TitanTheme.textHigh
+                                    font.family: TitanTheme.monoFamily
+                                    font.pixelSize: 10
+                                }
+                            }
+                        }
+
+                        // ── Network Full Detail ──────────────────────────────
+                        Section {
+                            title: "Network"
+                            glyph: "\uf1eb"
+                            accentColor: TitanTheme.info
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: sysmon.netInterface !== "" ? sysmon.netInterface : "Active"
+
+                            Sparkline {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 46
+                                points: sysmon.netHistory
+                                lineColor: TitanTheme.info
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text {
+                                    text: "↓ Down  " + sysmon.netDownText
+                                    color: TitanTheme.info
+                                    font.family: TitanTheme.monoFamily
+                                    font.pixelSize: 11
+                                    font.weight: TitanTheme.weightSemiBold
+                                }
+                                Item { Layout.fillWidth: true }
+                                Text {
+                                    text: "↑ Up  " + sysmon.netUpText
+                                    color: TitanTheme.peach
+                                    font.family: TitanTheme.monoFamily
+                                    font.pixelSize: 11
+                                    font.weight: TitanTheme.weightSemiBold
+                                }
+                            }
+                        }
+                    }
+
+                    // ╔═══════════════════════════════════════════════════════╗
+                    // ║  TAB 2: TITAN HARDWARE MANAGER (v3.11 3-Plane View)   ║
+                    // ╚═══════════════════════════════════════════════════════╝
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        visible: root.activeTab === 2
+
+                        // Offline State
+                        Section {
+                            title: "Titan Hardware Manager"
+                            glyph: "\uf0e7"
+                            accentColor: TitanTheme.textLow
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: "offline"
+                            visible: !sysmon.thmAvailable
+
+                            Text {
+                                text: "THM daemon telemetry is currently offline."
+                                color: TitanTheme.textHigh
+                                font.family: TitanTheme.fontFamily
+                                font.pixelSize: 12
+                                font.weight: TitanTheme.weightMedium
+                            }
+                            Text {
+                                text: "Start titan-hwm.service to monitor live CPU, Memory, and I/O pressure planes along with active workloads."
+                                color: TitanTheme.textMid
+                                font.family: TitanTheme.fontFamily
+                                font.pixelSize: 11
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        // Online: 3-Plane Pressure Matrix + Trend
+                        Section {
+                            title: "Orchestration Planes"
+                            glyph: "\uf0e7"
+                            accentColor: TitanTheme.accent
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: sysmon.thmVersion !== "" ? ("v" + sysmon.thmVersion) : "active"
+                            visible: sysmon.thmAvailable
+
+                            // 3-Plane Tiles (MEM / CPU / I/O)
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Repeater {
+                                    model: [
+                                        {
+                                            plane: "MEM",
+                                            level: sysmon.thmPressure || "NORMAL",
+                                            detail: "PSI " + sysmon.memPressure.toFixed(1) + "%"
+                                        },
+                                        {
+                                            plane: "CPU",
+                                            level: sysmon.thmCpuPressure || "NORMAL",
+                                            detail: sysmon.thmHeadroomEngaged
+                                                    ? (Math.round(sysmon.thmBackgroundCpuMaxPct) + "% cap")
+                                                    : ("wt " + sysmon.thmWeightRatio)
+                                        },
+                                        {
+                                            plane: "I/O",
+                                            level: sysmon.thmIoPressure || "NORMAL",
+                                            detail: sysmon.thmIoValid
+                                                    ? ("PSI " + sysmon.thmIoPsi.toFixed(1) + "%")
+                                                    : "idle"
+                                        }
+                                    ]
+                                    delegate: Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        implicitHeight: 62
+                                        radius: 10
+                                        color: TitanTheme.alphaColor(root.pressureColor(modelData.level), 0.12)
+                                        border.width: 1
+                                        border.color: TitanTheme.alphaColor(root.pressureColor(modelData.level), 0.32)
+
+                                        ColumnLayout {
+                                            anchors.centerIn: parent
+                                            spacing: 2
+                                            Text {
+                                                Layout.alignment: Qt.AlignHCenter
+                                                text: modelData.plane
+                                                color: TitanTheme.textMid
+                                                font.family: TitanTheme.fontFamily
+                                                font.pixelSize: 9
+                                                font.weight: TitanTheme.weightBold
+                                                font.letterSpacing: 0.7
+                                            }
+                                            Text {
+                                                Layout.alignment: Qt.AlignHCenter
+                                                text: modelData.level
+                                                color: root.pressureColor(modelData.level)
+                                                font.family: TitanTheme.monoFamily
+                                                font.pixelSize: 11
+                                                font.weight: TitanTheme.weightBold
+                                            }
+                                            Text {
+                                                Layout.alignment: Qt.AlignHCenter
+                                                text: modelData.detail
+                                                color: TitanTheme.textLow
+                                                font.family: TitanTheme.monoFamily
+                                                font.pixelSize: 9
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Sparkline {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 42
+                                points: sysmon.thmPressureHistory
+                                lineColor: TitanTheme.accent
+                            }
+
+                            // Compact telemetry counters row
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Text {
+                                    text: sysmon.thmActiveWorkloads + " active · " + sysmon.thmClassifiedWorkloads + " classified"
+                                    color: TitanTheme.textMid
+                                    font.family: TitanTheme.monoFamily
+                                    font.pixelSize: 10
+                                }
+                                Item { Layout.fillWidth: true }
+                                Text {
+                                    visible: sysmon.thmDepEdges > 0 || sysmon.thmDepShielded > 0
+                                    text: sysmon.thmDepEdges + " links · " + sysmon.thmDepShielded + " shielded"
+                                    color: TitanTheme.teal
                                     font.family: TitanTheme.monoFamily
                                     font.pixelSize: 10
                                 }
                             }
 
+                            // Last action bar
                             Rectangle {
                                 Layout.fillWidth: true
-                                visible: index < gpuModel.count - 1
-                                height: 1
-                                color: TitanTheme.borderSubtle
-                            }
-                        }
-                    }
-                }
-
-                // ── Storage ──────────────────────────────────────────────────
-                Section {
-                    title: "Storage"
-                    glyph: "\uf0a0"
-                    subtitle: sysmon.diskName !== "" ? sysmon.diskName : "/"
-
-                    MeterRow {
-                        Layout.fillWidth: true
-                        label: "Root filesystem"
-                        valueText: sysmon.diskUsedGb.toFixed(1) + " / " + sysmon.diskTotalGb.toFixed(1) + " GB"
-                        pct: sysmon.diskUsedPct
-                        barColor: sysmon.diskUsedPct >= 90 ? TitanTheme.danger
-                                : sysmon.diskUsedPct >= 75 ? TitanTheme.warning
-                                : TitanTheme.success
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        spacing: 8
-                        Text {
-                            text: "Free"
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: 10
-                        }
-                        Text {
-                            text: sysmon.diskFreeGb.toFixed(1) + " GB"
-                            color: TitanTheme.textHigh
-                            font.family: TitanTheme.monoFamily
-                            font.pixelSize: 10
-                        }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            text: "R " + sysmon.diskReadMbs.toFixed(1) + "  W " + sysmon.diskWriteMbs.toFixed(1) + " MB/s"
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.monoFamily
-                            font.pixelSize: 10
-                        }
-                    }
-                }
-
-                // ── Thermals ─────────────────────────────────────────────────
-                Section {
-                    title: "Thermals"
-                    glyph: "\uf2c9"
-                    subtitle: sysmon.hasAnyTemp ? sysmon.tempStatus : ""
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        spacing: 12
-
-                        Repeater {
-                            model: [
-                                { label: "CPU", has: sysmon.hasCpuTemp, value: sysmon.cpuTemp },
-                                { label: "GPU", has: sysmon.hasGpuTemp, value: sysmon.gpuTemp }
-                            ]
-                            delegate: Rectangle {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                Layout.preferredWidth: 1
-                                implicitHeight: 60
-                                radius: TitanTheme.radiusMd
-                                color: TitanTheme.isDark ? TitanTheme.bgInset : Qt.rgba(0, 0, 0, 0.04)
+                                visible: sysmon.thmLastAction !== ""
+                                implicitHeight: 28
+                                radius: 8
+                                color: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.36 : 0.06)
                                 border.width: 1
-                                border.color: TitanTheme.borderSubtle
+                                border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.08)
 
-                                ColumnLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 1
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 6
                                     Text {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: modelData.has ? (Math.round(modelData.value) + "°C") : "—"
-                                        color: modelData.has ? root.tempColor(modelData.value) : TitanTheme.textMid
-                                        font.family: TitanTheme.monoFamily
-                                        font.pixelSize: 20
-                                        font.weight: TitanTheme.weightBold
-                                    }
-                                    Text {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: modelData.label
-                                        color: TitanTheme.textMid
+                                        text: "Last"
+                                        color: TitanTheme.textLow
                                         font.family: TitanTheme.fontFamily
                                         font.pixelSize: 10
-                                        font.weight: TitanTheme.weightMedium
                                     }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: sysmon.thmLastAction + " · " + sysmon.thmLastActionTarget
+                                        color: TitanTheme.textHigh
+                                        font.family: TitanTheme.monoFamily
+                                        font.pixelSize: 10
+                                        elide: Text.ElideMiddle
+                                    }
+                                }
+                            }
+                        }
+
+                        // Online: Tracked Workloads List
+                        Section {
+                            title: "Active Workloads"
+                            glyph: "\uf085"
+                            accentColor: TitanTheme.teal
+                            liquidGlass: root.liquidGlass
+                            glassAlpha: root.glassAlpha
+                            subtitle: sysmon.thmWorkloadCount + " tracked"
+                            visible: sysmon.thmAvailable
+
+                            Text {
+                                Layout.fillWidth: true
+                                visible: !sysmon.thmWorkloads || sysmon.thmWorkloads.length === 0
+                                text: "System is quiet — no active workload groups right now."
+                                color: TitanTheme.textLow
+                                font.family: TitanTheme.fontFamily
+                                font.pixelSize: 11
+                                wrapMode: Text.WordWrap
+                            }
+
+                            Repeater {
+                                model: sysmon.thmWorkloads
+                                delegate: WorkloadRow {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    workload: modelData
                                 }
                             }
                         }
                     }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        visible: sysmon.hasFan
-                        Text {
-                            text: "Fans"
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: 10
-                        }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            text: sysmon.fanRpm + " RPM"
-                            color: TitanTheme.textHigh
-                            font.family: TitanTheme.monoFamily
-                            font.pixelSize: 10
-                        }
-                    }
-
-                    Sparkline {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 44
-                        points: sysmon.tempHistory
-                        lineColor: root.tempColor(sysmon.highestTemp)
-                        minValue: 0.0
-                        maxValue: 1.0
-                    }
+                    Item { implicitHeight: 6; Layout.fillWidth: true }
                 }
-
-                // ── Titan Hardware Manager ───────────────────────────────────
-                Section {
-                    title: "Titan Hardware Manager"
-                    glyph: "\uf0e7"
-                    subtitle: sysmon.thmAvailable
-                              ? (sysmon.thmClassifiedWorkloads + " classified · "
-                                 + sysmon.thmWorkloadCount + " tracked")
-                              : "offline"
-
-                    // Offline state
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        visible: !sysmon.thmAvailable
-                        spacing: 4
-                        Text {
-                            text: "THM v3 telemetry unavailable"
-                            color: TitanTheme.textHigh
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: TitanTheme.sizeLabel
-                        }
-                        Text {
-                            text: "Start titan-hwm.service to see pressure, governor and live workload decisions."
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: 10
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
-                    }
-
-                    // Online state
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        visible: sysmon.thmAvailable
-                        spacing: 8
-
-                        Rectangle {
-                            implicitWidth: lpText.implicitWidth + 14
-                            implicitHeight: 20
-                            radius: 7
-                            color: Qt.rgba(root.pressureColor(sysmon.thmPressure).r,
-                                           root.pressureColor(sysmon.thmPressure).g,
-                                           root.pressureColor(sysmon.thmPressure).b, 0.16)
-                            border.width: 1
-                            border.color: Qt.rgba(root.pressureColor(sysmon.thmPressure).r,
-                                                  root.pressureColor(sysmon.thmPressure).g,
-                                                  root.pressureColor(sysmon.thmPressure).b, 0.4)
-                            Text {
-                                id: lpText
-                                anchors.centerIn: parent
-                                text: "MEM " + (sysmon.thmPressure || "—")
-                                color: root.pressureColor(sysmon.thmPressure)
-                                font.family: TitanTheme.fontFamily
-                                font.pixelSize: 10
-                                font.weight: TitanTheme.weightSemiBold
-                            }
-                        }
-                        Rectangle {
-                            implicitWidth: cpText.implicitWidth + 14
-                            implicitHeight: 20
-                            radius: 7
-                            color: Qt.rgba(root.pressureColor(sysmon.thmCpuPressure).r,
-                                           root.pressureColor(sysmon.thmCpuPressure).g,
-                                           root.pressureColor(sysmon.thmCpuPressure).b, 0.16)
-                            border.width: 1
-                            border.color: Qt.rgba(root.pressureColor(sysmon.thmCpuPressure).r,
-                                                  root.pressureColor(sysmon.thmCpuPressure).g,
-                                                  root.pressureColor(sysmon.thmCpuPressure).b, 0.4)
-                            Text {
-                                id: cpText
-                                anchors.centerIn: parent
-                                text: "CPU " + (sysmon.thmCpuPressure || "NORMAL")
-                                      + (sysmon.thmHeadroomEngaged
-                                         ? (" · " + Math.round(sysmon.thmBackgroundCpuMaxPct) + "% cap")
-                                         : (" · " + sysmon.thmWeightRatio))
-                                color: root.pressureColor(sysmon.thmCpuPressure)
-                                font.family: TitanTheme.fontFamily
-                                font.pixelSize: 10
-                                font.weight: TitanTheme.weightSemiBold
-                            }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            horizontalAlignment: Text.AlignRight
-                            elide: Text.ElideRight
-                            text: sysmon.thmActiveWorkloads + " active · "
-                                  + sysmon.thmClassifiedWorkloads + " cls"
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.monoFamily
-                            font.pixelSize: 10
-                        }
-                    }
-
-                    // Explain an empty classification set instead of leaving the
-                    // user with a bare "0 workloads" that looks like a bug.
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        visible: sysmon.thmAvailable && sysmon.thmClassifiedWorkloads === 0
-                        text: "No dev workload classified yet — THM is tracking "
-                              + sysmon.thmWorkloadCount + " process tree(s), "
-                              + sysmon.thmProcessesUnmanaged + " unmanaged. "
-                              + "Run `titan-hwm scan` for details."
-                        color: TitanTheme.textMid
-                        font.family: TitanTheme.fontFamily
-                        font.pixelSize: 10
-                        wrapMode: Text.WordWrap
-                    }
-
-                    Sparkline {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 36
-                        visible: sysmon.thmAvailable
-                        points: sysmon.thmPressureHistory
-                        lineColor: TitanTheme.accent
-                        fillTop: Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.24)
-                        fillBottom: Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.0)
-                    }
-
-                    Repeater {
-                        model: sysmon.thmAvailable ? sysmon.thmWorkloads : []
-                        delegate: WorkloadRow {
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            workload: modelData
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        visible: sysmon.thmAvailable && sysmon.thmLastAction !== ""
-                        spacing: 6
-                        Text {
-                            text: "Last action"
-                            color: TitanTheme.textMid
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: 10
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            text: sysmon.thmLastAction + " · " + sysmon.thmLastActionTarget
-                            color: TitanTheme.textHigh
-                            font.family: TitanTheme.monoFamily
-                            font.pixelSize: 10
-                            elide: Text.ElideMiddle
-                        }
-                    }
-                }
-
-                Item { implicitHeight: 4; Layout.fillWidth: true }
             }
         }
     }
