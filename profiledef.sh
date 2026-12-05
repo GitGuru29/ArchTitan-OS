@@ -120,11 +120,14 @@ file_permissions=(
   ["/usr/bin/titan-hud-gpu"]="0:0:755"
   ["/etc/systemd/system/titan-hwm.service"]="0:0:644"
   ["/etc/systemd/system/archtitan.slice"]="0:0:644"
-  # Sandbox system
-  ["/usr/local/bin/titan-sandboxd"]="0:0:4755"
+  # Sandbox system & 4-Layer AUR Malware Shield
+  ["/usr/local/bin/titan-sandboxd"]="0:0:755"
   ["/usr/local/bin/titan-exec-hook"]="0:0:755"
+  ["/usr/local/bin/titan-aur-build"]="0:0:755"
+  ["/usr/local/bin/titan-aur-scan"]="0:0:755"
   ["/etc/systemd/system/titan-sandboxd.service"]="0:0:644"
   ["/etc/titan-sandbox"]="0:0:755"
+  ["/etc/titan-sandbox/aur-quarantine.list"]="0:0:644"
   ["/etc/titan-sandbox/policies"]="0:0:755"
   ["/var/log/titan-sandbox"]="0:0:1777"
   ["/var/titan-sandbox"]="0:0:1777"

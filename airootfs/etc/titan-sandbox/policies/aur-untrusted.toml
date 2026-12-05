@@ -1,0 +1,48 @@
+# aur-untrusted.toml — Auto-Quarantine Policy for Newly Installed AUR / Foreign Binaries
+# Layer 4 of ArchTitan AUR Malware Shield.
+# Every executable installed from AUR runs here by default until explicitly promoted
+# with `titan-exec-hook --trust <binary>`.
+
+[identity]
+name = "aur-untrusted"
+description = "Auto-quarantine sandbox for newly installed AUR / foreign binaries"
+
+[filesystem]
+# Isolated private app directory + ephemeral /tmp only — zero access to $HOME
+rw_paths = ["{APP_PRIVATE_DIR}", "/tmp"]
+ro_paths = [
+    "/usr", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/ld.so.conf", "/etc/ld.so.conf.d",
+    "/etc/fonts",
+    "/etc/passwd", "/etc/group", "/etc/localtime",
+    "/etc/xdg",
+]
+
+[network]
+# Offline by default so trojanized AUR binaries cannot phone home or exfiltrate data
+enabled = false
+allow_unix_sockets = true
+
+[desktop]
+# Surgical Wayland + PipeWire sockets ONLY (host D-Bus is strictly blocked)
+wayland = true
+pipewire = true
+pulse = true
+
+[devices]
+allowed = ["/dev/dri/renderD128", "/dev/dri/card0"]
+
+[syscalls]
+risk_tier = "strict"
+
+[capabilities]
+allowed = []
+
+[security]
+# Fail-CLOSED: never silently bypass sandbox for quarantined AUR binaries
+fail_closed = true
+
+[limits]
+max_procs = 256
+max_file_mb = 1024
+tmpfs_mb = 256

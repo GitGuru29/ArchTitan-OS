@@ -1,41 +1,33 @@
-# Titan Sandbox
+# Titan Sandbox (`subsystems/titan-sandbox`)
 
 > **Owner:** [@GitGuru29](https://github.com/GitGuru29)  
-> **Subsystem:** Titan Sandbox  
-> **Language:** C++  
-> **Status:** ✅ Active Development
+> **Subsystem:** Titan Sandbox & 4-Layer AUR Malware Shield  
+> **Language:** C++20 (`titan-sandboxd`), Python 3 (`titan-aur-scan`), Bash (`titan-aur-build`, `titan-exec-hook`)  
+> **Status:** ✅ Production Hardened (v2)
 
 ## Overview
 
-Titan Sandbox is the secure container and isolation subsystem of ArchTitan OS. It leverages `systemd-nspawn` containers with policy enforcement to provide sandboxed execution environments for untrusted applications and processes.
+`subsystems/titan-sandbox` contains the open-source ArchTitan OS application sandbox engine and 4-Layer AUR Supply-Chain Malware Shield:
 
-## Features
+- **Layer 1 (`src/titan-sandboxd.cpp`)** — Unprivileged Linux namespace + Landlock LSM + `libseccomp` + capability-drop + secret-masking isolation engine (no setuid required).
+- **Layer 2 (`airootfs/usr/local/bin/titan-aur-build` + `aur-build.toml`)** — Offline sandboxed `makepkg` builder with pre-install Btrfs Snapper snapshot and auto-quarantine registration.
+- **Layer 3 (`airootfs/usr/local/bin/titan-aur-scan`)** — Zero-dependency static scanner for `PKGBUILD`, `.install` scripts, and `.pkg.tar.*` archives.
+- **Layer 4 (`airootfs/usr/local/bin/titan-exec-hook` + `aur-untrusted.toml`)** — Fail-closed launch dispatcher with AUR auto-quarantine and `--trust`/`--untrust` management.
 
-- `systemd-nspawn` based container execution
-- Policy-driven sandbox profiles
-- Snapshot and restore support
-- THM integration for resource-aware sandboxing
-- Service test harness
-
-## Folder Structure
-
-```
-titan-sandbox/
-├── src/        ← Source code (link to /sandbox at repo root)
-├── tests/
-├── docs/
-├── configs/    ← Sandbox policy configs
-└── README.md
-```
-
-## Build
+## Build & Install
 
 ```bash
-cd src/
-cmake -B build && cmake --build build
+./subsystems/titan-sandbox/build.sh
 ```
 
-## Related
+Compiles `titan-sandboxd` with CMake (`libseccomp`, `libcap`) and stages the binary into `airootfs/usr/local/bin/titan-sandboxd`.
 
-- Source: [`/sandbox`](../../sandbox/)
-- Wiki: [`/wiki/Titan-Sandbox.md`](../../wiki/Titan-Sandbox.md)
+## Run Security Tests
+
+```bash
+python3 subsystems/titan-sandbox/tests/test_aur_shield.py
+```
+
+## Documentation
+
+- Full architecture & policy guide: [`wiki/Titan-Sandbox.md`](../../wiki/Titan-Sandbox.md)

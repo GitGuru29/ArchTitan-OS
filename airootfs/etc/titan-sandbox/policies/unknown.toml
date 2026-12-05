@@ -1,31 +1,46 @@
 # unknown.toml — Default-deny for unrecognized applications
-# Risk: strict — most restrictive profile. No network. App-private dir only.
+# Hardened: strict seccomp, offline, fail-CLOSED, zero $HOME access, zero D-Bus.
 
 [identity]
 name = "unknown"
-description = "Default sandbox for unclassified applications (most restrictive)"
+description = "Default sandbox for unclassified applications (most restrictive, fail-closed)"
 
 [filesystem]
-# Gets ONLY its own isolated private folder — nothing from the host is visible
 rw_paths = ["{APP_PRIVATE_DIR}", "/tmp"]
 ro_paths = [
     "/usr/lib",
     "/usr/lib64",
+    "/usr/bin",
     "/lib",
     "/lib64",
     "/etc/ld.so.cache",
+    "/etc/passwd",
+    "/etc/group",
+    "/etc/localtime",
 ]
 
 [network]
 enabled = false
+allow_unix_sockets = true
+
+[desktop]
+wayland = false
+pipewire = false
+pulse = false
 
 [devices]
-# No device access at all
 allowed = []
 
 [syscalls]
-# Strict: smallest possible syscall surface
 risk_tier = "strict"
 
 [capabilities]
 allowed = []
+
+[security]
+fail_closed = true
+
+[limits]
+max_procs = 128
+max_file_mb = 512
+tmpfs_mb = 128

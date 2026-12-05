@@ -1,32 +1,32 @@
 #!/usr/bin/env bash
-# hyprland-exec-hook.sh — Intercept all app launches from Hyprland/rofi/wofi
-# and route them through titan-sandboxd before exec.
+# titan-exec-hook — ArchTitan OS Application Sandbox & AUR Quarantine Dispatcher
 #
-# INSTALL:
-#   Copy to /usr/local/bin/titan-exec-hook
-#   In hyprland.conf, replace all `exec` dispatch calls with this wrapper:
-#     bind = $mod, D, exec, titan-exec-hook rofi -show drun
-#   For .desktop launches, set in /etc/xdg/autostart or environment:
-#     export TITAN_EXEC_HOOK=1
+# Intercepts application launches from Hyprland / Spotlight / Rofi / .desktop entries
+# and routes them through titan-sandboxd with declarative TOML security policies.
 #
-# HOW IT WORKS:
-#   1. Receives the command the user intends to launch
-#   2. Looks up the app binary in the policy map
-#   3. Calls titan-sandboxd with the correct policy
-#   4. titan-sandboxd forks into namespaces, then exec's the real app
+# Layer 4 (AUR Malware Shield):
+#   - Binaries registered in /etc/titan-sandbox/aur-quarantine.list (added automatically
+#     by `titan-aur-build`) are routed through `aur-untrusted.toml` (offline, strict
+#     seccomp, zero $HOME, fail-CLOSED) until explicitly trusted by the user.
+#   - Unknown/untrusted policies FAIL CLOSED (refuse to launch unsandboxed on error).
 #
-# USAGE: titan-exec-hook <command> [args...]
-#        titan-exec-hook --query <binary>    (print resolved policy, don't exec)
+# USAGE:
+#   titan-exec-hook <command> [args...]
+#   titan-exec-hook --query <binary>
+#   titan-exec-hook --trust <binary> [policy.toml]
+#   titan-exec-hook --untrust <binary>
+#   titan-exec-hook --list-quarantine
 
 set -uo pipefail
 
-POLICY_DIR="/etc/titan-sandbox/policies"
-SANDBOXD="/usr/local/bin/titan-sandboxd"
+POLICY_DIR="${TITAN_SANDBOX_POLICY_DIR:-/etc/titan-sandbox/policies}"
+SANDBOXD="${TITAN_SANDBOXD:-/usr/local/bin/titan-sandboxd}"
+QUARANTINE_LIST="${TITAN_AUR_QUARANTINE:-/etc/titan-sandbox/aur-quarantine.list}"
+TRUSTED_LIST="${TITAN_TRUSTED_LIST:-${XDG_CONFIG_HOME:-$HOME/.config}/titan-sandbox/trusted.list}"
 LOG="/var/log/titan-sandbox/exec.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
 
 # ─── Policy Resolution ────────────────────────────────────────────────────────
-# Maps binary name → policy file. Mirrors thm_sandbox_integration.h APP_POLICY_MAP.
 
 declare -A APP_POLICY=(
     # Browsers
@@ -62,97 +62,254 @@ declare -A APP_POLICY=(
     [wofi]="general-gui.toml"
 )
 
+lookup_trusted_override() {
+    local binary="$1"
+    [[ -f "$TRUSTED_LIST" ]] || return 1
+    local line b p
+    while IFS= read -r line; do
+        line="${line%%#*}"
+        [[ -z "${line// }" ]] && continue
+        read -r b p <<< "$line"
+        if [[ "$b" == "$binary" ]]; then
+            echo "${p:-general-gui.toml}"
+            return 0
+        fi
+    done < "$TRUSTED_LIST"
+    return 1
+}
+
+is_quarantined() {
+    local binary="$1"
+    [[ -f "$QUARANTINE_LIST" ]] || return 1
+    local line
+    while IFS= read -r line; do
+        line="${line%%#*}"
+        line="${line// /}"
+        [[ -z "$line" ]] && continue
+        if [[ "$line" == "$binary" ]]; then
+            return 0
+        fi
+    done < "$QUARANTINE_LIST"
+    return 1
+}
+
+is_policy_fail_closed() {
+    local policy_file="$1"
+    local base
+    base="$(basename "$policy_file")"
+    case "$base" in
+        unknown.toml|aur-untrusted.toml|aur-build.toml|browser.toml)
+            return 0
+            ;;
+    esac
+    if [[ -f "$policy_file" ]] && grep -Eq '^\s*fail_closed\s*=\s*true\b' "$policy_file"; then
+        return 0
+    fi
+    return 1
+}
+
 resolve_policy() {
     local binary
     binary="$(basename "$1")"
+
+    # 1. Explicit user trust override (promotes a quarantined AUR binary)
+    local trusted_pol=""
+    if trusted_pol="$(lookup_trusted_override "$binary")"; then
+        echo "${POLICY_DIR}/${trusted_pol}"
+        return 0
+    fi
+
+    # 2. Layer 4 AUR Auto-Quarantine list takes precedence over default unknown.toml
+    if is_quarantined "$binary"; then
+        echo "${POLICY_DIR}/aur-untrusted.toml"
+        return 0
+    fi
+
+    # 3. Built-in curated application policy map
     local policy="${APP_POLICY[$binary]:-unknown.toml}"
     echo "${POLICY_DIR}/${policy}"
 }
 
-# ─── Main ─────────────────────────────────────────────────────────────────────
+notify_blocked() {
+    local binary="$1"
+    local reason="$2"
+    echo "[titan-exec-hook] BLOCKED (fail-closed): $binary — $reason" >&2
+    echo "[$(date -Iseconds)] BLOCKED binary=$binary reason=$reason" >> "$LOG" 2>/dev/null || true
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -u critical "Titan Sandbox Blocked Launch" \
+            "Refused to run '$binary' unsandboxed ($reason)." 2>/dev/null || true
+    fi
+}
+
+# ─── Subcommands ──────────────────────────────────────────────────────────────
 
 if [[ $# -eq 0 ]]; then
     echo "Usage: titan-exec-hook <command> [args...]" >&2
+    echo "       titan-exec-hook --query <binary>" >&2
+    echo "       titan-exec-hook --trust <binary> [policy.toml]" >&2
+    echo "       titan-exec-hook --untrust <binary>" >&2
+    echo "       titan-exec-hook --list-quarantine" >&2
     exit 1
 fi
 
-# --query mode: just print the policy and exit
-if [[ "$1" == "--query" ]]; then
-    shift
-    binary="$(basename "${1:-unknown}")"
-    policy="$(resolve_policy "$binary")"
-    echo "Binary:  $binary"
-    echo "Policy:  $policy"
-    echo "Exists:  $(test -f "$policy" && echo yes || echo NO — using unknown.toml)"
-    exit 0
-fi
+case "$1" in
+    --query)
+        shift
+        binary="$(basename "${1:-unknown}")"
+        policy="$(resolve_policy "$binary")"
+        quar="no"
+        is_quarantined "$binary" && quar="yes"
+        trusted="no"
+        lookup_trusted_override "$binary" >/dev/null 2>&1 && trusted="yes"
+        fc="no"
+        is_policy_fail_closed "$policy" && fc="yes"
+        echo "Binary:      $binary"
+        echo "Policy:      $policy"
+        echo "Exists:      $(test -f "$policy" && echo yes || echo NO — using unknown.toml)"
+        echo "Quarantined: $quar"
+        echo "Trusted:     $trusted"
+        echo "FailClosed:  $fc"
+        exit 0
+        ;;
+    --trust)
+        shift
+        if [[ $# -lt 1 ]]; then
+            echo "Usage: titan-exec-hook --trust <binary> [policy.toml]" >&2
+            exit 1
+        fi
+        binary="$(basename "$1")"
+        pol="${2:-general-gui.toml}"
+        if [[ ! -f "${POLICY_DIR}/${pol}" ]]; then
+            echo "[titan-exec-hook] ERROR: Policy not found: ${POLICY_DIR}/${pol}" >&2
+            exit 1
+        fi
+        mkdir -p "$(dirname "$TRUSTED_LIST")"
+        touch "$TRUSTED_LIST"
+        # Replace any existing entry for this binary
+        tmp="$(mktemp)"
+        grep -Ev "^${binary}[[:space:]]" "$TRUSTED_LIST" > "$tmp" || true
+        echo "${binary} ${pol}" >> "$tmp"
+        mv "$tmp" "$TRUSTED_LIST"
+        echo "[titan-exec-hook] Trusted '${binary}' -> ${pol} (stored in ${TRUSTED_LIST})"
+        exit 0
+        ;;
+    --untrust)
+        shift
+        if [[ $# -lt 1 ]]; then
+            echo "Usage: titan-exec-hook --untrust <binary>" >&2
+            exit 1
+        fi
+        binary="$(basename "$1")"
+        if [[ -f "$TRUSTED_LIST" ]]; then
+            tmp="$(mktemp)"
+            grep -Ev "^${binary}[[:space:]]" "$TRUSTED_LIST" > "$tmp" || true
+            mv "$tmp" "$TRUSTED_LIST"
+        fi
+        echo "[titan-exec-hook] Removed trust override for '${binary}'"
+        exit 0
+        ;;
+    --list-quarantine)
+        echo "=== Quarantined AUR Binaries (${QUARANTINE_LIST}) ==="
+        if [[ -f "$QUARANTINE_LIST" ]]; then
+            grep -Ev '^\s*(#|$)' "$QUARANTINE_LIST" || echo "  (none)"
+        else
+            echo "  (none)"
+        fi
+        echo "=== User Trust Overrides (${TRUSTED_LIST}) ==="
+        if [[ -f "$TRUSTED_LIST" ]]; then
+            grep -Ev '^\s*(#|$)' "$TRUSTED_LIST" || echo "  (none)"
+        else
+            echo "  (none)"
+        fi
+        exit 0
+        ;;
+esac
+
+# ─── Execution Path ───────────────────────────────────────────────────────────
 
 CMD="$1"
 shift
 BINARY="$(basename "$CMD")"
 
-# Core system utilities, control panels, installers, and desktop shell overlays run directly unsandboxed
+# Core ArchTitan system utilities, control panels, installers, and desktop shell overlays
 case "$BINARY" in
-    archtitan-settings|titan-settings|calamares|launch-installer|titan-shell|titan-quicksettings|titan-menu|titan-sysmon|titan-spotlight|titan-tour|titan-powermenu)
+    archtitan-settings|titan-settings|calamares|launch-installer|titan-shell|titan-quicksettings|titan-menu|titan-sysmon|titan-spotlight|titan-tour|titan-powermenu|titan-aur-build|titan-aur-scan)
         exec "$CMD" "$@"
         ;;
 esac
 
 POLICY="$(resolve_policy "$BINARY")"
-
-# Fall back to unknown.toml if the resolved file doesn't exist
 if [[ ! -f "$POLICY" ]]; then
-    echo "[titan-exec-hook] WARNING: $POLICY not found — using unknown.toml" >&2
+    echo "[titan-exec-hook] WARNING: $POLICY not found — falling back to unknown.toml" >&2
     POLICY="${POLICY_DIR}/unknown.toml"
 fi
 
-# Set up per-app private directory (created if absent)
+FAIL_CLOSED=0
+if is_policy_fail_closed "$POLICY"; then
+    FAIL_CLOSED=1
+fi
+
+# Per-app private directory (created if absent)
 APP_PRIVATE_DIR="/var/titan-sandbox/apps/${BINARY}"
+mkdir -p "$APP_PRIVATE_DIR" 2>/dev/null || APP_PRIVATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/titan-sandbox/${BINARY}"
 mkdir -p "$APP_PRIVATE_DIR" 2>/dev/null || true
 
-# Project dir = caller's cwd
 PROJECT_DIR="${PWD}"
-
-# Log the launch attempt
 HOOK_PID=$$
-echo "[$(date -Iseconds)] EXEC binary=$BINARY policy=$(basename "$POLICY") cwd=$PROJECT_DIR pid=$HOOK_PID" >> "$LOG" 2>/dev/null || true
+echo "[$(date -Iseconds)] EXEC binary=$BINARY policy=$(basename "$POLICY") fail_closed=$FAIL_CLOSED cwd=$PROJECT_DIR pid=$HOOK_PID" >> "$LOG" 2>/dev/null || true
 
-# Check sandboxd is available
+# Check sandboxd availability
 if [[ ! -x "$SANDBOXD" ]]; then
-    echo "[titan-exec-hook] WARNING: titan-sandboxd not found at $SANDBOXD — running unsandboxed" >&2
+    if [[ "$FAIL_CLOSED" -eq 1 ]]; then
+        notify_blocked "$BINARY" "titan-sandboxd missing at $SANDBOXD"
+        exit 126
+    fi
+    echo "[titan-exec-hook] WARNING: titan-sandboxd not found — running unsandboxed ($BINARY)" >&2
     exec "$CMD" "$@"
 fi
 
-# On the live ISO, bypass sandboxd entirely.
-# pivot_root and mount namespaces are unreliable in the squashfs/overlayfs
-# environment — sandboxd silently fails, which kills all keybindings.
-# /run/archiso only exists on live mkarchiso media.
-if [[ -d /run/archiso ]]; then
-    echo "[titan-exec-hook] INFO: live ISO detected — running unsandboxed: $BINARY" >>/var/log/titan-sandbox/exec.log 2>/dev/null || true
+# On live ISO (/run/archiso), skip pivot_root for trusted desktop policies only;
+# NEVER silently bypass quarantined AUR binaries.
+if [[ -d /run/archiso ]] && [[ "$(basename "$POLICY")" != "aur-untrusted.toml" ]] && [[ "$(basename "$POLICY")" != "aur-build.toml" ]]; then
+    echo "[titan-exec-hook] INFO: live ISO detected — running unsandboxed: $BINARY" >> "$LOG" 2>/dev/null || true
     exec "$CMD" "$@"
 fi
 
-# Launch through the sandbox engine
 REGISTRY_DIR="/run/titan-sandbox"
 mkdir -p "$REGISTRY_DIR" 2>/dev/null || true
 
-# Run sandboxd — it forks the child into namespaces then waits for it.
-# Capture SANDBOX_PID= from its stdout and write to the registry so THM
-# can map original PID → box PID for cgroup assignment.
-# FALLBACK: If sandboxd fails for any reason (namespace errors, permission
-# denied, policy parse failure), launch the app directly unsandboxed.
-# This prevents silent keybinding death on the installed OS.
-if ("$SANDBOXD" "$POLICY" "$CMD" "$@" 2>>"$LOG" 2>/dev/null || "$SANDBOXD" "$POLICY" "$CMD" "$@") | \
+# Launch inside titan-sandboxd with per-app and project context
+set +e
+TITAN_SANDBOX_APP_DIR="$APP_PRIVATE_DIR" \
+TITAN_SANDBOX_PROJECT_DIR="$PROJECT_DIR" \
+TITAN_SANDBOX_EMIT_PID=1 \
+    "$SANDBOXD" "$POLICY" "$CMD" "$@" 2>>"$LOG" | \
 while IFS= read -r line; do
     if [[ "$line" == SANDBOX_PID=* ]]; then
         BOX_PID="${line#SANDBOX_PID=}"
         echo "ORIGINAL_PID=${HOOK_PID} BOX_PID=${BOX_PID} BINARY=${BINARY}" \
              >> "${REGISTRY_DIR}/registry" 2>/dev/null || true
         echo "[$(date -Iseconds)] SANDBOX_PID=$BOX_PID for ORIGINAL_PID=$HOOK_PID" >> "$LOG" 2>/dev/null || true
+    else
+        printf '%s\n' "$line"
     fi
-done; then
-    : # sandboxd succeeded
-else
-    echo "[titan-exec-hook] WARNING: sandboxd failed (exit $?) for $BINARY — launching unsandboxed" >>"$LOG" 2>/dev/null || true
+done
+SB_RC=${PIPESTATUS[0]}
+set -e
+
+if [[ "$SB_RC" -eq 0 ]]; then
+    exit 0
+fi
+
+# Exit codes 124..127 indicate sandbox setup failure (namespace/seccomp/landlock/exec).
+# Any other non-zero code is the sandboxed app's own normal exit status.
+if [[ "$SB_RC" -ge 124 && "$SB_RC" -le 127 ]]; then
+    if [[ "$FAIL_CLOSED" -eq 1 ]]; then
+        notify_blocked "$BINARY" "sandbox initialization failed (exit $SB_RC)"
+        exit "$SB_RC"
+    fi
+    echo "[titan-exec-hook] WARNING: sandbox setup failed (exit $SB_RC) for $BINARY — launching unsandboxed" >> "$LOG" 2>/dev/null || true
     exec "$CMD" "$@"
 fi
+
+exit "$SB_RC"
