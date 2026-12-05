@@ -201,44 +201,46 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 ---- GESTURES ----
 -------------------
 
--- Touchpad gestures on Hyprland's native engine (no third-party plugin).
--- 3-finger horizontal -> workspace prev/next (native 1:1 slide animation).
--- One swipe = exactly one workspace step: 1 -> 2 -> 3 ... and back 3 -> 2 -> 1.
+-- Touchpad gestures (imported from host Arch/Hyprland setup, native engine).
+-- 3-finger swipe -> move window, 3-finger pinch -> fullscreen.
+-- 4-finger horizontal -> workspace prev/next (native 1:1 slide animation).
+-- 4-finger up/down -> toggle quickshell overview.
 --
--- workspace_swipe_use_r is the important one. By default Hyprland resolves
--- the neighbour with "m+1"/"m-1" (open workspaces only, wrapping). Swiping off
--- an EMPTY workspace then finds nothing to the right (m+1 wraps back to 1) and
--- Hyprland refuses the swipe, so you got stuck on workspace 2. Going back,
+-- workspace_swipe_use_r is kept: by default Hyprland resolves the neighbour
+-- with "m+1"/"m-1" (open workspaces only, wrapping). Off an EMPTY workspace
+-- m+1 wraps back to 1 so the swipe refuses (stuck on workspace 2); going back,
 -- m-1 skipped destroyed empty workspaces (3 -> 1). "r+1"/"r-1" count empty
 -- workspaces too, so the step is always +/-1 and create_new materialises it.
--- workspace_swipe_forever is off so one long swipe can't overshoot by two.
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+hl.gesture({ fingers = 3, direction = "swipe", action = "move" })
+hl.gesture({ fingers = 3, direction = "pinch", action = "fullscreen" })
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
-hl.config({
-    gestures = {
-        workspace_swipe_use_r              = true,
-        workspace_swipe_create_new         = true,
-        workspace_swipe_forever            = false,
-        workspace_swipe_direction_lock     = true,
-        workspace_swipe_min_speed_to_force = 10,
-    }
+hl.gesture({
+    fingers = 4,
+    direction = "up",
+    action = function()
+        hl.dispatch(hl.dsp.global("quickshell:overviewWorkspacesToggle"))
+    end
+})
+hl.gesture({
+    fingers = 4,
+    direction = "down",
+    action = function()
+        hl.dispatch(hl.dsp.global("quickshell:overviewWorkspacesToggle"))
+    end
 })
 
--- 3-finger down -> close the active window.
-hl.gesture({ fingers = 3, direction = "down", action = "close" })
-
--- 3-finger up -> overview/search. Hyprland has no native Expo without a
--- plugin, so this reuses the same search UI as Super+Tab.
-hl.gesture({ fingers = 3, direction = "up", action = function()
-    hl.exec_cmd(sandboxed .. " " .. menu)
-end })
-
--- 4-finger up -> toggle the scratchpad.
-hl.gesture({ fingers = 4, direction = "up", action = "special", workspace_name = "magic" })
-
--- 4-finger down -> show desktop. Hyprland has no native minimise-all, so this
--- toggles a dedicated "showdesktop" special workspace.
-hl.gesture({ fingers = 4, direction = "down", action = "special", workspace_name = "showdesktop" })
+hl.config({
+    gestures = {
+        workspace_swipe_distance = 700,
+        workspace_swipe_cancel_ratio = 0.2,
+        workspace_swipe_min_speed_to_force = 5,
+        workspace_swipe_direction_lock = true,
+        workspace_swipe_direction_lock_threshold = 10,
+        workspace_swipe_create_new = true,
+        workspace_swipe_use_r = true,
+        workspace_swipe_forever = false,
+    }
+})
 
 -----------------------
 ---- LOOK AND FEEL ----
@@ -270,6 +272,16 @@ hl.config({
             inactive_border = "rgba(1e263888)",
         },
         layout = "dwindle",
+
+        -- Window snapping (Hyprland 0.57+). Combined with the 3-finger
+        -- "move" gesture: drag a window toward an edge and it snaps/tiles
+        -- into a left/right split, matching the host setup.
+        snap = {
+            enabled      = true,
+            window_gap   = 4,
+            monitor_gap  = 5,
+            respect_gaps = true,
+        },
     },
 
     -- Decoration -- blur, shadows, rounding
