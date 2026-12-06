@@ -29,6 +29,159 @@ from pathlib import Path
 # ─── Configuration ────────────────────────────────────────────────────────────
 ROTATION_INTERVAL = 4.5
 PAGES = ["media", "power", "window", "temperature", "datetime", "battery", "gpu"]
+AURORA_STOP_DEBOUNCE_SEC = 2.5
+
+WAYBAR_DIR        = Path.home() / ".config" / "waybar"
+WAYBAR_STYLE_CSS  = WAYBAR_DIR / "style.css"
+WAYBAR_AURORA_CSS = WAYBAR_DIR / "music-aurora.css"
+APPEARANCE_JSON   = Path.home() / ".config" / "archtitan" / "appearance.json"
+AURORA_DISABLE_F  = Path.home() / ".config" / "archtitan" / "no-waybar-rgb"
+
+AURORA_IDLE_CSS = (
+    "/* ArchTitan OS — Ambient RGB Aurora Liquid Glass Overlay (managed by titan-bar-daemon)\n"
+    " * Idle by default; dynamically populated while MPRIS media/music is playing. */\n"
+)
+
+# Slow 14s Northern-Lights / Liquid Glass RGB Aurora:
+# Whisper-subtle 6-11% glass tint + luminous specular rim — calm & readable while coding.
+AURORA_ACTIVE_CSS = """/* ArchTitan OS — Ambient RGB Aurora Liquid Glass Overlay (ACTIVE: music playing) */
+@keyframes titan-aurora-bar {
+    0% {
+        border-color: rgba(0, 210, 255, 0.44);
+        background-image: linear-gradient(
+            90deg,
+            rgba(0, 210, 255, 0.10) 0%,
+            rgba(99, 102, 241, 0.06) 50%,
+            rgba(52, 211, 153, 0.09) 100%
+        );
+        box-shadow:
+            inset 0 1px 0 0 rgba(0, 210, 255, 0.50),
+            inset 0 -1px 0 0 rgba(0, 0, 0, 0.18),
+            0 4px 18px rgba(0, 210, 255, 0.18);
+    }
+    25% {
+        border-color: rgba(129, 140, 248, 0.44);
+        background-image: linear-gradient(
+            90deg,
+            rgba(99, 102, 241, 0.10) 0%,
+            rgba(192, 132, 252, 0.07) 50%,
+            rgba(0, 210, 255, 0.09) 100%
+        );
+        box-shadow:
+            inset 0 1px 0 0 rgba(129, 140, 248, 0.50),
+            inset 0 -1px 0 0 rgba(0, 0, 0, 0.18),
+            0 4px 18px rgba(129, 140, 248, 0.18);
+    }
+    50% {
+        border-color: rgba(232, 121, 249, 0.44);
+        background-image: linear-gradient(
+            90deg,
+            rgba(168, 85, 247, 0.10) 0%,
+            rgba(244, 114, 182, 0.07) 50%,
+            rgba(99, 102, 241, 0.09) 100%
+        );
+        box-shadow:
+            inset 0 1px 0 0 rgba(232, 121, 249, 0.50),
+            inset 0 -1px 0 0 rgba(0, 0, 0, 0.18),
+            0 4px 18px rgba(232, 121, 249, 0.18);
+    }
+    75% {
+        border-color: rgba(52, 211, 153, 0.44);
+        background-image: linear-gradient(
+            90deg,
+            rgba(244, 114, 182, 0.09) 0%,
+            rgba(52, 211, 153, 0.07) 50%,
+            rgba(0, 210, 255, 0.10) 100%
+        );
+        box-shadow:
+            inset 0 1px 0 0 rgba(52, 211, 153, 0.50),
+            inset 0 -1px 0 0 rgba(0, 0, 0, 0.18),
+            0 4px 18px rgba(52, 211, 153, 0.18);
+    }
+    100% {
+        border-color: rgba(0, 210, 255, 0.44);
+        background-image: linear-gradient(
+            90deg,
+            rgba(0, 210, 255, 0.10) 0%,
+            rgba(99, 102, 241, 0.06) 50%,
+            rgba(52, 211, 153, 0.09) 100%
+        );
+        box-shadow:
+            inset 0 1px 0 0 rgba(0, 210, 255, 0.50),
+            inset 0 -1px 0 0 rgba(0, 0, 0, 0.18),
+            0 4px 18px rgba(0, 210, 255, 0.18);
+    }
+}
+
+@keyframes titan-aurora-pill {
+    0%   { border-color: rgba(0, 210, 255, 0.36); }
+    25%  { border-color: rgba(129, 140, 248, 0.36); }
+    50%  { border-color: rgba(232, 121, 249, 0.36); }
+    75%  { border-color: rgba(52, 211, 153, 0.36); }
+    100% { border-color: rgba(0, 210, 255, 0.36); }
+}
+
+window#waybar > box {
+    animation: titan-aurora-bar 14s ease-in-out infinite;
+}
+
+#custom-titan-center,
+#audio,
+#workspaces button.active {
+    animation: titan-aurora-pill 14s ease-in-out infinite;
+}
+"""
+
+_aurora_active: bool | None = None
+_aurora_last_playing_ts: float = 0.0
+
+
+def _aurora_enabled() -> bool:
+    if AURORA_DISABLE_F.exists():
+        return False
+    try:
+        if APPEARANCE_JSON.is_file():
+            cfg = json.loads(APPEARANCE_JSON.read_text(encoding="utf-8"))
+            if cfg.get("waybarMusicRgb") is False:
+                return False
+    except Exception:
+        pass
+    return True
+
+
+def _apply_waybar_aurora(active: bool, force: bool = False) -> None:
+    global _aurora_active
+    if not force and _aurora_active == active:
+        return
+    if not WAYBAR_DIR.is_dir():
+        _aurora_active = active
+        return
+    try:
+        content = AURORA_ACTIVE_CSS if active else AURORA_IDLE_CSS
+        tmp = WAYBAR_DIR / ".music-aurora.css.tmp"
+        tmp.write_text(content, encoding="utf-8")
+        os.replace(tmp, WAYBAR_AURORA_CSS)
+        if WAYBAR_STYLE_CSS.is_file():
+            # Trigger Waybar's reload_style_on_change without altering style.css
+            os.utime(WAYBAR_STYLE_CSS, None)
+        _aurora_active = active
+    except Exception:
+        pass
+
+
+def _update_waybar_aurora(is_playing: bool) -> None:
+    global _aurora_last_playing_ts
+    now = time.monotonic()
+    want_active = is_playing and _aurora_enabled()
+    if want_active:
+        _aurora_last_playing_ts = now
+        _apply_waybar_aurora(True)
+    else:
+        # 2.5s debounce avoids blinking off/on while skipping tracks
+        if _aurora_active is None:
+            _apply_waybar_aurora(False)
+        elif _aurora_active and (now - _aurora_last_playing_ts) >= AURORA_STOP_DEBOUNCE_SEC:
+            _apply_waybar_aurora(False)
 
 # ─── Shared State ─────────────────────────────────────────────────────────────
 state = {
@@ -289,8 +442,41 @@ except (AttributeError, OSError):
     pass
 
 # ─── MPRIS monitor ────────────────────────────────────────────────────────────
+def _query_mpris_player(pname: str):
+    dest = f"org.mpris.MediaPlayer2.{pname}"
+    mr = subprocess.run(
+        ["dbus-send", "--print-reply", f"--dest={dest}",
+         "/org/mpris/MediaPlayer2",
+         "org.freedesktop.DBus.Properties.GetAll",
+         "string:org.mpris.MediaPlayer2.Player"],
+        capture_output=True, text=True, timeout=3
+    )
+    out = mr.stdout
+
+    def _extract(pattern, default=""):
+        m = re.search(pattern, out, re.DOTALL)
+        return m.group(1) if m else default
+
+    title  = _extract(r'xesam:title[^\n]*\n\s+variant\s+string\s+"([^"]+)"')
+    artist = _extract(r'xesam:artist[^\n]*\n.*?string\s+"([^"]+)"')
+    album  = _extract(r'xesam:album[^\n]*\n\s+variant\s+string\s+"([^"]+)"')
+    status = _extract(r'PlaybackStatus[^\n]*\n\s+variant\s+string\s+"([^"]+)"', "Stopped")
+    pos_m  = re.search(r'Position[^\n]*\n\s+variant\s+int64\s+(\d+)', out)
+    len_m  = re.search(r'mpris:length[^\n]*\n\s+variant\s+int64\s+(\d+)', out)
+    return {
+        "pname": pname,
+        "title": title,
+        "artist": artist,
+        "album": album,
+        "status": status,
+        "position": int(pos_m.group(1)) if pos_m else 0,
+        "length": int(len_m.group(1)) if len_m else 0,
+    }
+
+
 def _mpris_monitor():
     while True:
+        is_playing = False
         try:
             r = subprocess.run(
                 ["dbus-send", "--print-reply", "--dest=org.freedesktop.DBus",
@@ -299,37 +485,28 @@ def _mpris_monitor():
             )
             players = re.findall(r'org\.mpris\.MediaPlayer2\.(\S+?)(?=\")', r.stdout)
 
-            if players:
-                pname = players[0]
-                dest  = f"org.mpris.MediaPlayer2.{pname}"
-                mr = subprocess.run(
-                    ["dbus-send", "--print-reply", f"--dest={dest}",
-                     "/org/mpris/MediaPlayer2",
-                     "org.freedesktop.DBus.Properties.GetAll",
-                     "string:org.mpris.MediaPlayer2.Player"],
-                    capture_output=True, text=True, timeout=3
-                )
-                out = mr.stdout
+            chosen = None
+            for pname in players:
+                try:
+                    info = _query_mpris_player(pname)
+                except Exception:
+                    continue
+                if chosen is None:
+                    chosen = info
+                if info["status"] == "Playing":
+                    chosen = info
+                    is_playing = True
+                    break
 
-                def _extract(pattern, default=""):
-                    m = re.search(pattern, out, re.DOTALL)
-                    return m.group(1) if m else default
-
-                title  = _extract(r'xesam:title[^\n]*\n\s+variant\s+string\s+"([^"]+)"')
-                artist = _extract(r'xesam:artist[^\n]*\n.*?string\s+"([^"]+)"')
-                album  = _extract(r'xesam:album[^\n]*\n\s+variant\s+string\s+"([^"]+)"')
-                status = _extract(r'PlaybackStatus[^\n]*\n\s+variant\s+string\s+"([^"]+)"', "Stopped")
-                pos_m  = re.search(r'Position[^\n]*\n\s+variant\s+int64\s+(\d+)', out)
-                len_m  = re.search(r'mpris:length[^\n]*\n\s+variant\s+int64\s+(\d+)', out)
-
+            if chosen:
                 with _lock:
-                    state["title"]       = title
-                    state["artist"]      = artist
-                    state["album"]       = album
-                    state["play_status"] = status
-                    state["position"]    = int(pos_m.group(1)) if pos_m else 0
-                    state["length"]      = int(len_m.group(1)) if len_m else 0
-                    state["player_name"] = pname
+                    state["title"]       = chosen["title"]
+                    state["artist"]      = chosen["artist"]
+                    state["album"]       = chosen["album"]
+                    state["play_status"] = chosen["status"]
+                    state["position"]    = chosen["position"]
+                    state["length"]      = chosen["length"]
+                    state["player_name"] = chosen["pname"]
             else:
                 with _lock:
                     state["title"]       = ""
@@ -337,7 +514,8 @@ def _mpris_monitor():
                     state["player_name"] = ""
         except Exception:
             pass
-        time.sleep(2)
+        _update_waybar_aurora(is_playing)
+        time.sleep(1.5)
 
 # ─── Hyprland active window monitor ──────────────────────────────────────────
 def _query_hyprland_active():
@@ -539,7 +717,16 @@ def _media_tick():
             emit()
 
 # ─── Main ─────────────────────────────────────────────────────────────────────
+def _sig_shutdown(signum, frame):
+    _apply_waybar_aurora(False, force=True)
+    sys.exit(0)
+
+
 def main():
+    signal.signal(signal.SIGTERM, _sig_shutdown)
+    signal.signal(signal.SIGINT,  _sig_shutdown)
+    _apply_waybar_aurora(False, force=True)
+
     runtime = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
     pid_path = Path(runtime) / "titan-bar-daemon.pid"
     try:
