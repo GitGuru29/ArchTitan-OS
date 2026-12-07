@@ -109,7 +109,7 @@ void ControlCenterController::initCatalog()
         entry("darkmode",    "Dark Mode",        "Display",      "left"),
         entry("dnd",         "Do Not Disturb",   "System",       "left"),
         entry("airplane",    "Airplane Mode",    "Connectivity", "left"),
-        entry("liquidity",   "Glass Liquidity",  "Performance",  "right"),
+        entry("liquidity",   "Titan Pulse",      "Performance",  "right"),
         entry("sharePanel",  "Titan Share Hub",  "Devices",      "right"),
         entry("events",      "Upcoming Events",  "System",       "right"),
     };

@@ -11,7 +11,7 @@ import "style"
  *
  * Floating two-column dark glassmorphism command surface with Catppuccin Mocha
  * foundations, electric indigo/violet illumination, real system telemetry,
- * Glass Liquidity (THM), Titan Share, Display/Audio controls, Upcoming Events,
+ * Titan Pulse (THM), Titan Share, Display/Audio controls, Upcoming Events,
  * full Edit Controls layout customization, and a detached floating action dock.
  */
 Window {
@@ -478,7 +478,7 @@ Window {
                             }
                         }
 
-                        // ── RIGHT COLUMN: Glass Liquidity + Titan Share + Upcoming Events ──
+                        // ── RIGHT COLUMN: Titan Pulse + Titan Share + Upcoming Events ──
                         ColumnLayout {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 450

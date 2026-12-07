@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../style"
 
 /**
- * TitanLiquidityCard — Signature ArchTitan "Glass Liquidity" THM Orchestration Card.
+ * TitanLiquidityCard — Signature ArchTitan "Titan Pulse" THM Orchestration Card.
  *
  * Visualizes live system resource telemetry (CPU, RAM, GPU, Power) with a smooth,
  * low-cost multi-ribbon luminous indigo/violet liquid energy wave driven by real load,
@@ -81,7 +81,7 @@ Rectangle {
                 RowLayout {
                     spacing: 8
                     Text {
-                        text: "Glass Liquidity"
+                        text: "Titan Pulse"
                         font.family: TitanTheme.fontFamily
                         font.pixelSize: TitanTheme.sizeTitle
                         font.weight: Font.DemiBold
