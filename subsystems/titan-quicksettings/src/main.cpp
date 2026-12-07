@@ -1,4 +1,4 @@
-#include <QGuiApplication>
+#include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -35,12 +35,12 @@ static void ensureDefaultConfig()
         //   panel_width:       drawer width in px (default 420)
         //   panel_height:      fallback height in px (used if stretch_to_bottom=false)
         //   stretch_to_bottom: stretch drawer from bar to workspace foot (default true)
-        cfg.setValue("top_margin",        8);
-        cfg.setValue("bottom_margin",      8);
-        cfg.setValue("right_margin",      14);
-        cfg.setValue("panel_width",      408);
-        cfg.setValue("panel_height",     680);
-        cfg.setValue("stretch_to_bottom", true);
+        cfg.setValue("top_margin",       14);
+        cfg.setValue("bottom_margin",    14);
+        cfg.setValue("right_margin",     14);
+        cfg.setValue("panel_width",      880);
+        cfg.setValue("panel_height",     652);
+        cfg.setValue("stretch_to_bottom", false);
         cfg.endGroup();
         cfg.sync();
         std::cout << "[titan-qs] Created default config: "
@@ -62,18 +62,21 @@ static LayoutConfig readConfig()
     QSettings cfg(configPath(), QSettings::IniFormat);
     cfg.beginGroup("layout");
     LayoutConfig lc;
-    lc.topMargin        = cfg.value("top_margin",        8).toInt();
-    lc.bottomMargin     = cfg.value("bottom_margin",      8).toInt();
-    lc.rightMargin      = cfg.value("right_margin",      14).toInt();
-    lc.panelWidth       = cfg.value("panel_width",      408).toInt();
-    lc.panelHeight      = cfg.value("panel_height",     680).toInt();
-    lc.stretchToBottom  = cfg.value("stretch_to_bottom", true).toBool();
+    lc.topMargin        = cfg.value("top_margin",       14).toInt();
+    lc.bottomMargin     = cfg.value("bottom_margin",    14).toInt();
+    lc.rightMargin      = cfg.value("right_margin",     14).toInt();
+    // Upgrade legacy narrow sidebar widths (< 760) to the new two-column Control Center width
+    int rawW            = cfg.value("panel_width",      880).toInt();
+    lc.panelWidth       = (rawW < 760) ? 880 : rawW;
+    lc.panelHeight      = cfg.value("panel_height",     652).toInt();
+    lc.stretchToBottom  = cfg.value("stretch_to_bottom", false).toBool();
     cfg.endGroup();
     return lc;
 }
 
 #include "ipcserver.h"
 #include "systemcontroller.h"
+#include "controlcentercontroller.h"
 #include "networkcontroller.h"
 #include "bluetoothcontroller.h"
 #include <malloc.h>
@@ -163,9 +166,9 @@ int main(int argc, char *argv[])
 
     ensureDefaultConfig();
 
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
     app.setApplicationName("titan-quicksettings");
-    app.setApplicationDisplayName("ArchTitan Quick Settings");
+    app.setApplicationDisplayName("ArchTitan Control Center");
     app.setOrganizationName("ArchTitan");
 
     std::signal(SIGINT, [](int) { QGuiApplication::quit(); });
@@ -202,12 +205,17 @@ int main(int argc, char *argv[])
     ipc.startServer();
 
     SystemController systemCtrl;
+    ControlCenterController ccCtrl;
     NetworkController netCtrl;
     BluetoothController btCtrl;
     AudioController audioCtrl;
     NightLightController nightCtrl;
     NotificationServer notifServer;
     MprisController mprisCtrl;
+
+    QObject::connect(&systemCtrl, &SystemController::statsChanged, &ccCtrl, [&systemCtrl, &ccCtrl]() {
+        ccCtrl.recordHostStats(systemCtrl.cpuUsage(), systemCtrl.ramUsage());
+    });
 
     QQmlApplicationEngine engine;
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
@@ -216,6 +224,7 @@ int main(int argc, char *argv[])
     engine.addImportPath(QCoreApplication::applicationDirPath() + QStringLiteral("/../../airootfs/usr/lib/qt6/qml"));
     auto *context = engine.rootContext();
     context->setContextProperty("systemCtrl", &systemCtrl);
+    context->setContextProperty("ccCtrl", &ccCtrl);
     context->setContextProperty("networkCtrl", &netCtrl);
     context->setContextProperty("bluetoothCtrl", &btCtrl);
     context->setContextProperty("btCtrl", &btCtrl);
@@ -236,54 +245,30 @@ int main(int argc, char *argv[])
         QQuickWindow *window = qobject_cast<QQuickWindow *>(obj);
         if (!window) return;
 
-        // Configure LayerShell on root window
+        // Configure LayerShell on root window — Centered floating Control Center below Waybar
         auto *layerWindow = LayerShellQt::Window::get(window);
         if (layerWindow) {
             auto lc = readConfig();
 
-            int screenHeight = QGuiApplication::primaryScreen()
-                                   ? QGuiApplication::primaryScreen()->geometry().height()
-                                   : 1080;
-            int availHeight = QGuiApplication::primaryScreen()
-                                  ? QGuiApplication::primaryScreen()->availableGeometry().height()
-                                  : screenHeight;
+            auto *scr = QGuiApplication::primaryScreen();
+            int availW = scr ? scr->availableGeometry().width()  : 1920;
+            int availH = scr ? scr->availableGeometry().height() : 1080;
 
-            int targetHeight = lc.panelHeight;
-            if (lc.stretchToBottom) {
-                // Stretch to foot of desktop workspace:
-                // Anchor Top + Right + Bottom so Hyprland pins both edges.
-                // Distance to workspace foot is availableGeometry height minus margins.
-                targetHeight = qMax(480, availHeight - lc.topMargin - lc.bottomMargin);
+            int targetW = qMin(lc.panelWidth,  qMax(680, availW - 32));
+            int targetH = qMin(lc.panelHeight, qMax(540, availH - 40));
 
-                layerWindow->setAnchors(LayerShellQt::Window::Anchors(
-                    LayerShellQt::Window::AnchorTop |
-                    LayerShellQt::Window::AnchorRight |
-                    LayerShellQt::Window::AnchorBottom
-                ));
-                layerWindow->setMargins(QMargins(0, lc.topMargin, lc.rightMargin, lc.bottomMargin));
-            } else {
-                targetHeight = qMax(460, qMin(lc.panelHeight, availHeight - 56));
-
-                layerWindow->setAnchors(LayerShellQt::Window::Anchors(
-                    LayerShellQt::Window::AnchorTop |
-                    LayerShellQt::Window::AnchorRight
-                ));
-                layerWindow->setMargins(QMargins(0, lc.topMargin, lc.rightMargin, 0));
-            }
-
+            layerWindow->setAnchors(LayerShellQt::Window::AnchorTop);
+            layerWindow->setMargins(QMargins(0, lc.topMargin, 0, 0));
             layerWindow->setLayer(LayerShellQt::Window::LayerOverlay);
-            layerWindow->setExclusiveZone(0); // 0 = don't claim space, still respect bar
+            layerWindow->setExclusiveZone(0);
             layerWindow->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
             layerWindow->setScope("titan-quicksettings");
 
-            window->setWidth(lc.panelWidth);
-            window->setHeight(targetHeight);
+            window->setWidth(targetW);
+            window->setHeight(targetH);
 
-            std::cout << "[titan-qs] Layout: top=" << lc.topMargin
-                      << " bottom=" << (lc.stretchToBottom ? lc.bottomMargin : 0)
-                      << " right=" << lc.rightMargin
-                      << " size=" << lc.panelWidth << "x" << targetHeight
-                      << " (stretchToBottom=" << (lc.stretchToBottom ? "true" : "false") << ")\n";
+            std::cout << "[titan-qs] Control Center layout: top=" << lc.topMargin
+                      << " size=" << targetW << "x" << targetH << "\n";
         }
 
         QObject::connect(&ipc, &IpcServer::toggleRequested, window, [window]() {

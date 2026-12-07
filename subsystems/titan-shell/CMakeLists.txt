@@ -29,6 +29,7 @@ set(SHELL_SOURCES
 
     # QuickSettings
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/systemcontroller.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/controlcentercontroller.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/networkcontroller.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/bluetoothcontroller.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/audiocontroller.cpp
@@ -62,6 +63,7 @@ set(SHELL_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-spotlight/src/clipboard.h
 
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/systemcontroller.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/controlcentercontroller.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/networkcontroller.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/bluetoothcontroller.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/audiocontroller.h

@@ -3,61 +3,60 @@ import QtQuick.Layouts
 import "../style"
 
 /**
- * TitanPowerBar — Sleek Inline Session & Power Action Strip.
+ * TitanPowerBar — Deliberate Session & Power Confirmation Strip (100% Vector Icons).
  *
- * Replaces the full-screen OneUIPowerMenu with a clean horizontal bar
- * (Lock · Sleep · Logout · Reboot · Shutdown) directly under the deck header.
+ * Requires explicit confirmation for destructive actions (Reboot / Power Off)
+ * and is disabled automatically while Edit Controls mode is active.
  */
 Rectangle {
     id: root
 
     signal closePanelRequested()
+    signal dismissBarRequested()
+
+    property string confirmAction: "" // "" | "reboot" | "poweroff"
 
     Layout.fillWidth: true
     implicitHeight: 54
     radius: TitanTheme.radiusCard
-    color: TitanTheme.bgCard
+    color: TitanTheme.bgInset
     border.width: 1
-    border.color: TitanTheme.borderHover
+    border.color: confirmAction.length > 0 ? TitanTheme.dangerRim : TitanTheme.borderHover
 
-    component PowerBtn: Rectangle {
+    component PwrBtn: Rectangle {
         id: pb
-        property string glyph: ""
+        property string iconName: ""
         property string label: ""
         property bool destructive: false
         signal triggered()
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        radius: 9
+        radius: 10
         color: ma.containsMouse
             ? (destructive ? TitanTheme.dangerFill : TitanTheme.bgCardHover)
             : "transparent"
         border.width: ma.containsMouse ? 1 : 0
         border.color: destructive ? TitanTheme.dangerRim : TitanTheme.borderHover
 
-        ColumnLayout {
+        RowLayout {
             anchors.centerIn: parent
-            spacing: 2
+            spacing: 7
 
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: pb.glyph
-                font.family: TitanTheme.monoFamily
-                font.pixelSize: 14
+            TitanIcon {
+                name: pb.iconName
+                size: 15
                 color: pb.destructive
                     ? (ma.containsMouse ? TitanTheme.danger : TitanTheme.textSecondary)
-                    : (ma.containsMouse ? TitanTheme.accent : TitanTheme.textPrimary)
-                renderType: Text.NativeRendering
+                    : (ma.containsMouse ? TitanTheme.violetBright : TitanTheme.textPrimary)
             }
 
             Text {
-                Layout.alignment: Qt.AlignHCenter
                 text: pb.label
                 font.family: TitanTheme.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: TitanTheme.sizeBody
                 font.weight: Font.Medium
-                color: pb.destructive && ma.containsMouse ? TitanTheme.danger : TitanTheme.textMuted
+                color: pb.destructive && ma.containsMouse ? TitanTheme.danger : TitanTheme.textPrimary
                 renderType: Text.NativeRendering
             }
         }
@@ -67,44 +66,95 @@ Rectangle {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                root.closePanelRequested()
-                pb.triggered()
-            }
+            onClicked: pb.triggered()
         }
     }
 
+    // Normal 5-action row
     RowLayout {
+        visible: root.confirmAction.length === 0
         anchors.fill: parent
-        anchors.margins: 5
-        spacing: 4
+        anchors.margins: 6
+        spacing: 6
 
-        PowerBtn {
-            glyph: "\uf023"
-            label: "Lock"
-            onTriggered: if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.lockSession()
+        PwrBtn {
+            iconName: "lock"; label: "Lock"
+            onTriggered: {
+                root.closePanelRequested()
+                if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.lockSession()
+            }
         }
-        PowerBtn {
-            glyph: "\uf186"
-            label: "Sleep"
-            onTriggered: if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.suspendSession()
+        PwrBtn {
+            iconName: "moon"; label: "Sleep"
+            onTriggered: {
+                root.closePanelRequested()
+                if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.suspendSession()
+            }
         }
-        PowerBtn {
-            glyph: "\uf2f5"
-            label: "Logout"
-            onTriggered: if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.logoutSession()
+        PwrBtn {
+            iconName: "logout"; label: "Log Out"
+            onTriggered: {
+                root.closePanelRequested()
+                if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.logoutSession()
+            }
         }
-        PowerBtn {
-            glyph: "\uf021"
-            label: "Reboot"
-            destructive: true
-            onTriggered: if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.rebootSystem()
+        PwrBtn {
+            iconName: "refresh"; label: "Reboot"; destructive: true
+            onTriggered: root.confirmAction = "reboot"
         }
-        PowerBtn {
-            glyph: "\uf011"
-            label: "Power"
-            destructive: true
-            onTriggered: if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.poweroffSystem()
+        PwrBtn {
+            iconName: "power"; label: "Shut Down"; destructive: true
+            onTriggered: root.confirmAction = "poweroff"
+        }
+    }
+
+    // Deliberate confirmation row for Reboot / Shut Down
+    RowLayout {
+        visible: root.confirmAction.length > 0
+        anchors.fill: parent
+        anchors.leftMargin: 14
+        anchors.rightMargin: 10
+        spacing: 10
+
+        TitanIcon { name: "power"; size: 17; color: TitanTheme.danger }
+
+        Text {
+            Layout.fillWidth: true
+            text: root.confirmAction === "reboot" ? "Confirm system reboot?" : "Confirm system shut down?"
+            font.family: TitanTheme.fontFamily
+            font.pixelSize: TitanTheme.sizeHeading
+            font.weight: Font.DemiBold
+            color: TitanTheme.textPrimary
+            renderType: Text.NativeRendering
+        }
+
+        Rectangle {
+            Layout.preferredWidth: 74; Layout.preferredHeight: 32; radius: 9
+            color: TitanTheme.bgCard; border.width: 1; border.color: TitanTheme.borderCard
+            Text { anchors.centerIn: parent; text: "Cancel"; font.pixelSize: 12; color: TitanTheme.textSecondary }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.confirmAction = "" }
+        }
+
+        Rectangle {
+            Layout.preferredWidth: 94; Layout.preferredHeight: 32; radius: 9
+            color: TitanTheme.danger
+            Text {
+                anchors.centerIn: parent
+                text: root.confirmAction === "reboot" ? "Reboot" : "Shut Down"
+                font.pixelSize: 12; font.weight: Font.DemiBold; color: "#FFFFFF"
+            }
+            MouseArea {
+                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    const act = root.confirmAction
+                    root.confirmAction = ""
+                    root.closePanelRequested()
+                    if (typeof systemCtrl !== "undefined" && systemCtrl) {
+                        if (act === "reboot") systemCtrl.rebootSystem()
+                        else systemCtrl.poweroffSystem()
+                    }
+                }
+            }
         }
     }
 }

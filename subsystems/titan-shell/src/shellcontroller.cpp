@@ -231,26 +231,21 @@ void ShellController::registerQuicksettingsWindow(QObject *obj)
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
         auto *screen = window->screen() ? window->screen() : QGuiApplication::primaryScreen();
+        int availWidth  = screen ? screen->availableGeometry().width()  : 1920;
         int availHeight = screen ? screen->availableGeometry().height() : 1080;
 
-        int topMargin = 8;
-        int bottomMargin = 8;
-        int rightMargin = 14;
-        int panelWidth = 408;
-        int targetHeight = qMax(480, availHeight - topMargin - bottomMargin);
+        int topMargin    = 14;
+        int targetWidth  = qMin(880, qMax(680, availWidth  - 32));
+        int targetHeight = qMin(652, qMax(540, availHeight - 40));
 
-        layer->setAnchors(LayerShellQt::Window::Anchors(
-            LayerShellQt::Window::AnchorTop |
-            LayerShellQt::Window::AnchorRight |
-            LayerShellQt::Window::AnchorBottom
-        ));
-        layer->setMargins(QMargins(0, topMargin, rightMargin, bottomMargin));
+        layer->setAnchors(LayerShellQt::Window::AnchorTop);
+        layer->setMargins(QMargins(0, topMargin, 0, 0));
         layer->setLayer(LayerShellQt::Window::LayerOverlay);
         layer->setExclusiveZone(0);
         layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
         layer->setScope(QStringLiteral("titan-quicksettings"));
 
-        window->setWidth(panelWidth);
+        window->setWidth(targetWidth);
         window->setHeight(targetHeight);
     }
 }

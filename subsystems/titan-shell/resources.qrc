@@ -44,18 +44,23 @@
         <file alias="qml/WindowTile.qml">../titan-workspace-hud/qml/WindowTile.qml</file>
     </qresource>
 
-    <!-- Quick Settings (Titan Control Deck) -->
+    <!-- Quick Settings (ArchTitan Control Center) -->
     <qresource prefix="/quicksettings">
         <file alias="qml/QuickSettingsWindow.qml">../titan-quicksettings/qml/QuickSettingsWindow.qml</file>
         <file alias="qml/style/TitanTheme.qml">../titan-quicksettings/qml/style/TitanTheme.qml</file>
         <file alias="qml/style/qmldir">../titan-quicksettings/qml/style/qmldir</file>
-        <file alias="qml/components/TitanTile.qml">../titan-quicksettings/qml/components/TitanTile.qml</file>
-        <file alias="qml/components/TitanSliderTrack.qml">../titan-quicksettings/qml/components/TitanSliderTrack.qml</file>
-        <file alias="qml/components/TitanMediaStrip.qml">../titan-quicksettings/qml/components/TitanMediaStrip.qml</file>
-        <file alias="qml/components/TitanQuickActions.qml">../titan-quicksettings/qml/components/TitanQuickActions.qml</file>
-        <file alias="qml/components/TitanInboxView.qml">../titan-quicksettings/qml/components/TitanInboxView.qml</file>
+        <file alias="qml/components/TitanIcon.qml">../titan-quicksettings/qml/components/TitanIcon.qml</file>
+        <file alias="qml/components/TitanSparkline.qml">../titan-quicksettings/qml/components/TitanSparkline.qml</file>
+        <file alias="qml/components/TitanHeaderStrip.qml">../titan-quicksettings/qml/components/TitanHeaderStrip.qml</file>
+        <file alias="qml/components/TitanControlTile.qml">../titan-quicksettings/qml/components/TitanControlTile.qml</file>
+        <file alias="qml/components/TitanSliderCard.qml">../titan-quicksettings/qml/components/TitanSliderCard.qml</file>
+        <file alias="qml/components/TitanLiquidityCard.qml">../titan-quicksettings/qml/components/TitanLiquidityCard.qml</file>
+        <file alias="qml/components/TitanShareCard.qml">../titan-quicksettings/qml/components/TitanShareCard.qml</file>
+        <file alias="qml/components/TitanEventsCard.qml">../titan-quicksettings/qml/components/TitanEventsCard.qml</file>
         <file alias="qml/components/TitanWifiDrawer.qml">../titan-quicksettings/qml/components/TitanWifiDrawer.qml</file>
-        <file alias="qml/components/TitanCalendarDrawer.qml">../titan-quicksettings/qml/components/TitanCalendarDrawer.qml</file>
+        <file alias="qml/components/TitanInboxView.qml">../titan-quicksettings/qml/components/TitanInboxView.qml</file>
         <file alias="qml/components/TitanPowerBar.qml">../titan-quicksettings/qml/components/TitanPowerBar.qml</file>
+        <file alias="qml/components/TitanEditLibrary.qml">../titan-quicksettings/qml/components/TitanEditLibrary.qml</file>
+        <file alias="qml/components/TitanAudioOutputsDrawer.qml">../titan-quicksettings/qml/components/TitanAudioOutputsDrawer.qml</file>
     </qresource>
 </RCC>

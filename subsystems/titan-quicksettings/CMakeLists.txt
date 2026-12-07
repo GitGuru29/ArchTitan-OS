@@ -15,6 +15,7 @@ set(SOURCES
     src/main.cpp
     src/ipcserver.cpp
     src/systemcontroller.cpp
+    src/controlcentercontroller.cpp
     src/networkcontroller.cpp
     src/bluetoothcontroller.cpp
     src/audiocontroller.cpp
@@ -27,6 +28,7 @@ set(SOURCES
 set(HEADERS
     src/ipcserver.h
     src/systemcontroller.h
+    src/controlcentercontroller.h
     src/networkcontroller.h
     src/bluetoothcontroller.h
     src/audiocontroller.h

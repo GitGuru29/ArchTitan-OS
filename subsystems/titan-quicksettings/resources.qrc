@@ -4,13 +4,18 @@
         <file>qml/QuickSettingsWindow.qml</file>
         <file>qml/style/TitanTheme.qml</file>
         <file>qml/style/qmldir</file>
-        <file>qml/components/TitanTile.qml</file>
-        <file>qml/components/TitanSliderTrack.qml</file>
-        <file>qml/components/TitanMediaStrip.qml</file>
-        <file>qml/components/TitanQuickActions.qml</file>
-        <file>qml/components/TitanInboxView.qml</file>
+        <file>qml/components/TitanIcon.qml</file>
+        <file>qml/components/TitanSparkline.qml</file>
+        <file>qml/components/TitanHeaderStrip.qml</file>
+        <file>qml/components/TitanControlTile.qml</file>
+        <file>qml/components/TitanSliderCard.qml</file>
+        <file>qml/components/TitanLiquidityCard.qml</file>
+        <file>qml/components/TitanShareCard.qml</file>
+        <file>qml/components/TitanEventsCard.qml</file>
         <file>qml/components/TitanWifiDrawer.qml</file>
-        <file>qml/components/TitanCalendarDrawer.qml</file>
+        <file>qml/components/TitanInboxView.qml</file>
         <file>qml/components/TitanPowerBar.qml</file>
+        <file>qml/components/TitanEditLibrary.qml</file>
+        <file>qml/components/TitanAudioOutputsDrawer.qml</file>
     </qresource>
 </RCC>
