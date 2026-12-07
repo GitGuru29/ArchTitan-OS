@@ -63,5 +63,6 @@
         <file alias="qml/components/TitanPowerBar.qml">../titan-quicksettings/qml/components/TitanPowerBar.qml</file>
         <file alias="qml/components/TitanEditLibrary.qml">../titan-quicksettings/qml/components/TitanEditLibrary.qml</file>
         <file alias="qml/components/TitanAudioOutputsDrawer.qml">../titan-quicksettings/qml/components/TitanAudioOutputsDrawer.qml</file>
+        <file alias="qml/shaders/titan_pulse.frag.qsb">../titan-quicksettings/qml/shaders/titan_pulse.frag.qsb</file>
     </qresource>
 </RCC>
