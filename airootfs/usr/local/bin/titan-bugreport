@@ -1,0 +1,485 @@
+#!/usr/bin/env bash
+# titan-bugreport — ArchTitan bug-finding / evidence capture tool
+#
+# Captures a point-in-time system snapshot AND (optionally) a live recording
+# of shell activity, journals, PipeWire/Hyprland/THM state, and resource
+# samples. Designed to run on the ArchTitan live USB ("pen") or an installed
+# system when reproducing bugs (audio stutter, workspace lag, freezes, etc.).
+#
+# Usage:
+#   titan-bugreport                      Snapshot only, write tarball and exit
+#   titan-bugreport --shell              Snapshot + background recording + record
+#                                        an interactive shell session (exit the
+#                                        shell to stop and package)
+#   titan-bugreport --record [SECONDS]   Snapshot + background recording for N
+#                                        seconds (default: 300), then package
+#   titan-bugreport --live               Snapshot + background recording until
+#                                        Ctrl-C, then package
+#   titan-bugreport --out DIR            Write bundle under DIR (default: see below)
+#   titan-bugreport --full-journal       Keep the whole boot journal (default caps it)
+#   titan-bugreport -h|--help            Show help
+#
+# Default output directory: $TITAN_BUGREPORT_DIR, else ~/titan-bugreports,
+# else /tmp. On a live USB /tmp is RAM-backed, so prefer a mounted disk.
+#
+# Output:
+#   <out>/titan-bugreport-<host>-<timestamp>/          (bundle directory)
+#   <out>/titan-bugreport-<host>-<timestamp>.tar.gz    (packaged bundle)
+
+set -uo pipefail
+
+ORIG_ARGV=("$@")
+MODE="snapshot"          # snapshot | shell | record | live
+DURATION=300
+OUT_BASE=""
+OUT_SET=0
+FULL_JOURNAL=0
+INTERVAL=5               # seconds between periodic samples
+HEAVY_EVERY=3            # heavy probes (hyprctl/wpctl/titan-hwm) every N samples
+SAMPLE_COUNT=0
+
+usage() {
+  sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
+  exit "${1:-0}"
+}
+
+log()  { printf '[titan-bugreport] %s\n' "$*" >&2; }
+warn() { printf '[titan-bugreport] WARN: %s\n' "$*" >&2; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --shell)    MODE="shell"; shift ;;
+    --record)   MODE="record"; if [[ "${2:-}" =~ ^[0-9]+$ ]]; then DURATION="$2"; shift 2; else shift; fi ;;
+    --live)     MODE="live"; shift ;;
+    --out)      OUT_BASE="${2:?--out needs a directory}"; OUT_SET=1; shift 2 ;;
+    --interval) INTERVAL="${2:?--interval needs seconds}"; shift 2 ;;
+    --full-journal) FULL_JOURNAL=1; shift ;;
+    -h|--help)  usage 0 ;;
+    *) warn "unknown argument: $1"; usage 2 ;;
+  esac
+done
+
+if [[ "$OUT_SET" -eq 0 ]]; then
+  if [[ -n "${TITAN_BUGREPORT_DIR:-}" ]]; then
+    OUT_BASE="$TITAN_BUGREPORT_DIR"
+  elif [[ -d /home/archtitan && -w /home/archtitan ]]; then
+    OUT_BASE="/home/archtitan/titan-bugreports"
+  elif [[ -n "${HOME:-}" && -d "$HOME" && -w "$HOME" ]]; then
+    OUT_BASE="$HOME/titan-bugreports"
+  else
+    OUT_BASE="/tmp"
+  fi
+fi
+
+TS="$(date +%Y%m%d-%H%M%S)"
+HOST="$(timeout 5 hostnamectl --static 2>/dev/null || hostname 2>/dev/null || echo unknown)"
+HOST="${HOST//[^A-Za-z0-9._-]/_}"
+BUNDLE="${OUT_BASE%/}/titan-bugreport-${HOST}-${TS}"
+mkdir -p "$BUNDLE"/{snapshot,live,logs,shell,meta}
+
+# Redact obvious secrets from environment dumps.
+redact_env() {
+  sed -E 's/(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|APIKEY|ACCESS_KEY|PRIVATE_KEY|AUTH|COOKIE|SESSION)=.*/\1=<redacted>/gI'
+}
+
+capture() {
+  # capture <name> <command...>  -> writes stdout+stderr to snapshot/<name>.txt
+  local name="$1"; shift
+  local out="$BUNDLE/snapshot/${name}.txt"
+  {
+    printf '$ %s\n' "$*"
+    printf '# ts=%s\n\n' "$(date -Is)"
+    "$@" 2>&1 || printf '\n[exit=%s]\n' "$?"
+  } > "$out"
+}
+
+capture_sh() {
+  # capture_sh <name> <shell-snippet>
+  local name="$1"; shift
+  local out="$BUNDLE/snapshot/${name}.txt"
+  {
+    printf '$ %s\n' "$*"
+    printf '# ts=%s\n\n' "$(date -Is)"
+    bash -c "$*" 2>&1 || printf '\n[exit=%s]\n' "$?"
+  } > "$out"
+}
+
+sample_heavy() {
+  local dir="$BUNDLE/live/samples"
+  local stamp="$1"
+  mkdir -p "$dir"
+  {
+    echo "=== HEAVY $stamp ==="
+    if have titan-hwm; then
+      echo "-- titan-hwm status --"; timeout 5 titan-hwm status 2>&1 | head -80
+      echo "-- titan-hwm slices --"; timeout 5 titan-hwm slices 2>&1 | head -160
+    fi
+    if have hyprctl; then
+      echo "-- hyprctl monitors --"; timeout 5 hyprctl monitors -j 2>&1 | head -120
+      echo "-- hyprctl activeworkspace --"; timeout 5 hyprctl activeworkspace -j 2>&1 | head -20
+    fi
+    if have wpctl; then
+      echo "-- wpctl status --"; timeout 5 wpctl status 2>&1 | head -100
+    fi
+  } >> "$dir/heavy.log" 2>&1
+}
+
+sample_once() {
+  local dir="$BUNDLE/live/samples"
+  mkdir -p "$dir"
+  SAMPLE_COUNT=$((SAMPLE_COUNT + 1))
+  local stamp; stamp="$(date -Is)"
+  {
+    echo "=== $stamp ==="
+    echo "-- load --"; cat /proc/loadavg 2>&1
+    echo "-- mem --"; free -h 2>&1
+    echo "-- psi --"
+    for f in cpu memory io; do echo "## $f"; cat "/proc/pressure/$f" 2>&1; done
+    echo "-- top cpu --"
+    ps -eo pid,ppid,stat,ni,psr,pcpu,pmem,etimes,comm,args --sort=-pcpu 2>&1 | head -25
+    echo "-- cgroup cpu.stat --"
+    for f in /sys/fs/cgroup/user.slice/cpu.stat \
+             /sys/fs/cgroup/user.slice/user-1000.slice/cpu.stat \
+             /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/cpu.stat; do
+      [[ -r "$f" ]] && { echo "## $f"; cat "$f"; }
+    done
+    echo "-- titan-hwm-daemon --"
+    ps -C titan-hwm-daemon -o pid,rss,pcpu,etimes,args 2>&1
+  } >> "$dir/samples.log" 2>&1
+
+  if (( SAMPLE_COUNT % HEAVY_EVERY == 0 )); then
+    sample_heavy "$stamp"
+  fi
+
+  # periodic compact line for quick graphing
+  {
+    local load1 rss_thm nproc
+    load1="$(awk '{print $1}' /proc/loadavg 2>/dev/null || echo ?)"
+    rss_thm="$(ps -C titan-hwm-daemon -o rss= 2>/dev/null | awk '{s+=$1} END{print s+0}')"
+    nproc="$(ps -e --no-headers 2>/dev/null | wc -l | tr -d ' ')"
+    printf '%s load1=%s thm_rss_kb=%s procs=%s\n' "$stamp" "$load1" "$rss_thm" "$nproc"
+  } >> "$dir/timeseries.log" 2>&1
+}
+
+collect_snapshot() {
+  log "collecting system snapshot -> $BUNDLE/snapshot/"
+  printf '%s\n' "$TS" > "$BUNDLE/meta/timestamp.txt"
+  printf '%s\n' "$HOST" > "$BUNDLE/meta/host.txt"
+  printf '%s\n' "$MODE" > "$BUNDLE/meta/mode.txt"
+
+  capture uname uname -a
+  capture os_release cat /etc/os-release
+  capture cmdline cat /proc/cmdline
+  capture uptime uptime
+  capture date date -Is
+  capture timedatectl timeout 5 timedatectl status
+  capture hostnamectl timeout 5 hostnamectl
+  capture boot_id cat /proc/sys/kernel/random/boot_id
+  capture kernel_cmdline cat /proc/cmdline
+  capture lscpu lscpu
+  capture meminfo cat /proc/meminfo
+  capture free free -h
+  capture psi_cpu cat /proc/pressure/cpu
+  capture psi_memory cat /proc/pressure/memory
+  capture psi_io cat /proc/pressure/io
+  capture mounts timeout 10 findmnt -A
+  capture lsblk timeout 10 lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL
+  capture df timeout 10 df -hT
+  capture cgroup_controllers cat /sys/fs/cgroup/cgroup.controllers
+  capture cgroup_subtree cat /sys/fs/cgroup/cgroup.subtree_control
+  capture_sh cgroup_user_slice 'for f in /sys/fs/cgroup/user.slice/cpu.stat /sys/fs/cgroup/user.slice/user-1000.slice/cpu.stat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/cpu.stat; do [ -r "$f" ] && echo "## $f" && cat "$f"; done'
+  capture ps ps -eo pid,ppid,user,stat,ni,psr,pcpu,pmem,etimes,cgroup,comm,args --sort=-pcpu
+  capture pstree pstree -aplnu
+  capture_sh env 'env | sort | sed -E "s/(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|APIKEY|ACCESS_KEY|PRIVATE_KEY|AUTH|COOKIE|SESSION)=.*/\1=<redacted>/gI"'
+  capture loginctl timeout 10 loginctl
+  capture loginctl_user timeout 10 loginctl show-user "${USER:-archtitan}"
+  capture systemd_failed timeout 10 systemctl --failed --no-pager
+  capture systemd_user_failed timeout 10 systemctl --user --failed --no-pager
+  capture systemd_status timeout 20 systemctl status --no-pager
+  capture systemd_user_status timeout 20 systemctl --user status --no-pager
+  capture_sh systemd_cgls 'timeout 15 systemd-cgls --no-pager 2>&1 | head -300'
+  capture_sh systemd_cgtop 'timeout 15 systemd-cgtop -b -n 1 --depth=3 2>&1 | head -120'
+  if [[ "$FULL_JOURNAL" -eq 1 ]]; then
+    capture journal_boot timeout 120 journalctl -b --no-pager -o short-iso-precise
+    capture journal_boot_err timeout 60 journalctl -b -p warning..alert --no-pager -o short-iso-precise
+  else
+    # Cap to keep live-USB RAM use sane; --full-journal opts out.
+    capture journal_boot timeout 60 journalctl -b -n 50000 --no-pager -o short-iso-precise
+    capture journal_boot_err timeout 60 journalctl -b -n 20000 -p warning..alert --no-pager -o short-iso-precise
+  fi
+  capture journal_recent timeout 30 journalctl --since "30 min ago" --no-pager -o short-iso-precise
+  capture dmesg timeout 10 dmesg -T
+  capture udev_errors timeout 15 udevadm info --export-db
+  capture lspci timeout 10 lspci -nnk
+  capture lsusb timeout 10 lsusb
+  capture gpu_drm ls -la /sys/class/drm/
+  capture_sh gpu_cards 'for c in /sys/class/drm/card*/device/{vendor,device,uevent,power_state}; do [ -r "$c" ] && echo "## $c" && cat "$c"; done'
+  capture glxinfo timeout 10 glxinfo -B
+  capture nvidia_smi timeout 10 nvidia-smi
+  capture sensors timeout 5 sensors
+  capture_sh temps 'for z in /sys/class/thermal/thermal_zone*/{type,temp}; do [ -r "$z" ] && printf "%s=%s\n" "$z" "$(cat "$z")"; done'
+  capture ip_addr ip addr
+  capture ip_route ip route
+  capture ss ss -tulpn
+  capture resolvectl timeout 5 resolvectl status
+  capture rfkill rfkill list
+  capture pacman_q timeout 30 pacman -Q
+  capture pacman_qe timeout 30 pacman -Qe
+
+  # Audio / compositor / THM (the usual suspects for this class of bug).
+  # Every probe is time-boxed: if Hyprland or PipeWire is wedged (the bug we
+  # are chasing), the report must still finish and package.
+  capture wpctl_status timeout 5 wpctl status
+  capture pw_metadata timeout 5 pw-metadata -n settings 0
+  capture pactl_info timeout 5 pactl info
+  capture pactl_sinks timeout 5 pactl list sinks
+  capture pactl_sink_inputs timeout 5 pactl list sink-inputs
+  capture pactl_sources timeout 5 pactl list sources
+  capture pactl_source_outputs timeout 5 pactl list source-outputs
+  capture_sh pw_top 'if command -v pw-top >/dev/null 2>&1; then timeout 5 pw-top -b -n 3; else echo "pw-top not found"; fi'
+
+  capture hyprctl_version timeout 5 hyprctl version
+  capture hyprctl_monitors timeout 5 hyprctl monitors
+  capture hyprctl_monitors_json timeout 5 hyprctl monitors -j
+  capture hyprctl_clients timeout 5 hyprctl clients
+  capture hyprctl_workspaces timeout 5 hyprctl workspaces
+  capture hyprctl_activeworkspace timeout 5 hyprctl activeworkspace
+  capture hyprctl_layers timeout 5 hyprctl layers
+  capture hyprctl_binds timeout 5 hyprctl binds
+  capture hyprctl_systeminfo timeout 5 hyprctl systeminfo
+
+  capture titan_hwm_status timeout 10 titan-hwm status
+  capture titan_hwm_status_once timeout 10 titan-hwm status --once
+  capture titan_hwm_slices timeout 10 titan-hwm slices
+  capture titan_hwm_explain timeout 10 titan-hwm explain
+  capture titan_hwm_pressure timeout 10 titan-hwm pressure
+  capture titan_hwm_features timeout 10 titan-hwm features
+  capture_sh titan_hwm_decisions 'timeout 5 titan-hwm decisions 2>&1 || true'
+  capture_sh titan_hwm_metrics 'timeout 3 titan-hwm metrics --once 2>&1 || true'
+  capture_sh titan_hwm_version 'timeout 5 titan-hwm --version 2>&1 || timeout 5 titan-hwm version 2>&1 || echo "no --version flag"'
+  capture systemctl_titan_hwm timeout 10 systemctl status titan-hwm --no-pager
+  capture systemctl_titan_hwm_user timeout 10 systemctl --user status titan-hwm --no-pager
+  capture journal_titan_hwm timeout 30 journalctl -u titan-hwm -b --no-pager -o short-iso-precise
+  capture journal_titan_hwm_user timeout 30 journalctl --user -u titan-hwm -b --no-pager -o short-iso-precise
+
+  # Tool versions + binary hashes (evidence: which build was running?)
+  {
+    echo "## tool versions"
+    for c in titan-hwm titan-hwm-daemon titan-browser titanbrowser titan-bugreport hyprctl pw-top pipewire wireplumber wpctl; do
+      p="$(command -v "$c" 2>/dev/null || true)"
+      [[ -n "$p" ]] || continue
+      if [[ "$c" == hyprctl ]]; then
+        v="$(hyprctl version 2>&1 | head -1 || true)"
+      else
+        v="$("$c" --version 2>&1 | head -1 || true)"
+      fi
+      printf '%s: %s\n' "$c" "$v"
+    done
+    echo
+    echo "## binary hashes"
+    for c in titan-hwm titan-hwm-daemon titan-browser titanbrowser titan-bugreport; do
+      p="$(command -v "$c" 2>/dev/null || true)"
+      [[ -n "$p" ]] && sha256sum "$p" 2>&1
+    done
+    echo
+    echo "## config hashes"
+    sha256sum /etc/titan-hwm/config 2>&1 || true
+  } > "$BUNDLE/snapshot/versions.txt" 2>&1
+
+  # Copy key config files (best effort)
+  mkdir -p "$BUNDLE/snapshot/config"
+  for f in \
+    /etc/titan-hwm/config \
+    /etc/os-release \
+    "$HOME/.config/hypr/hyprland.conf" \
+    "$HOME/.config/waybar/config.jsonc" \
+    "$HOME/.config/waybar/style.css"; do
+    [[ -r "$f" ]] && cp -a "$f" "$BUNDLE/snapshot/config/$(basename "$f")" 2>/dev/null || true
+  done
+
+  log "snapshot complete"
+}
+
+BG_PIDS=()
+SLEEP_PID=""
+
+start_background_recorders() {
+  log "starting background recorders (interval=${INTERVAL}s) -> $BUNDLE/live/"
+
+  # Continuous journals
+  journalctl -f -o short-iso-precise > "$BUNDLE/live/journal.follow.log" 2>&1 &
+  BG_PIDS+=($!)
+  journalctl --user -f -o short-iso-precise > "$BUNDLE/live/journal.user.follow.log" 2>&1 &
+  BG_PIDS+=($!)
+  dmesg -wT > "$BUNDLE/live/dmesg.follow.log" 2>&1 &
+  BG_PIDS+=($!)
+
+  # THM decision stream (if available)
+  if have titan-hwm; then
+    titan-hwm decisions > "$BUNDLE/live/titan-hwm.decisions.log" 2>&1 &
+    BG_PIDS+=($!)
+  fi
+
+  # PipeWire top (batch snapshots) if supported
+  if have pw-top; then
+    (
+      while true; do
+        printf '\n=== %s ===\n' "$(date -Is)"
+        timeout 5 pw-top -b -n 2 2>&1 || true
+        sleep "$INTERVAL"
+      done
+    ) > "$BUNDLE/live/pw-top.log" 2>&1 &
+    BG_PIDS+=($!)
+  fi
+
+  # Periodic sampler
+  (
+    while true; do
+      sample_once
+      sleep "$INTERVAL"
+    done
+  ) > "$BUNDLE/live/sampler.stderr.log" 2>&1 &
+  BG_PIDS+=($!)
+
+  printf '%s\n' "${BG_PIDS[@]:-}" > "$BUNDLE/meta/bg_pids.txt"
+}
+
+stop_background_recorders() {
+  local pid
+  if [[ -n "$SLEEP_PID" ]]; then
+    kill "$SLEEP_PID" >/dev/null 2>&1 || true
+    SLEEP_PID=""
+  fi
+  (( ${#BG_PIDS[@]} )) || return 0
+  # Kill children first while the parent is still alive (otherwise they are
+  # reparented to init and pkill -P can no longer find them), wait, then kill
+  # the parents. The pause is shorter than any sampler interval, so a loop
+  # cannot spawn a fresh child in between.
+  if have pkill; then
+    for pid in "${BG_PIDS[@]}"; do pkill -TERM -P "$pid" >/dev/null 2>&1 || true; done
+    sleep 0.25
+    for pid in "${BG_PIDS[@]}"; do pkill -KILL -P "$pid" >/dev/null 2>&1 || true; done
+  fi
+  for pid in "${BG_PIDS[@]}"; do
+    kill -TERM "$pid" >/dev/null 2>&1 || true
+  done
+  sleep 0.2
+  for pid in "${BG_PIDS[@]}"; do
+    kill -KILL "$pid" >/dev/null 2>&1 || true
+  done
+  BG_PIDS=()
+}
+
+write_readme() {
+  cat > "$BUNDLE/README.txt" <<EOF
+ArchTitan bug report bundle
+===========================
+host:        $HOST
+created:     $(date -Is)
+mode:        $MODE
+record_for:  $([[ "$MODE" == record ]] && echo "${DURATION}s" || echo "n/a")
+full_journal: $FULL_JOURNAL
+kernel:      $(uname -a)
+
+Layout
+------
+snapshot/    one-shot state: journals, PSI, cgroups, ps, audio, Hyprland, THM,
+             GPU, sensors, network, package list, configs.
+live/        continuous captures during recording: journal.follow.log,
+             dmesg.follow.log, pw-top.log, titan-hwm.decisions.log,
+             samples/samples.log and samples/timeseries.log.
+shell/       terminal transcript (session.typescript) + timing, if --shell.
+meta/        timestamp, host, mode, background PIDs, argv.
+logs/        reserved for tool output.
+
+Notes
+-----
+- Environment variables are redacted for common secret names, but review the
+  bundle before sharing it publicly.
+- Timestamps from journalctl use short-iso-precise for correlating stutter/lag
+  with workspace switches.
+- --full-journal was $([[ "$FULL_JOURNAL" -eq 1 ]] && echo "ON (entire boot journal)" || echo "OFF (journal capped; rerun with --full-journal for all)").
+EOF
+}
+
+package_bundle() {
+  local tarball="${BUNDLE}.tar.gz"
+  write_readme
+  printf '%s\n' "$0 ${ORIG_ARGV[*]:-}" > "$BUNDLE/meta/argv.txt"
+  uname -a > "$BUNDLE/meta/uname.txt" 2>&1 || true
+  log "packaging -> $tarball"
+  # Store relative paths for clean extraction.
+  ( cd "$(dirname "$BUNDLE")" && tar -czf "$(basename "$tarball")" "$(basename "$BUNDLE")" ) 2>"$BUNDLE/meta/tar.stderr" \
+    || warn "tar packaging failed (bundle dir still available at $BUNDLE)"
+  if [[ -f "$tarball" ]]; then
+    log "bundle:   $BUNDLE"
+    log "tarball:  $tarball"
+    printf '%s\n' "$tarball"
+  else
+    log "bundle:   $BUNDLE (tarball not created)"
+    printf '%s\n' "$BUNDLE"
+  fi
+}
+
+cleanup() {
+  local status=$?
+  trap - EXIT INT TERM
+  stop_background_recorders
+  # capture a final snapshot tail
+  sample_once >/dev/null 2>&1 || true
+  sample_heavy "$(date -Is)" >/dev/null 2>&1 || true
+  capture_sh final_ps 'ps -eo pid,stat,pcpu,pmem,etimes,comm,args --sort=-pcpu | head -60'
+  capture_sh final_journal_err 'timeout 20 journalctl -b -p warning..alert --since "10 min ago" --no-pager -o short-iso-precise | tail -200'
+  package_bundle
+  exit "$status"
+}
+
+main() {
+  log "mode=$MODE host=$HOST out=$BUNDLE"
+  collect_snapshot
+
+  case "$MODE" in
+    snapshot)
+      package_bundle
+      ;;
+    record)
+      trap cleanup EXIT INT TERM
+      start_background_recorders
+      log "recording for ${DURATION}s (Ctrl-C to stop early, bundle will still be packaged)"
+      # Sleep in the background and wait: a foreground `sleep` defers the
+      # signal trap until it returns, so Ctrl-C/TERM would hang the script.
+      sleep "$DURATION" & SLEEP_PID=$!
+      wait "$SLEEP_PID" 2>/dev/null || true
+      SLEEP_PID=""
+      # cleanup runs via trap
+      ;;
+    live)
+      trap cleanup EXIT INT TERM
+      start_background_recorders
+      log "live recording... press Ctrl-C to stop and package"
+      while true; do
+        sleep 3600 & SLEEP_PID=$!
+        wait "$SLEEP_PID" 2>/dev/null || true
+        SLEEP_PID=""
+      done
+      ;;
+    shell)
+      trap cleanup EXIT INT TERM
+      start_background_recorders
+      log "starting recorded shell (exit the shell to stop and package the bundle)"
+      log "shell transcript: $BUNDLE/shell/session.typescript"
+      # Use util-linux `script` to record the terminal session.
+      if have script; then
+        # -q quiet, -f flush, -T timing file for replay
+        script -q -f -T "$BUNDLE/shell/session.timing" "$BUNDLE/shell/session.typescript" || true
+      else
+        warn "'script' not found; falling back to plain shell (no terminal transcript)"
+        "${SHELL:-/bin/bash}" -i || true
+      fi
+      # cleanup runs via trap
+      ;;
+  esac
+}
+
+main "$@"
