@@ -235,8 +235,8 @@ void ShellController::registerQuicksettingsWindow(QObject *obj)
 
         int topMargin = 8;
         int bottomMargin = 8;
-        int rightMargin = 8;
-        int panelWidth = 450;
+        int rightMargin = 14;
+        int panelWidth = 408;
         int targetHeight = qMax(480, availHeight - topMargin - bottomMargin);
 
         layer->setAnchors(LayerShellQt::Window::Anchors(

@@ -44,47 +44,18 @@
         <file alias="qml/WindowTile.qml">../titan-workspace-hud/qml/WindowTile.qml</file>
     </qresource>
 
-    <!-- Quick Settings -->
+    <!-- Quick Settings (Titan Control Deck) -->
     <qresource prefix="/quicksettings">
         <file alias="qml/QuickSettingsWindow.qml">../titan-quicksettings/qml/QuickSettingsWindow.qml</file>
         <file alias="qml/style/TitanTheme.qml">../titan-quicksettings/qml/style/TitanTheme.qml</file>
         <file alias="qml/style/qmldir">../titan-quicksettings/qml/style/qmldir</file>
-        <file alias="qml/components/HavenIcon.qml">../titan-quicksettings/qml/components/HavenIcon.qml</file>
-        <file alias="qml/components/FocusRing.qml">../titan-quicksettings/qml/components/FocusRing.qml</file>
-        <file alias="qml/components/IconButton.qml">../titan-quicksettings/qml/components/IconButton.qml</file>
-        <file alias="qml/components/GridTile.qml">../titan-quicksettings/qml/components/GridTile.qml</file>
-        <file alias="qml/components/LevelSlider.qml">../titan-quicksettings/qml/components/LevelSlider.qml</file>
-        <file alias="qml/components/VolumeCard.qml">../titan-quicksettings/qml/components/VolumeCard.qml</file>
-        <file alias="qml/components/HeaderBar.qml">../titan-quicksettings/qml/components/HeaderBar.qml</file>
-        <file alias="qml/components/LargeToggleTile.qml">../titan-quicksettings/qml/components/LargeToggleTile.qml</file>
-        <file alias="qml/components/QuickToggleGrid.qml">../titan-quicksettings/qml/components/QuickToggleGrid.qml</file>
-        <file alias="qml/components/NotificationCard.qml">../titan-quicksettings/qml/components/NotificationCard.qml</file>
-        <file alias="qml/components/NotificationList.qml">../titan-quicksettings/qml/components/NotificationList.qml</file>
-        <file alias="qml/components/NotificationFooter.qml">../titan-quicksettings/qml/components/NotificationFooter.qml</file>
-        <file alias="qml/components/CalendarFooter.qml">../titan-quicksettings/qml/components/CalendarFooter.qml</file>
-        <file alias="qml/components/OneUISlider.qml">../titan-quicksettings/qml/components/OneUISlider.qml</file>
-        <file alias="qml/components/OneUIConnectivityTile.qml">../titan-quicksettings/qml/components/OneUIConnectivityTile.qml</file>
-        <file alias="qml/components/OneUICircleButton.qml">../titan-quicksettings/qml/components/OneUICircleButton.qml</file>
-        <file alias="qml/components/OneUISegmentTab.qml">../titan-quicksettings/qml/components/OneUISegmentTab.qml</file>
-        <file alias="qml/components/OneUINotificationCard.qml">../titan-quicksettings/qml/components/OneUINotificationCard.qml</file>
-        <file alias="qml/components/QuickSettingsCustomizer.qml">../titan-quicksettings/qml/components/QuickSettingsCustomizer.qml</file>
-        <file alias="qml/components/OneUIPowerMenu.qml">../titan-quicksettings/qml/components/OneUIPowerMenu.qml</file>
-        <file alias="qml/components/OneUIWifiPage.qml">../titan-quicksettings/qml/components/OneUIWifiPage.qml</file>
-        <file alias="qml/components/SquareMusicWidget.qml">../titan-quicksettings/qml/components/SquareMusicWidget.qml</file>
-        <file alias="qml/components/SquareConnectivityWidget.qml">../titan-quicksettings/qml/components/SquareConnectivityWidget.qml</file>
-        <file alias="qml/components/CircularActionGrid.qml">../titan-quicksettings/qml/components/CircularActionGrid.qml</file>
-        <file alias="qml/components/PerformanceWidget.qml">../titan-quicksettings/qml/components/PerformanceWidget.qml</file>
-        <file alias="qml/components/BatteryWidget.qml">../titan-quicksettings/qml/components/BatteryWidget.qml</file>
-        <file alias="qml/components/BannerMusicWidget.qml">../titan-quicksettings/qml/components/BannerMusicWidget.qml</file>
-        <file alias="qml/components/TitanHeader.qml">../titan-quicksettings/qml/components/TitanHeader.qml</file>
-        <file alias="qml/components/UnifiedConnectivityModule.qml">../titan-quicksettings/qml/components/UnifiedConnectivityModule.qml</file>
-        <file alias="qml/components/TitanSliderModule.qml">../titan-quicksettings/qml/components/TitanSliderModule.qml</file>
-        <file alias="qml/components/NowPlayingModule.qml">../titan-quicksettings/qml/components/NowPlayingModule.qml</file>
-        <file alias="qml/components/TitanActionTile.qml">../titan-quicksettings/qml/components/TitanActionTile.qml</file>
-        <file alias="qml/components/TitanActionGrid.qml">../titan-quicksettings/qml/components/TitanActionGrid.qml</file>
-        <file alias="qml/components/TitanPulseModule.qml">../titan-quicksettings/qml/components/TitanPulseModule.qml</file>
-        <file alias="qml/components/BentoSectionCard.qml">../titan-quicksettings/qml/components/BentoSectionCard.qml</file>
-        <file alias="qml/components/MacFocusClusterModule.qml">../titan-quicksettings/qml/components/MacFocusClusterModule.qml</file>
-        <file alias="qml/components/TitanFooterBar.qml">../titan-quicksettings/qml/components/TitanFooterBar.qml</file>
+        <file alias="qml/components/TitanTile.qml">../titan-quicksettings/qml/components/TitanTile.qml</file>
+        <file alias="qml/components/TitanSliderTrack.qml">../titan-quicksettings/qml/components/TitanSliderTrack.qml</file>
+        <file alias="qml/components/TitanMediaStrip.qml">../titan-quicksettings/qml/components/TitanMediaStrip.qml</file>
+        <file alias="qml/components/TitanQuickActions.qml">../titan-quicksettings/qml/components/TitanQuickActions.qml</file>
+        <file alias="qml/components/TitanInboxView.qml">../titan-quicksettings/qml/components/TitanInboxView.qml</file>
+        <file alias="qml/components/TitanWifiDrawer.qml">../titan-quicksettings/qml/components/TitanWifiDrawer.qml</file>
+        <file alias="qml/components/TitanCalendarDrawer.qml">../titan-quicksettings/qml/components/TitanCalendarDrawer.qml</file>
+        <file alias="qml/components/TitanPowerBar.qml">../titan-quicksettings/qml/components/TitanPowerBar.qml</file>
     </qresource>
 </RCC>

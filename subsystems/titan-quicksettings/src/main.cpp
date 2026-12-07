@@ -37,9 +37,9 @@ static void ensureDefaultConfig()
         //   stretch_to_bottom: stretch drawer from bar to workspace foot (default true)
         cfg.setValue("top_margin",        8);
         cfg.setValue("bottom_margin",      8);
-        cfg.setValue("right_margin",       8);
-        cfg.setValue("panel_width",      450);
-        cfg.setValue("panel_height",     720);
+        cfg.setValue("right_margin",      14);
+        cfg.setValue("panel_width",      408);
+        cfg.setValue("panel_height",     680);
         cfg.setValue("stretch_to_bottom", true);
         cfg.endGroup();
         cfg.sync();
@@ -64,9 +64,9 @@ static LayoutConfig readConfig()
     LayoutConfig lc;
     lc.topMargin        = cfg.value("top_margin",        8).toInt();
     lc.bottomMargin     = cfg.value("bottom_margin",      8).toInt();
-    lc.rightMargin      = cfg.value("right_margin",       8).toInt();
-    lc.panelWidth       = cfg.value("panel_width",      450).toInt();
-    lc.panelHeight      = cfg.value("panel_height",     720).toInt();
+    lc.rightMargin      = cfg.value("right_margin",      14).toInt();
+    lc.panelWidth       = cfg.value("panel_width",      408).toInt();
+    lc.panelHeight      = cfg.value("panel_height",     680).toInt();
     lc.stretchToBottom  = cfg.value("stretch_to_bottom", true).toBool();
     cfg.endGroup();
     return lc;
@@ -84,9 +84,11 @@ static LayoutConfig readConfig()
 
 int main(int argc, char *argv[])
 {
-    // Wayland configuration & GPU rendering (software backend can be set via env var if needed)
+    // Wayland configuration & GPU rendering (respect caller override e.g. offscreen tests)
     qputenv("QML_DISABLE_DISK_CACHE", "1");
-    qputenv("QT_QPA_PLATFORM", "wayland;xcb");
+    if (qgetenv("QT_QPA_PLATFORM").isEmpty()) {
+        qputenv("QT_QPA_PLATFORM", "wayland;xcb");
+    }
     qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 
     // Pre-check CLI arguments for fast socket command dispatch
