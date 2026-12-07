@@ -42,6 +42,7 @@ BINARIES=(
     "titan-cpu-bench"
     "titan-hwm"
     "titan-hwm-daemon"
+    "titan-bugreport"
 )
 
 for bin in "${BINARIES[@]}"; do
