@@ -35,7 +35,7 @@ class ControlCenterController : public QObject
     Q_PROPERTY(QVariantList ramHistory READ ramHistory NOTIFY telemetryChanged)
     Q_PROPERTY(QVariantList gpuHistory READ gpuHistory NOTIFY telemetryChanged)
 
-    // ── THM Performance Orchestration (Glass Liquidity) ──────────────────────
+    // ── THM Performance Orchestration (Titan Pulse) ──────────────────────────
     Q_PROPERTY(QString thmProfile READ thmProfile NOTIFY thmChanged)
     Q_PROPERTY(QString thmProfileDesc READ thmProfileDesc NOTIFY thmChanged)
     Q_PROPERTY(QString thmState READ thmState NOTIFY thmChanged) // applied | pending | unavailable | failed
@@ -124,10 +124,10 @@ public:
     bool reducedMotion() const { return m_reducedMotion; }
     int layoutRevision() const { return m_layoutRevision; }
 
+public slots:
     void setExpanded(bool exp);
     void setReducedMotion(bool reduced);
 
-public slots:
     // Panel lifecycle throttling (0% CPU when hidden)
     void setPanelVisible(bool visible);
     void recordHostStats(int cpuPct, int ramPct);

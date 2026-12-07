@@ -18,5 +18,6 @@
         <file>qml/components/TitanPowerBar.qml</file>
         <file>qml/components/TitanEditLibrary.qml</file>
         <file>qml/components/TitanAudioOutputsDrawer.qml</file>
+        <file>qml/shaders/titan_pulse.frag.qsb</file>
     </qresource>
 </RCC>
