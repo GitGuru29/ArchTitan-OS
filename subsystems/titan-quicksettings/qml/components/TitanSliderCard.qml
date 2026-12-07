@@ -29,7 +29,7 @@ Rectangle {
     signal outputClicked()
 
     Layout.fillWidth: true
-    implicitHeight: 58
+    implicitHeight: 56
     radius: 18
     color: TitanTheme.bgCard
     border.width: 1

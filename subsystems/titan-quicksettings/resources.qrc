@@ -9,6 +9,7 @@
         <file>qml/components/TitanHeaderStrip.qml</file>
         <file>qml/components/TitanControlTile.qml</file>
         <file>qml/components/TitanSliderCard.qml</file>
+        <file>qml/components/TitanMediaCard.qml</file>
         <file>qml/components/TitanLiquidityCard.qml</file>
         <file>qml/components/TitanShareCard.qml</file>
         <file>qml/components/TitanEventsCard.qml</file>

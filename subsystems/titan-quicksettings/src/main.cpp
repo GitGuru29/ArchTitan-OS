@@ -39,7 +39,7 @@ static void ensureDefaultConfig()
         cfg.setValue("bottom_margin",    14);
         cfg.setValue("right_margin",     14);
         cfg.setValue("panel_width",      920);
-        cfg.setValue("panel_height",     640);
+        cfg.setValue("panel_height",     668);
         cfg.setValue("stretch_to_bottom", false);
         cfg.endGroup();
         cfg.sync();
@@ -68,8 +68,8 @@ static LayoutConfig readConfig()
     // Upgrade legacy narrow sidebar widths (< 920) to the two-column Control Center width
     int rawW            = cfg.value("panel_width",      920).toInt();
     lc.panelWidth       = (rawW < 920) ? 920 : rawW;
-    int rawH            = cfg.value("panel_height",     640).toInt();
-    lc.panelHeight      = (rawH < 600) ? 640 : rawH;
+    int rawH            = cfg.value("panel_height",     668).toInt();
+    lc.panelHeight      = (rawH < 668) ? 668 : rawH;
     lc.stretchToBottom  = cfg.value("stretch_to_bottom", false).toBool();
     cfg.endGroup();
     return lc;

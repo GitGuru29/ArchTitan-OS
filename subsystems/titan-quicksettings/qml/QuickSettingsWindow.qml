@@ -18,7 +18,7 @@ Window {
     id: rootWindow
     title: "titan-quicksettings"
     width: 920
-    height: 640
+    height: 668
 
     flags: Qt.FramelessWindowHint
     color: "transparent"
@@ -53,6 +53,7 @@ Window {
         if (typeof networkCtrl !== "undefined" && networkCtrl) networkCtrl.refresh()
         if (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) bluetoothCtrl.refresh()
         if (typeof audioCtrl !== "undefined" && audioCtrl) audioCtrl.refresh()
+        if (typeof mprisCtrl !== "undefined" && mprisCtrl) mprisCtrl.refresh()
         if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.setPanelVisible(true)
     }
 
@@ -469,6 +470,11 @@ Window {
                             TitanAudioOutputsDrawer {
                                 visible: rootWindow.showAudioOutputs && rootWindow.isExpanded
                                 onCloseRequested: rootWindow.showAudioOutputs = false
+                            }
+
+                            // Native MPRIS Now Playing & Media Controls Card
+                            TitanMediaCard {
+                                visible: rootWindow.isExpanded
                             }
                         }
 
