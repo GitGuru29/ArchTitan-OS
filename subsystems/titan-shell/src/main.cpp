@@ -1,4 +1,4 @@
-#include <QGuiApplication>
+#include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -26,6 +26,7 @@
 #include "hyprlandcontroller.h"
 
 #include "systemcontroller.h"
+#include "controlcentercontroller.h"
 #include "networkcontroller.h"
 #include "bluetoothcontroller.h"
 #include "audiocontroller.h"
@@ -119,7 +120,7 @@ int main(int argc, char *argv[])
     }
     qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("titan-shell"));
     app.setApplicationDisplayName(QStringLiteral("ArchTitan Unified Desktop Shell"));
     app.setOrganizationName(QStringLiteral("ArchTitan"));
@@ -167,12 +168,17 @@ int main(int argc, char *argv[])
     HyprlandController hyprlandCtrl;
 
     SystemController systemCtrl;
+    ControlCenterController ccCtrl;
     NetworkController networkCtrl;
     BluetoothController bluetoothCtrl;
     AudioController audioCtrl;
     NightLightController nightLightCtrl;
     NotificationServer notifServer;
     MprisController mprisCtrl;
+
+    QObject::connect(&systemCtrl, &SystemController::statsChanged, &ccCtrl, [&systemCtrl, &ccCtrl]() {
+        ccCtrl.recordHostStats(systemCtrl.cpuUsage(), systemCtrl.ramUsage());
+    });
 
     // Connect IPC signals to shell controller
     QObject::connect(&ipc, &ShellIpc::spotlightToggleRequested, &shell, [&shell, &spotlightCtrl]() {
@@ -242,6 +248,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("hyprland"),       &hyprlandCtrl);
 
     ctx->setContextProperty(QStringLiteral("systemCtrl"),     &systemCtrl);
+    ctx->setContextProperty(QStringLiteral("ccCtrl"),         &ccCtrl);
     ctx->setContextProperty(QStringLiteral("networkCtrl"),    &networkCtrl);
     ctx->setContextProperty(QStringLiteral("bluetoothCtrl"),  &bluetoothCtrl);
     ctx->setContextProperty(QStringLiteral("btCtrl"),         &bluetoothCtrl);

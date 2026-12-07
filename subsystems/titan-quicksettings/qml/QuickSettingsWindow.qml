@@ -7,423 +7,651 @@ import "components"
 import "style"
 
 /**
- * titan-quicksettings — ArchTitan Samsung One UI 9.0 Dual-Panel Bento Center.
+ * QuickSettingsWindow — ArchTitan OS Control Center (v3.4-R1).
  *
- * Side-by-side Bento architecture:
- * Left: Quick Settings cluster (Clock, connectivity, 4-toggles, sliders, 8 actions, device pills)
- * Right: Notification & Media Hub (Notifications, live media player, clear all)
+ * Floating two-column dark glassmorphism command surface with Catppuccin Mocha
+ * foundations, electric indigo/violet illumination, real system telemetry,
+ * Glass Liquidity (THM), Titan Share, Display/Audio controls, Upcoming Events,
+ * full Edit Controls layout customization, and a detached floating action dock.
  */
 Window {
     id: rootWindow
     title: "titan-quicksettings"
-    width: showNotificationPanel ? 880 : 450
-    height: 720
+    width: 880
+    height: 652
 
     flags: Qt.FramelessWindowHint
     color: "transparent"
     visible: false
 
+    // ── Public IPC / Shell contract ──────────────────────────────────────────
     property bool drawerOpen: false
     property bool showNotificationPanel: false
-    property bool inPlaceEditMode: false
-    property alias editMode: rootWindow.inPlaceEditMode
-    property bool showPowerMenu: false
     property bool showWifiPage: false
+    property bool showPowerMenu: false
+    property bool showAudioOutputs: false
+    property bool showGlassAdjust: false
+    property bool inPlaceEditMode: false
 
-    onShowNotificationPanelChanged: {
-        rootWindow.width = showNotificationPanel ? 880 : 450;
+    onInPlaceEditModeChanged: {
+        if (typeof ccCtrl !== "undefined" && ccCtrl) {
+            if (inPlaceEditMode && !ccCtrl.editMode) ccCtrl.beginEdit()
+            else if (!inPlaceEditMode && ccCtrl.editMode) ccCtrl.cancelEdit()
+        }
+    }
+
+    onDrawerOpenChanged: {
+        if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.setPanelVisible(drawerOpen)
     }
 
     function openDrawer() {
-        closeTimer.stop();
-        drawerOpen = true;
-        rootWindow.visible = true;
-        rootWindow.requestActivate();
-        if (typeof systemCtrl !== "undefined" && systemCtrl) {
-            systemCtrl.refresh();
-        }
-        glassSilhouetteCanvas.requestPaint();
+        closeTimer.stop()
+        drawerOpen = true
+        rootWindow.visible = true
+        rootWindow.requestActivate()
+        if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.refresh()
+        if (typeof networkCtrl !== "undefined" && networkCtrl) networkCtrl.refresh()
+        if (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) bluetoothCtrl.refresh()
+        if (typeof audioCtrl !== "undefined" && audioCtrl) audioCtrl.refresh()
+        if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.setPanelVisible(true)
     }
 
     function closeDrawer() {
-        drawerOpen = false;
-        inPlaceEditMode = false;
-        showPowerMenu = false;
-        showWifiPage = false;
-        closeTimer.start();
+        if (typeof ccCtrl !== "undefined" && ccCtrl && ccCtrl.editMode) {
+            ccCtrl.cancelEdit()
+        }
+        drawerOpen = false
+        showWifiPage = false
+        showNotificationPanel = false
+        showPowerMenu = false
+        showAudioOutputs = false
+        showGlassAdjust = false
+        closeTimer.start()
     }
 
     function toggleDrawer() {
-        if (drawerOpen) {
-            closeDrawer();
-        } else {
-            openDrawer();
-        }
-    }
-
-    // ── Keyboard navigation ─────────────────────────────────────────────────
-    // The panel is fully usable without a mouse: Tab / Shift+Tab walk the
-    // tiles (each is activeFocusOnTab with a visible focus ring), arrows step
-    // through the same chain, and Enter / Space activate the focused tile.
-    function moveFocus(forward) {
-        const current = rootWindow.activeFocusItem;
-        const next = current
-                     ? current.nextItemInFocusChain(forward)
-                     : container.nextItemInFocusChain(forward);
-        if (next && next !== current) {
-            next.forceActiveFocus();
-        }
+        if (drawerOpen) closeDrawer()
+        else openDrawer()
     }
 
     Timer {
         id: closeTimer
-        interval: 280
+        interval: 180
         onTriggered: {
-            if (!drawerOpen) {
-                rootWindow.visible = false;
+            if (!drawerOpen) rootWindow.visible = false
+        }
+    }
+
+    // ── Live Controller Bindings ─────────────────────────────────────────────
+    readonly property bool isEditing:      (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.editMode : false
+    readonly property bool isExpanded:     (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.expanded : true
+    readonly property bool reducedMotion:  (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.reducedMotion : false
+    readonly property var  leftTilesModel: (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.leftTiles : []
+    readonly property var  rightCardsModel:(typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.rightCards : []
+
+    readonly property bool wifiOn:         (typeof networkCtrl !== "undefined" && networkCtrl) ? networkCtrl.wifiEnabled : false
+    readonly property bool wifiConnected:  (typeof networkCtrl !== "undefined" && networkCtrl) ? networkCtrl.connected : false
+    readonly property string wifiSsid:     (typeof networkCtrl !== "undefined" && networkCtrl) ? networkCtrl.ssid : ""
+
+    readonly property bool btOn:           (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) ? bluetoothCtrl.powered : false
+    readonly property bool btConnected:    (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) ? bluetoothCtrl.connected : false
+    readonly property string btStatus:     (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) ? bluetoothCtrl.statusText : "Off"
+
+    readonly property string thmProfile:   (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.thmProfile : "Balanced"
+    readonly property bool shareOn:        (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.shareActive : true
+    readonly property bool fwOn:           (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.firewallActive : false
+    readonly property bool fwAvail:        (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.firewallAvailable : false
+    readonly property bool fwBusy:         (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.firewallBusy : false
+    readonly property string fwStatus:     (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.firewallStatus : "Unavailable"
+
+    readonly property bool darkOn:         (typeof systemCtrl !== "undefined" && systemCtrl) ? systemCtrl.themeDark : true
+    readonly property bool dndOn:          (typeof notifServer !== "undefined" && notifServer) ? notifServer.dndActive : false
+    readonly property int  unreadCount:    (typeof notifServer !== "undefined" && notifServer) ? notifServer.totalCount : 0
+    readonly property bool airOn:          (typeof systemCtrl !== "undefined" && systemCtrl) ? systemCtrl.airplaneMode : false
+
+    readonly property int  dispBright:     (typeof systemCtrl !== "undefined" && systemCtrl) ? systemCtrl.brightness : 75
+    readonly property bool brightAvail:    (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.brightnessAvailable : true
+    readonly property int  soundVol:       (typeof audioCtrl !== "undefined" && audioCtrl) ? audioCtrl.sinkVolume : 60
+    readonly property bool soundMuted:     (typeof audioCtrl !== "undefined" && audioCtrl) ? audioCtrl.sinkMuted : false
+    readonly property string soundOutName: (typeof audioCtrl !== "undefined" && audioCtrl) ? audioCtrl.currentOutputName : "Volume"
+    readonly property int  glassVal:       (typeof systemCtrl !== "undefined" && systemCtrl) ? systemCtrl.glassOpacity : 45
+
+    function tileProps(key) {
+        switch (key) {
+            case "wifi":
+                return {
+                    icon: wifiOn ? "wifi" : "wifi-off",
+                    title: "Wi-Fi",
+                    sub: !wifiOn ? "Off" : (wifiConnected && wifiSsid.length > 0 ? wifiSsid : "Not connected"),
+                    active: wifiOn, disabled: false, busy: false, hasSub: true
+                }
+            case "bluetooth":
+                return {
+                    icon: "bluetooth",
+                    title: "Bluetooth",
+                    sub: !btOn ? "Off" : (btConnected && btStatus.length > 0 ? btStatus : "On"),
+                    active: btOn, disabled: false, busy: false, hasSub: false
+                }
+            case "performance":
+                return {
+                    icon: "pulse",
+                    title: "Performance Mode",
+                    sub: thmProfile,
+                    active: thmProfile === "Performance" || thmProfile === "System Dev",
+                    disabled: false, busy: false, hasSub: true
+                }
+            case "share":
+                return {
+                    icon: "share",
+                    title: "Titan Share",
+                    sub: shareOn ? "Active" : "Paused",
+                    active: shareOn, disabled: false, busy: false, hasSub: true
+                }
+            case "firewall":
+                return {
+                    icon: "shield",
+                    title: "Firewall",
+                    sub: fwStatus,
+                    active: fwOn, disabled: !fwAvail, busy: fwBusy, hasSub: true
+                }
+            case "darkmode":
+                return {
+                    icon: "moon",
+                    title: "Dark Mode",
+                    sub: darkOn ? "On" : "Light",
+                    active: darkOn, disabled: false, busy: false, hasSub: false
+                }
+            case "dnd":
+                return {
+                    icon: "dnd",
+                    title: "Do Not Disturb",
+                    sub: dndOn ? "On" : "Off",
+                    active: dndOn, disabled: false, busy: false, hasSub: false
+                }
+            case "airplane":
+                return {
+                    icon: "airplane",
+                    title: "Airplane Mode",
+                    sub: airOn ? "On" : "Off",
+                    active: airOn, disabled: false, busy: false, hasSub: false
+                }
+            default:
+                return { icon: "settings", title: key, sub: "", active: false, disabled: false, busy: false, hasSub: false }
+        }
+    }
+
+    function activateTile(key) {
+        switch (key) {
+            case "wifi":        if (typeof networkCtrl !== "undefined" && networkCtrl) networkCtrl.toggleWifi(); break
+            case "bluetooth":   if (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) bluetoothCtrl.toggleBluetooth(); break
+            case "performance": if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.cycleThmProfile(); break
+            case "share":       if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.toggleShare(); break
+            case "firewall":    if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.toggleFirewall(); break
+            case "darkmode":    if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.themeDark = !systemCtrl.themeDark; break
+            case "dnd":         if (typeof notifServer !== "undefined" && notifServer) notifServer.toggleDnd(); break
+            case "airplane":    if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.toggleAirplaneMode(); break
+        }
+    }
+
+    function openTileSubpanel(key) {
+        switch (key) {
+            case "wifi":
+                showNotificationPanel = false
+                showWifiPage = true
+                break
+            case "firewall":
+                if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.openFirewallSettings()
+                closeDrawer()
+                break
+            case "share":
+                if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.refreshShareDevices()
+                break
+            case "performance":
+                if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.cycleThmProfile()
+                break
+            default:
+                activateTile(key)
+        }
+    }
+
+    // ── Floating Stage ───────────────────────────────────────────────────────
+    Item {
+        id: stage
+        anchors.fill: parent
+        focus: true
+
+        Keys.onEscapePressed: {
+            if (rootWindow.isEditing) {
+                if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.cancelEdit()
+            } else if (rootWindow.showWifiPage) {
+                rootWindow.showWifiPage = false
+            } else if (rootWindow.showNotificationPanel) {
+                rootWindow.showNotificationPanel = false
+            } else if (rootWindow.showPowerMenu) {
+                rootWindow.showPowerMenu = false
+            } else if (rootWindow.showAudioOutputs) {
+                rootWindow.showAudioOutputs = false
+            } else if (rootWindow.showGlassAdjust) {
+                rootWindow.showGlassAdjust = false
+            } else {
+                rootWindow.closeDrawer()
+            }
+        }
+
+        // Click outside main panel / dock closes drawer
+        MouseArea {
+            anchors.fill: parent
+            onClicked: rootWindow.closeDrawer()
+        }
+
+        ColumnLayout {
+            id: rootStack
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 8
+            anchors.rightMargin: 8
+            spacing: 12
+
+            y: rootWindow.drawerOpen ? 0 : -14
+            opacity: rootWindow.drawerOpen ? 1.0 : 0.0
+            scale: rootWindow.drawerOpen ? 1.0 : 0.985
+
+            Behavior on y { enabled: !rootWindow.reducedMotion; NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+            Behavior on opacity { enabled: !rootWindow.reducedMotion; NumberAnimation { duration: 165; easing.type: Easing.OutCubic } }
+            Behavior on scale { enabled: !rootWindow.reducedMotion; NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+
+            // ═════════════════════════════════════════════════════════════════
+            //  MAIN FLOATING DARK GLASSMORPHISM CONTROL CENTER PANEL
+            // ═════════════════════════════════════════════════════════════════
+            Rectangle {
+                id: mainPanel
+                Layout.fillWidth: true
+                implicitHeight: Math.min(rootWindow.height - 68, panelCol.implicitHeight + 32)
+                radius: TitanTheme.radiusPanel
+                color: TitanTheme.bgPanel
+                border.width: 1.2
+                border.color: TitanTheme.borderPanel
+                clip: true
+
+                Behavior on implicitHeight {
+                    enabled: !rootWindow.reducedMotion
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
+
+                // Ambient subtle violet-indigo top-left glass luminance
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0;  color: TitanTheme.bgPanelTopTint }
+                        GradientStop { position: 0.38; color: "transparent" }
+                        GradientStop { position: 1.0;  color: Qt.rgba(0.18, 0.10, 0.42, TitanTheme.isDark ? 0.12 : 0.03) }
+                    }
+                }
+
+                // Top specular glass rim
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 24
+                    anchors.rightMargin: 24
+                    height: 1
+                    color: TitanTheme.borderTopSpec
+                }
+
+                // Absorb clicks inside the panel
+                MouseArea { anchors.fill: parent }
+
+                ColumnLayout {
+                    id: panelCol
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: 16
+                    spacing: 14
+
+                    // 1. HEADER — TITAN IDENTITY + TELEMETRY + TIME + BELL/GEAR
+                    TitanHeaderStrip {
+                        unreadCount: rootWindow.unreadCount
+                        inboxOpen: rootWindow.showNotificationPanel
+                        onIdentityClicked: {
+                            rootWindow.closeDrawer()
+                            if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.openAccountInfo()
+                        }
+                        onTelemetryClicked: (tab) => {
+                            rootWindow.closeDrawer()
+                            if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.openSysmonTab(tab)
+                        }
+                        onNotificationsClicked: {
+                            rootWindow.showWifiPage = false
+                            rootWindow.showNotificationPanel = !rootWindow.showNotificationPanel
+                        }
+                        onSettingsClicked: {
+                            rootWindow.closeDrawer()
+                            if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.openSettings()
+                        }
+                    }
+
+                    // 2. EDIT CONTROLS TOOLBAR (Section 3)
+                    TitanEditLibrary {
+                        visible: rootWindow.isEditing
+                    }
+
+                    // 3. DELIBERATE POWER CONFIRMATION BAR (never active in edit mode)
+                    TitanPowerBar {
+                        visible: rootWindow.showPowerMenu && !rootWindow.isEditing
+                        onClosePanelRequested: rootWindow.closeDrawer()
+                        onDismissBarRequested: rootWindow.showPowerMenu = false
+                    }
+
+                    // 4. OPTIONAL LIVE LIQUID GLASS OPACITY STRIP (from bottom dock)
+                    TitanSliderCard {
+                        visible: rootWindow.showGlassAdjust
+                        iconName: "layout"
+                        title: "Glass"
+                        subtitle: "Opacity"
+                        value: rootWindow.glassVal
+                        minValue: 10
+                        maxValue: 95
+                        onValueEdited: (v) => {
+                            if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.setGlassOpacity(v)
+                        }
+                    }
+
+                    // 5A. INLINE WI-FI NETWORK PICKER
+                    Item {
+                        visible: rootWindow.showWifiPage
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 420
+                        TitanWifiDrawer {
+                            anchors.fill: parent
+                            onCloseRequested: rootWindow.showWifiPage = false
+                        }
+                    }
+
+                    // 5B. INLINE NOTIFICATION CENTER
+                    Item {
+                        visible: rootWindow.showNotificationPanel && !rootWindow.showWifiPage
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 420
+                        TitanInboxView {
+                            anchors.fill: parent
+                            onCloseRequested: rootWindow.showNotificationPanel = false
+                        }
+                    }
+
+                    // 5C. MAIN TWO-COLUMN CONTROL CENTER GRID
+                    RowLayout {
+                        visible: !rootWindow.showWifiPage && !rootWindow.showNotificationPanel
+                        Layout.fillWidth: true
+                        spacing: 14
+
+                        // ── LEFT COLUMN: Quick System Controls + Display & Sound Sliders ──
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 380
+                            Layout.alignment: Qt.AlignTop
+                            spacing: 10
+
+                            // 2-Column Quick System Controls Grid
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: 2
+                                columnSpacing: 10
+                                rowSpacing: 10
+
+                                Repeater {
+                                    model: rootWindow.leftTilesModel
+
+                                    TitanControlTile {
+                                        readonly property var info: rootWindow.tileProps(modelData)
+                                        Layout.fillWidth: true
+                                        iconName:    info.icon
+                                        title:       info.title
+                                        subtitle:    info.sub
+                                        active:      info.active
+                                        disabled:    info.disabled
+                                        busy:        info.busy
+                                        hasSubpanel: info.hasSub
+                                        editMode:    rootWindow.isEditing
+                                        canMoveUp:   index > 0
+                                        canMoveDown: index < rootWindow.leftTilesModel.length - 1
+                                        sizeMode:    (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.widgetSize(modelData) : "standard"
+
+                                        onClicked:           rootWindow.activateTile(modelData)
+                                        onSubpanelClicked:   rootWindow.openTileSubpanel(modelData)
+                                        onMoveUpRequested:   if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveLeftTile(index, index - 1)
+                                        onMoveDownRequested: if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveLeftTile(index, index + 1)
+                                        onCycleSizeRequested:if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.cycleWidgetSize(modelData)
+                                        onRemoveRequested:   if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.removeWidget(modelData)
+                                    }
+                                }
+                            }
+
+                            // Display Brightness Card
+                            TitanSliderCard {
+                                visible: rootWindow.isExpanded
+                                iconName: "sun"
+                                title: "Display"
+                                subtitle: "Brightness"
+                                value: rootWindow.dispBright
+                                minValue: 5
+                                maxValue: 100
+                                available: rootWindow.brightAvail
+                                onValueEdited: (v) => {
+                                    if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.setBrightness(v)
+                                }
+                            }
+
+                            // Sound Volume Card + Inline Audio Output Device Switcher
+                            TitanSliderCard {
+                                visible: rootWindow.isExpanded
+                                iconName: "volume"
+                                title: "Sound"
+                                subtitle: rootWindow.soundOutName
+                                value: rootWindow.soundVol
+                                muted: rootWindow.soundMuted
+                                iconClickable: true
+                                showOutputButton: true
+                                onIconClicked: if (typeof audioCtrl !== "undefined" && audioCtrl) audioCtrl.toggleSinkMute()
+                                onOutputClicked: {
+                                    if (typeof audioCtrl !== "undefined" && audioCtrl) audioCtrl.refreshOutputs()
+                                    rootWindow.showAudioOutputs = !rootWindow.showAudioOutputs
+                                }
+                                onValueEdited: (v) => {
+                                    if (typeof audioCtrl !== "undefined" && audioCtrl) audioCtrl.setVolume(v)
+                                }
+                            }
+
+                            TitanAudioOutputsDrawer {
+                                visible: rootWindow.showAudioOutputs && rootWindow.isExpanded
+                                onCloseRequested: rootWindow.showAudioOutputs = false
+                            }
+                        }
+
+                        // ── RIGHT COLUMN: Glass Liquidity + Titan Share + Upcoming Events ──
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 448
+                            Layout.alignment: Qt.AlignTop
+                            spacing: 12
+
+                            Repeater {
+                                model: rootWindow.rightCardsModel
+
+                                Loader {
+                                    Layout.fillWidth: true
+                                    sourceComponent: {
+                                        if (modelData === "liquidity")  return liquidityComp
+                                        if (modelData === "sharePanel") return rootWindow.isExpanded ? shareComp : null
+                                        if (modelData === "events")     return rootWindow.isExpanded ? eventsComp : null
+                                        return null
+                                    }
+
+                                    property int cardIdx: index
+                                    property int cardTotal: rootWindow.rightCardsModel.length
+                                    property string cardKey: modelData
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ═════════════════════════════════════════════════════════════════
+            //  DETACHED FLOATING BOTTOM ACTION DOCK PILL
+            // ═════════════════════════════════════════════════════════════════
+            Rectangle {
+                id: bottomDock
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredHeight: 42
+                Layout.preferredWidth: dockRow.implicitWidth + 24
+                radius: TitanTheme.radiusPill
+                color: TitanTheme.bgDock
+                border.width: 1.2
+                border.color: TitanTheme.borderPanel
+
+                // Absorb clicks on dock
+                MouseArea { anchors.fill: parent }
+
+                component DockBtn: Rectangle {
+                    id: db
+                    property string iconName: ""
+                    property string tip: ""
+                    property bool active: false
+                    property bool danger: false
+                    signal triggered()
+
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 30
+                    radius: 10
+                    color: active ? TitanTheme.accentFill
+                         : (ma.containsMouse ? (danger ? TitanTheme.dangerFill : TitanTheme.bgCardHover) : "transparent")
+                    border.width: active ? 1 : 0
+                    border.color: TitanTheme.borderActive
+
+                    TitanIcon {
+                        anchors.centerIn: parent
+                        name: db.iconName
+                        size: 16
+                        color: db.danger && ma.containsMouse ? TitanTheme.danger
+                             : (db.active ? TitanTheme.violetBright : TitanTheme.textPrimary)
+                    }
+
+                    MouseArea {
+                        id: ma
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: db.triggered()
+                    }
+
+                    ToolTip.visible: ma.containsMouse && db.tip.length > 0
+                    ToolTip.delay: 300
+                    ToolTip.text: db.tip
+                }
+
+                component DockSep: Rectangle {
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: 16
+                    color: TitanTheme.divider
+                }
+
+                RowLayout {
+                    id: dockRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    DockBtn {
+                        iconName: "grid"
+                        tip: rootWindow.isEditing ? "Finish Editing" : "Edit Controls"
+                        active: rootWindow.isEditing
+                        onTriggered: {
+                            if (typeof ccCtrl !== "undefined" && ccCtrl) {
+                                if (ccCtrl.editMode) ccCtrl.saveEdit()
+                                else {
+                                    rootWindow.showPowerMenu = false
+                                    rootWindow.showWifiPage = false
+                                    rootWindow.showNotificationPanel = false
+                                    ccCtrl.beginEdit()
+                                }
+                            }
+                        }
+                    }
+
+                    DockSep {}
+
+                    DockBtn {
+                        iconName: "layout"
+                        tip: "Liquid Glass Opacity"
+                        active: rootWindow.showGlassAdjust
+                        onTriggered: rootWindow.showGlassAdjust = !rootWindow.showGlassAdjust
+                    }
+
+                    DockSep {}
+
+                    DockBtn {
+                        iconName: "power"
+                        tip: "Power & Session"
+                        active: rootWindow.showPowerMenu
+                        danger: true
+                        onTriggered: {
+                            if (!rootWindow.isEditing) rootWindow.showPowerMenu = !rootWindow.showPowerMenu
+                        }
+                    }
+
+                    DockSep {}
+
+                    DockBtn {
+                        iconName: rootWindow.isExpanded ? "chevron-up" : "chevron-down"
+                        tip: rootWindow.isExpanded ? "Compact View" : "Expand View"
+                        onTriggered: if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.setExpanded(!ccCtrl.expanded)
+                    }
+                }
             }
         }
     }
 
-    // ── Dual Bento Drawer Body (Slides in from right) ─────────────────────────
-    Item {
-        id: container
-        anchors.fill: parent
-
-        // Full keyboard operability: focus lands here when the drawer opens
-        // (the tiles are activeFocusOnTab and each draws a focus ring), Tab /
-        // Shift+Tab and the arrow keys step through the chain, Enter / Space
-        // activate, and Esc unwinds menu → edit → close.
-        focus: true
-        Keys.onEscapePressed: {
-            if (rootWindow.showPowerMenu) {
-                rootWindow.showPowerMenu = false;
-            } else if (rootWindow.showWifiPage) {
-                rootWindow.showWifiPage = false;
-            } else if (rootWindow.inPlaceEditMode) {
-                rootWindow.inPlaceEditMode = false;
-            } else {
-                rootWindow.closeDrawer();
-            }
+    // ── Right Column Dynamic Card Components ─────────────────────────────────
+    Component {
+        id: liquidityComp
+        TitanLiquidityCard {
+            animateWave: rootWindow.drawerOpen
+            editMode:    rootWindow.isEditing
+            canMoveUp:   parent ? parent.cardIdx > 0 : false
+            canMoveDown: parent ? parent.cardIdx < (parent.cardTotal - 1) : false
+            sizeMode:    (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.widgetSize("liquidity") : "standard"
+            onMoveUpRequested:   if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx - 1)
+            onMoveDownRequested: if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx + 1)
+            onRemoveRequested:   if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.removeWidget("liquidity")
         }
-        Keys.onRightPressed: (event) => { rootWindow.moveFocus(true);  event.accepted = true }
-        Keys.onUpPressed:    (event) => { rootWindow.moveFocus(false); event.accepted = true }
-        Keys.onLeftPressed:  (event) => { rootWindow.moveFocus(false); event.accepted = true }
-        Keys.onDownPressed:  (event) => { rootWindow.moveFocus(true);  event.accepted = true }
+    }
 
-        // Slide-in animation from the right
-        x: drawerOpen ? 0 : width + 50
-        Behavior on x {
-            NumberAnimation {
-                duration: 280
-                easing.type: Easing.OutBack
-                easing.overshoot: 1.12
-            }
+    Component {
+        id: shareComp
+        TitanShareCard {
+            editMode:    rootWindow.isEditing
+            canMoveUp:   parent ? parent.cardIdx > 0 : false
+            canMoveDown: parent ? parent.cardIdx < (parent.cardTotal - 1) : false
+            sizeMode:    (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.widgetSize("sharePanel") : "standard"
+            onMoveUpRequested:   if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx - 1)
+            onMoveDownRequested: if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx + 1)
+            onRemoveRequested:   if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.removeWidget("sharePanel")
         }
+    }
 
-        opacity: drawerOpen ? 1.0 : 0.0
-        Behavior on opacity {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-        }
-
-        RowLayout {
-            anchors.fill: parent
-            spacing: 12
-
-            // ═════════════════════════════════════════════════════════════════
-            //  PANEL 1: macOS Control Center Popover — Liquid Frosted Glass
-            // ═════════════════════════════════════════════════════════════════
-            Item {
-                Layout.preferredWidth: showNotificationPanel ? 430 : 430
-                Layout.fillWidth: !showNotificationPanel
-                Layout.fillHeight: true
-
-                // Click-away area below the floating popover
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: rootWindow.closeDrawer()
-                }
-
-                Item {
-                    id: leftCard
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: (rootWindow.showWifiPage || rootWindow.showPowerMenu)
-                            ? Math.min(parent.height, 560)
-                            : Math.min(parent.height, Math.max(400, bentoContent.implicitHeight) + bottleneckDock.implicitHeight + 36)
-                    Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                    readonly property int revision: (typeof systemCtrl !== "undefined" && systemCtrl) ? systemCtrl.tileVisibilityRevision : 0
-                    readonly property string actionGridMode: {
-                        var rev = revision;
-                        return (typeof systemCtrl !== "undefined" && systemCtrl)
-                               ? systemCtrl.getWidgetSize("actionGrid", "compact")
-                               : "compact";
-                    }
-
-                    // Stepped Bottleneck Geometry (matches archtitan_control_center_mockup)
-                    readonly property bool bottleneckActive: !rootWindow.showWifiPage && !rootWindow.showPowerMenu && (actionGridMode === "compact")
-                    readonly property real stepX: bottleneckActive ? 114 : 0
-                    readonly property real stepY: Math.max(120, height - bottleneckDock.implicitHeight - 18)
-
-                    onWidthChanged: glassSilhouetteCanvas.requestPaint()
-                    onHeightChanged: glassSilhouetteCanvas.requestPaint()
-                    onStepXChanged: glassSilhouetteCanvas.requestPaint()
-                    onStepYChanged: glassSilhouetteCanvas.requestPaint()
-
-                    // ── Stepped Bottleneck Frosted Glass Silhouette (Canvas) ──
-                    Canvas {
-                        id: glassSilhouetteCanvas
-                        anchors.fill: parent
-                        antialiasing: true
-
-                        property color bgCol: TitanTheme.bgWindow
-                        property color borderCol: TitanTheme.borderGlass
-                        onBgColChanged: requestPaint()
-                        onBorderColChanged: requestPaint()
-
-                        onPaint: {
-                            var ctx = getContext("2d");
-                            ctx.reset();
-
-                            var W = width - 1;
-                            var H = height - 1;
-                            var x0 = 0.5;
-                            var y0 = 0.5;
-                            var r = TitanTheme.radiusWindow;
-                            var sx = leftCard.stepX;
-                            var sy = Math.min(H - 40, Math.max(80, leftCard.stepY));
-                            var rBot = 18;
-                            var rInner = 16;
-
-                            ctx.beginPath();
-                            if (sx <= 1) {
-                                // Standard Full Rounded Rectangle (when Wi-Fi, Power, or Wide Grid active)
-                                ctx.moveTo(x0 + r, y0);
-                                ctx.lineTo(W - r, y0);
-                                ctx.arcTo(W, y0, W, y0 + r, r);
-                                ctx.lineTo(W, H - r);
-                                ctx.arcTo(W, H, W - r, H, r);
-                                ctx.lineTo(x0 + r, H);
-                                ctx.arcTo(x0, H, x0, H - r, r);
-                                ctx.lineTo(x0, y0 + r);
-                                ctx.arcTo(x0, y0, x0 + r, y0, r);
-                            } else {
-                                // Asymmetric Stepped "Bottleneck" Silhouette with Concave Fillet at (sx, sy)
-                                ctx.moveTo(x0 + r, y0);
-                                // Top edge -> Top-Right corner
-                                ctx.lineTo(W - r, y0);
-                                ctx.arcTo(W, y0, W, y0 + r, r);
-                                // Right edge -> Bottom-Right corner
-                                ctx.lineTo(W, H - r);
-                                ctx.arcTo(W, H, W - r, H, r);
-                                // Bottleneck bottom edge -> Bottleneck Bottom-Left corner (sx, H)
-                                ctx.lineTo(sx + rBot, H);
-                                ctx.arcTo(sx, H, sx, H - rBot, rBot);
-                                // Bottleneck left vertical wall up to Concave Inner Fillet (sx, sy)
-                                ctx.lineTo(sx, sy + rInner);
-                                ctx.arcTo(sx, sy, sx - rInner, sy, rInner);
-                                // Upper body bottom-left overhang -> Upper Body Bottom-Left corner (x0, sy)
-                                ctx.lineTo(x0 + r, sy);
-                                ctx.arcTo(x0, sy, x0, sy - r, r);
-                                // Left edge back up to Top-Left corner
-                                ctx.lineTo(x0, y0 + r);
-                                ctx.arcTo(x0, y0, x0 + r, y0, r);
-                            }
-                            ctx.closePath();
-
-                            ctx.fillStyle = bgCol;
-                            ctx.fill();
-
-                            ctx.lineWidth = 1.2;
-                            ctx.strokeStyle = borderCol;
-                            ctx.stroke();
-                        }
-                    }
-
-                    // Absorb clicks inside the upper body
-                    MouseArea {
-                        x: 0
-                        y: 0
-                        width: parent.width
-                        height: leftCard.stepY
-                    }
-
-                    // Absorb clicks inside the right-aligned bottleneck dock
-                    MouseArea {
-                        x: leftCard.stepX
-                        y: leftCard.stepY
-                        width: parent.width - leftCard.stepX
-                        height: parent.height - leftCard.stepY
-                    }
-
-                    // Main Upper Body + Stepped Bottleneck Layout
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 10
-
-                        // 1. Upper 2-Column Bento Body (Connectivity, Focus, Sliders, Media, Pulse)
-                        Flickable {
-                            id: bentoFlick
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: bentoContent.implicitHeight
-                            Layout.fillHeight: true
-                            contentWidth: width
-                            contentHeight: Math.max(height, bentoContent.implicitHeight)
-                            clip: true
-                            interactive: !rootWindow.inPlaceEditMode
-                            boundsBehavior: Flickable.StopAtBounds
-                            visible: !rootWindow.showWifiPage && !rootWindow.showPowerMenu
-
-                            function revealFocus() {
-                                var item = rootWindow.activeFocusItem;
-                                if (!item) return;
-
-                                var node = item;
-                                while (node && node !== contentItem) node = node.parent;
-                                if (node !== contentItem) return;
-
-                                var pad = 12;
-                                var y = item.mapToItem(contentItem, 0, 0).y;
-                                var h = item.height;
-                                var target = contentY;
-                                if (y - pad < contentY)
-                                    target = y - pad;
-                                else if (y + h + pad > contentY + height)
-                                    target = y + h + pad - height;
-                                var maxY = Math.max(0, contentHeight - height);
-                                contentY = Math.max(0, Math.min(maxY, target));
-                            }
-
-                            Connections {
-                                target: rootWindow
-                                function onActiveFocusItemChanged() { bentoFlick.revealFocus() }
-                            }
-
-                            ColumnLayout {
-                                id: bentoContent
-                                width: parent.width
-                                spacing: 8
-
-                                QuickToggleGrid {}
-                            }
-                        }
-
-                        // 2. Stepped Bottom-Right Bottleneck Dock (Utility Squircles + Calendar + Separator + Status Footer)
-                        ColumnLayout {
-                            id: bottleneckDock
-                            visible: !rootWindow.showWifiPage && !rootWindow.showPowerMenu
-                            Layout.fillWidth: true
-                            Layout.leftMargin: leftCard.bottleneckActive ? leftCard.stepX : 0
-                            spacing: 7
-
-                            // Utility Squircles Row (+ Add/Remove Tray in Edit Mode) inside the Bottleneck
-                            TitanActionGrid {
-                                Layout.fillWidth: true
-                            }
-
-                            // Collapsible Calendar Strip inside the Bottleneck ("Neck") Area
-                            CalendarFooter {
-                                Layout.fillWidth: true
-                            }
-
-                            // Subtle 1px Glass Separator Line inside the Bottleneck
-                            Rectangle {
-                                Layout.fillWidth: true
-                                height: 1
-                                color: Qt.rgba(1, 1, 1, 0.08)
-                            }
-
-                            // macOS Bottom Status & Controls Strip (Battery | Edit Controls | Settings & Power)
-                            TitanFooterBar {
-                                id: footerBar
-                                Layout.fillWidth: true
-                                inPlaceEditMode: rootWindow.inPlaceEditMode
-                                onEditRequested: {
-                                    rootWindow.inPlaceEditMode = !rootWindow.inPlaceEditMode;
-                                    if (rootWindow.inPlaceEditMode) rootWindow.showPowerMenu = false;
-                                }
-                                onSettingsRequested: {
-                                    if (typeof systemCtrl !== "undefined" && systemCtrl)
-                                        systemCtrl.openSettings();
-                                }
-                                onPowerRequested: {
-                                    rootWindow.showPowerMenu = !rootWindow.showPowerMenu;
-                                    if (rootWindow.showPowerMenu) rootWindow.inPlaceEditMode = false;
-                                }
-                            }
-                        }
-                    }
-
-                    // ── Inline Wi-Fi Network Picker Overlay ──────────────────
-                    OneUIWifiPage {
-                        id: wifiPageOverlay
-                        anchors.fill: parent
-                        visible: rootWindow.showWifiPage
-                        z: 98
-                        onCloseRequested: rootWindow.showWifiPage = false
-                    }
-
-                    // ── Inline Power & Session Overlay ───────────────────────
-                    OneUIPowerMenu {
-                        id: powerMenuOverlay
-                        anchors.fill: parent
-                        visible: rootWindow.showPowerMenu
-                        z: 99
-                        onCloseRequested: rootWindow.showPowerMenu = false
-                    }
-                }
-            }
-
-            // ═════════════════════════════════════════════════════════════════
-            //  PANEL 2: Notifications & Media Hub (Right) — Liquid Glass
-            // ═════════════════════════════════════════════════════════════════
-            Rectangle {
-                id: rightCard
-                visible: showNotificationPanel
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: TitanTheme.radiusWindow
-                border.color: TitanTheme.borderGlass
-                border.width: 1
-                clip: true
-
-                // Ambient vertical luminance gradient (macOS .ultraThinMaterial)
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: TitanTheme.isDark ?
-                            Qt.rgba(TitanTheme.bgWindow.r + 0.06, TitanTheme.bgWindow.g + 0.06, TitanTheme.bgWindow.b + 0.08, Math.min(0.95, 0.52 * TitanTheme.glassFactor)) :
-                            Qt.rgba(1.0, 1.0, 1.0, Math.min(0.95, 0.72 * TitanTheme.glassFactor))
-                    }
-                    GradientStop {
-                        position: 0.35
-                        color: TitanTheme.isDark ?
-                            Qt.rgba(TitanTheme.bgWindow.r, TitanTheme.bgWindow.g, TitanTheme.bgWindow.b, Math.min(0.95, 0.46 * TitanTheme.glassFactor)) :
-                            Qt.rgba(TitanTheme.bgWindow.r, TitanTheme.bgWindow.g, TitanTheme.bgWindow.b, Math.min(0.95, 0.60 * TitanTheme.glassFactor))
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: TitanTheme.isDark ?
-                            Qt.rgba(TitanTheme.bgWindow.r * 0.85, TitanTheme.bgWindow.g * 0.85, TitanTheme.bgWindow.b * 0.85, Math.min(0.95, 0.40 * TitanTheme.glassFactor)) :
-                            Qt.rgba(TitanTheme.bgWindow.r * 0.95, TitanTheme.bgWindow.g * 0.95, TitanTheme.bgWindow.b * 0.95, Math.min(0.95, 0.52 * TitanTheme.glassFactor))
-                    }
-                }
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 12
-
-                    // Notification Center & Embedded Media Player
-                    NotificationList {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                    }
-                }
-            }
+    Component {
+        id: eventsComp
+        TitanEventsCard {
+            editMode:    rootWindow.isEditing
+            canMoveUp:   parent ? parent.cardIdx > 0 : false
+            canMoveDown: parent ? parent.cardIdx < (parent.cardTotal - 1) : false
+            sizeMode:    (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.widgetSize("events") : "standard"
+            onMoveUpRequested:   if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx - 1)
+            onMoveDownRequested: if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx + 1)
+            onRemoveRequested:   if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.removeWidget("events")
         }
     }
 }

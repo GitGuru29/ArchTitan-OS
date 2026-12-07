@@ -459,6 +459,11 @@ void SystemController::openSettings()
     QProcess::startDetached("bash", {"-c", "archtitan-settings || gnome-control-center || systemsettings || xfce4-settings-manager"});
 }
 
+void SystemController::openSysmon()
+{
+    QProcess::startDetached("titan-sysmon", {"--toggle"});
+}
+
 void SystemController::openPowerMenu()
 {
     QProcess::startDetached("titan-powermenu", {});

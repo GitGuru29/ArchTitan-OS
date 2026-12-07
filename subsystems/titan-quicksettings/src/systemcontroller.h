@@ -90,6 +90,7 @@ public:
 public slots:
   void refresh();
   void openSettings();
+  void openSysmon();
   void openPowerMenu();
   void lockSession();
   void suspendSession();
