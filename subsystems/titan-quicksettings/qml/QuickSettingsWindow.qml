@@ -490,6 +490,7 @@ Window {
 
                                 Loader {
                                     Layout.fillWidth: true
+                                    visible: sourceComponent !== null
                                     sourceComponent: {
                                         if (modelData === "liquidity")  return liquidityComp
                                         if (modelData === "sharePanel") return rootWindow.isExpanded ? shareComp : null
@@ -629,7 +630,7 @@ Window {
             editMode:    rootWindow.isEditing
             canMoveUp:   parent ? parent.cardIdx > 0 : false
             canMoveDown: parent ? parent.cardIdx < (parent.cardTotal - 1) : false
-            sizeMode:    (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.widgetSize("liquidity") : "standard"
+            sizeMode:    !rootWindow.isExpanded ? "compactPanel" : ((typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.widgetSize("liquidity") : "standard")
             onMoveUpRequested:   if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx - 1)
             onMoveDownRequested: if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx + 1)
             onRemoveRequested:   if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.removeWidget("liquidity")

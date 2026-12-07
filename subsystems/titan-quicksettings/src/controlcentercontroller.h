@@ -124,10 +124,10 @@ public:
     bool reducedMotion() const { return m_reducedMotion; }
     int layoutRevision() const { return m_layoutRevision; }
 
+public slots:
     void setExpanded(bool exp);
     void setReducedMotion(bool reduced);
 
-public slots:
     // Panel lifecycle throttling (0% CPU when hidden)
     void setPanelVisible(bool visible);
     void recordHostStats(int cpuPct, int ramPct);
