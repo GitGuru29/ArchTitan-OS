@@ -3,10 +3,9 @@ import QtQuick.Layouts
 import "../style"
 
 /**
- * TitanHeaderStrip — ArchTitan OS Control Center Top Identity & Telemetry Bar.
+ * TitanHeaderStrip — ArchTitan OS Control Center Top Identity & Utility Bar.
  *
  * Left:   Circular ArchTitan "A" emblem + online dot + User Identity + "Rise, Titan."
- * Center: Live CPU / RAM / GPU telemetry capsule with mini violet sparklines
  * Right:  Live Date & Time + Notifications bell (w/ unread dot) + Settings gear
  */
 RowLayout {
@@ -21,12 +20,6 @@ RowLayout {
     signal settingsClicked()
 
     readonly property string userTitle: (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.displayName : "ArchTitan"
-    readonly property int cpuPct:       (typeof systemCtrl !== "undefined" && systemCtrl) ? systemCtrl.cpuUsage : 0
-    readonly property int ramPct:       (typeof systemCtrl !== "undefined" && systemCtrl) ? systemCtrl.ramUsage : 0
-    readonly property int gpuPct:       (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.gpuUsage : 0
-    readonly property var cpuHist:      (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.cpuHistory : []
-    readonly property var ramHist:      (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.ramHistory : []
-    readonly property var gpuHist:      (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.gpuHistory : []
 
     property string dateLabel: Qt.formatDate(new Date(), "ddd, MMM d")
     property string timeLabel: Qt.formatTime(new Date(), "h:mm AP")
@@ -147,105 +140,7 @@ RowLayout {
 
     Item { Layout.fillWidth: true }
 
-    // ── 2. Live Telemetry Capsule (CPU · RAM · GPU w/ Mini Sparklines) ───────
-    Rectangle {
-        Layout.preferredWidth: 274
-        Layout.preferredHeight: 54
-        radius: 16
-        color: teleMa.containsMouse ? TitanTheme.bgCardHover : TitanTheme.bgCard
-        border.width: 1
-        border.color: teleMa.containsMouse ? TitanTheme.borderHover : TitanTheme.borderCard
-
-        Behavior on color { ColorAnimation { duration: 130 } }
-
-        MouseArea {
-            id: teleMa
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.telemetryClicked("overview")
-        }
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            anchors.topMargin: 7
-            anchors.bottomMargin: 6
-            spacing: 12
-
-            // CPU
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 3
-
-                RowLayout {
-                    spacing: 5
-                    TitanIcon { name: "cpu"; size: 15; color: TitanTheme.violetBright }
-                    ColumnLayout {
-                        spacing: 0
-                        Text { text: "CPU"; font.family: TitanTheme.fontFamily; font.pixelSize: 9; color: TitanTheme.textMuted; renderType: Text.NativeRendering }
-                        Text { text: root.cpuPct + "%"; font.family: TitanTheme.monoFamily; font.pixelSize: 12; font.weight: Font.DemiBold; color: TitanTheme.textPrimary; renderType: Text.NativeRendering }
-                    }
-                }
-
-                TitanSparkline {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 13
-                    samples: root.cpuHist
-                    lineColor: TitanTheme.violetBright
-                }
-            }
-
-            // RAM
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 3
-
-                RowLayout {
-                    spacing: 5
-                    TitanIcon { name: "ram"; size: 15; color: TitanTheme.violetBright }
-                    ColumnLayout {
-                        spacing: 0
-                        Text { text: "RAM"; font.family: TitanTheme.fontFamily; font.pixelSize: 9; color: TitanTheme.textMuted; renderType: Text.NativeRendering }
-                        Text { text: root.ramPct + "%"; font.family: TitanTheme.monoFamily; font.pixelSize: 12; font.weight: Font.DemiBold; color: TitanTheme.textPrimary; renderType: Text.NativeRendering }
-                    }
-                }
-
-                TitanSparkline {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 13
-                    samples: root.ramHist
-                    lineColor: TitanTheme.indigo
-                }
-            }
-
-            // GPU
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 3
-
-                RowLayout {
-                    spacing: 5
-                    TitanIcon { name: "gpu"; size: 15; color: TitanTheme.violetBright }
-                    ColumnLayout {
-                        spacing: 0
-                        Text { text: "GPU"; font.family: TitanTheme.fontFamily; font.pixelSize: 9; color: TitanTheme.textMuted; renderType: Text.NativeRendering }
-                        Text { text: root.gpuPct + "%"; font.family: TitanTheme.monoFamily; font.pixelSize: 12; font.weight: Font.DemiBold; color: TitanTheme.textPrimary; renderType: Text.NativeRendering }
-                    }
-                }
-
-                TitanSparkline {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 13
-                    samples: root.gpuHist
-                    lineColor: TitanTheme.violet
-                }
-            }
-        }
-    }
-
-    // ── 3. Date / Time + Notifications Bell + Settings Gear ──────────────────
+    // ── 2. Date / Time + Notifications Bell + Settings Gear ──────────────────
     RowLayout {
         spacing: 12
 
