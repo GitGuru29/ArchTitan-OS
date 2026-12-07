@@ -101,6 +101,16 @@ Item {
                 return "M10 4 L5 4 L5 20 L10 20 M14 8 L19 12 L14 16 M19 12 L9 12"
             case "crown":
                 return "M3 18 L5 8 L9.5 12.5 L12 6.5 L14.5 12.5 L19 8 L21 18 Z"
+            case "play":
+                return "M7 5 L19 12 L7 19 Z"
+            case "pause":
+                return "M6 5 L10 5 L10 19 L6 19 Z M14 5 L18 5 L18 19 L14 19 Z"
+            case "prev":
+                return "M6 6 L6 18 M18 6 L9 12 L18 18 Z"
+            case "next":
+                return "M18 6 L18 18 M6 6 L15 12 L6 18 Z"
+            case "music":
+                return "M9 18 A2.5 2.5 0 1 1 9 13 A2.5 2.5 0 1 1 9 18 Z M18 16 A2.5 2.5 0 1 1 18 11 A2.5 2.5 0 1 1 18 16 Z M11.5 15.5 L11.5 5.5 L20.5 3.5 L20.5 13.5"
             default:
                 return "M12 5 A7 7 0 1 1 12 19 A7 7 0 1 1 12 5 Z"
         }

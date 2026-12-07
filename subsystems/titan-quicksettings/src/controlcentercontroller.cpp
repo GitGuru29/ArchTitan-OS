@@ -295,12 +295,8 @@ void ControlCenterController::queryGpuAsync()
 QString ControlCenterController::thmProfileDesc() const
 {
     const QString p = m_thmProfile.toLower();
-    if (p.contains("perf"))    return QStringLiteral("Maximum throughput & boost headroom.");
-    if (p.contains("saver"))   return QStringLiteral("Extended battery & quiet acoustics.");
-    if (p.contains("casual"))  return QStringLiteral("Smooth desktop fluidity & low power.");
-    if (p.contains("web"))     return QStringLiteral("Tuned for browsers, Node & dev servers.");
-    if (p.contains("android")) return QStringLiteral("High RAM & KVM emulator priority.");
-    if (p.contains("system"))  return QStringLiteral("Sustained compiler & linker priority.");
+    if (p.contains("perf"))  return QStringLiteral("Maximum throughput & boost headroom.");
+    if (p.contains("saver")) return QStringLiteral("Extended battery & quiet acoustics.");
     return QStringLiteral("Balance performance & power.");
 }
 
@@ -332,11 +328,11 @@ void ControlCenterController::setThmProfile(const QString &profile)
     m_thmError.clear();
     emit thmChanged();
 
-    // Map ArchTitan workload profiles to THM CLI / powerprofilesctl cleanly
+    // Map ArchTitan power profile cleanly to THM CLI / powerprofilesctl
     QString ppArg = QStringLiteral("balanced");
-    if (profile == "Performance" || profile == "System Dev" || profile == "Android Dev") {
+    if (profile == "Performance") {
         ppArg = QStringLiteral("performance");
-    } else if (profile == "Power Saver" || profile == "Casual") {
+    } else if (profile == "Power Saver") {
         ppArg = QStringLiteral("power-saver");
     }
 

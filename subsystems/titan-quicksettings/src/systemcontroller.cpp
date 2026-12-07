@@ -405,15 +405,18 @@ void SystemController::toggleScreenRecording()
 
 void SystemController::updateScreenRecording()
 {
-    QProcess proc;
-    proc.start("pgrep", {"-x", "wf-recorder"});
-    if (proc.waitForFinished(200)) {
-        bool active = (proc.exitCode() == 0);
+    auto *proc = new QProcess(this);
+    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, [this, proc](int exitCode, QProcess::ExitStatus status) {
+        bool active = (status == QProcess::NormalExit && exitCode == 0);
         if (active != m_screenRecordingActive) {
             m_screenRecordingActive = active;
             emit screenRecordingActiveChanged();
         }
-    }
+        proc->deleteLater();
+    });
+    connect(proc, &QProcess::errorOccurred, proc, &QObject::deleteLater);
+    proc->start(QStringLiteral("pgrep"), {QStringLiteral("-x"), QStringLiteral("wf-recorder")});
 }
 
 void SystemController::setAirplaneMode(bool active)

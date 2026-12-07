@@ -54,6 +54,7 @@
         <file alias="qml/components/TitanHeaderStrip.qml">../titan-quicksettings/qml/components/TitanHeaderStrip.qml</file>
         <file alias="qml/components/TitanControlTile.qml">../titan-quicksettings/qml/components/TitanControlTile.qml</file>
         <file alias="qml/components/TitanSliderCard.qml">../titan-quicksettings/qml/components/TitanSliderCard.qml</file>
+        <file alias="qml/components/TitanMediaCard.qml">../titan-quicksettings/qml/components/TitanMediaCard.qml</file>
         <file alias="qml/components/TitanLiquidityCard.qml">../titan-quicksettings/qml/components/TitanLiquidityCard.qml</file>
         <file alias="qml/components/TitanShareCard.qml">../titan-quicksettings/qml/components/TitanShareCard.qml</file>
         <file alias="qml/components/TitanEventsCard.qml">../titan-quicksettings/qml/components/TitanEventsCard.qml</file>
