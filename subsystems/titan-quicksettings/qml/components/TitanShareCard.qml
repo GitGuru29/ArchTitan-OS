@@ -34,7 +34,7 @@ Rectangle {
     readonly property string transferErr:  (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.transferError : ""
 
     Layout.fillWidth: true
-    implicitHeight: shareCol.implicitHeight + 24
+    implicitHeight: Math.max(112, shareCol.implicitHeight + 22)
     radius: TitanTheme.radiusCard
     color: TitanTheme.bgCard
     border.width: 1
@@ -84,24 +84,31 @@ Rectangle {
                 }
             }
 
-            // View All / Rescan action
-            RowLayout {
+            // View All / Rescan action (wrapped in Item so MouseArea never conflicts with RowLayout!)
+            Item {
                 visible: !root.editMode
-                spacing: 4
+                Layout.preferredWidth: vaRow.implicitWidth + 8
+                Layout.preferredHeight: 24
 
-                Text {
-                    text: "Refresh"
-                    font.family: TitanTheme.fontFamily
-                    font.pixelSize: TitanTheme.sizeSmall
-                    font.weight: Font.Medium
-                    color: vaMa.containsMouse ? TitanTheme.textPrimary : TitanTheme.violetBright
-                    renderType: Text.NativeRendering
-                }
+                RowLayout {
+                    id: vaRow
+                    anchors.centerIn: parent
+                    spacing: 4
 
-                TitanIcon {
-                    name: "refresh"
-                    size: 12
-                    color: vaMa.containsMouse ? TitanTheme.textPrimary : TitanTheme.violetBright
+                    Text {
+                        text: "Refresh"
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: TitanTheme.sizeSmall
+                        font.weight: Font.Medium
+                        color: vaMa.containsMouse ? TitanTheme.textPrimary : TitanTheme.violetBright
+                        renderType: Text.NativeRendering
+                    }
+
+                    TitanIcon {
+                        name: "refresh"
+                        size: 12
+                        color: vaMa.containsMouse ? TitanTheme.textPrimary : TitanTheme.violetBright
+                    }
                 }
 
                 MouseArea {
@@ -241,7 +248,7 @@ Rectangle {
 
                     Text {
                         Layout.fillWidth: true
-                        text: root.scanning ? "Listening on LAN..." : "No nearby paired devices found"
+                        text: root.scanning ? "Scanning LAN..." : "No nearby devices"
                         font.family: TitanTheme.fontFamily
                         font.pixelSize: TitanTheme.sizeSmall
                         color: TitanTheme.textMuted

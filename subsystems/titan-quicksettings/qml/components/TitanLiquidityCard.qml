@@ -40,7 +40,7 @@ Rectangle {
     readonly property real loadEnergy: Math.max(0.18, Math.min(1.0, (cpuPct + ramPct + gpuPct) / 220.0))
 
     Layout.fillWidth: true
-    implicitHeight: sizeMode === "compact" ? 168 : (sizeMode === "expanded" ? 228 : 196)
+    implicitHeight: sizeMode === "compact" ? 148 : (sizeMode === "expanded" ? 210 : 166)
     radius: TitanTheme.radiusCard
     color: TitanTheme.bgCard
     border.width: 1
@@ -260,18 +260,18 @@ Rectangle {
                         }
                     }
 
-                    // Soft ambient indigo base ribbon
-                    drawRibbon(0.0, 2.2, 0.95,
-                               "rgba(56, 189, 248, 0.15)", "rgba(99, 102, 241, 0.72)", "rgba(139, 92, 246, 0.25)",
-                               3.2, 0.16)
-                    // Bright electric violet center wave
-                    drawRibbon(1.7, 2.8, 1.05,
-                               "rgba(99, 102, 241, 0.30)", "rgba(167, 139, 250, 0.92)", "rgba(192, 132, 252, 0.35)",
-                               2.2, 0.10)
-                    // Fine cyan-indigo harmonic highlight
-                    drawRibbon(3.2, 3.4, 0.68,
-                               "rgba(56, 189, 248, 0.55)", "rgba(129, 140, 248, 0.85)", "rgba(168, 85, 247, 0.45)",
-                               1.4, 0.0)
+                    // Soft ambient indigo-cyan glow ribbon (thick outer aura)
+                    drawRibbon(0.0, 2.0, 1.0,
+                               "rgba(56, 189, 248, 0.25)", "rgba(99, 102, 241, 0.55)", "rgba(139, 92, 246, 0.35)",
+                               7.0, 0.22)
+                    // Bright electric violet main ribbon
+                    drawRibbon(1.5, 2.6, 1.1,
+                               "rgba(99, 102, 241, 0.45)", "rgba(192, 132, 252, 0.98)", "rgba(168, 85, 247, 0.55)",
+                               3.2, 0.14)
+                    // Crisp luminous cyan-white specular wave
+                    drawRibbon(3.1, 3.2, 0.72,
+                               "rgba(56, 189, 248, 0.70)", "rgba(196, 181, 253, 0.95)", "rgba(167, 139, 250, 0.65)",
+                               1.8, 0.0)
                 }
             }
 
@@ -319,23 +319,28 @@ Rectangle {
             }
         }
 
-        // ── Bottom Row: 4 Live Telemetry Readouts (CPU · RAM · GPU · Power) ──
+        // ── Bottom Row: 4 Live Telemetry Readouts evenly distributed across full width ──
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 0
 
-            component StatPill: RowLayout {
+            component StatPill: Item {
                 property string icon: ""
                 property string label: ""
                 property string val: ""
                 Layout.fillWidth: true
-                spacing: 6
+                Layout.preferredHeight: 32
 
-                TitanIcon { name: icon; size: 17; color: TitanTheme.violetBright }
-                ColumnLayout {
-                    spacing: 0
-                    Text { text: label; font.family: TitanTheme.fontFamily; font.pixelSize: 10; color: TitanTheme.textMuted; renderType: Text.NativeRendering }
-                    Text { text: val; font.family: TitanTheme.monoFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: TitanTheme.textPrimary; renderType: Text.NativeRendering }
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: 7
+
+                    TitanIcon { name: parent.parent.icon; size: 17; color: TitanTheme.violetBright }
+                    ColumnLayout {
+                        spacing: 0
+                        Text { text: parent.parent.parent.label; font.family: TitanTheme.fontFamily; font.pixelSize: 10; color: TitanTheme.textMuted; renderType: Text.NativeRendering }
+                        Text { text: parent.parent.parent.val; font.family: TitanTheme.monoFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: TitanTheme.textPrimary; renderType: Text.NativeRendering }
+                    }
                 }
             }
 

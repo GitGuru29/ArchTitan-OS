@@ -17,8 +17,8 @@ import "style"
 Window {
     id: rootWindow
     title: "titan-quicksettings"
-    width: 880
-    height: 652
+    width: 920
+    height: 640
 
     flags: Qt.FramelessWindowHint
     color: "transparent"
@@ -267,7 +267,7 @@ Window {
             Rectangle {
                 id: mainPanel
                 Layout.fillWidth: true
-                implicitHeight: Math.min(rootWindow.height - 68, panelCol.implicitHeight + 32)
+                implicitHeight: Math.min(rootWindow.height - 62, panelCol.implicitHeight + 28)
                 radius: TitanTheme.radiusPanel
                 color: TitanTheme.bgPanel
                 border.width: 1.2
@@ -309,8 +309,8 @@ Window {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.margins: 16
-                    spacing: 14
+                    anchors.margins: 14
+                    spacing: 12
 
                     // 1. HEADER — TITAN IDENTITY + TELEMETRY + TIME + BELL/GEAR
                     TitanHeaderStrip {
@@ -391,7 +391,7 @@ Window {
                         // ── LEFT COLUMN: Quick System Controls + Display & Sound Sliders ──
                         ColumnLayout {
                             Layout.fillWidth: true
-                            Layout.preferredWidth: 380
+                            Layout.preferredWidth: 424
                             Layout.alignment: Qt.AlignTop
                             spacing: 10
 
@@ -450,7 +450,8 @@ Window {
                                 visible: rootWindow.isExpanded
                                 iconName: "volume"
                                 title: "Sound"
-                                subtitle: rootWindow.soundOutName
+                                subtitle: "Volume"
+                                outputTooltip: rootWindow.soundOutName
                                 value: rootWindow.soundVol
                                 muted: rootWindow.soundMuted
                                 iconClickable: true
@@ -474,9 +475,9 @@ Window {
                         // ── RIGHT COLUMN: Glass Liquidity + Titan Share + Upcoming Events ──
                         ColumnLayout {
                             Layout.fillWidth: true
-                            Layout.preferredWidth: 448
+                            Layout.preferredWidth: 450
                             Layout.alignment: Qt.AlignTop
-                            spacing: 12
+                            spacing: 10
 
                             Repeater {
                                 model: rootWindow.rightCardsModel

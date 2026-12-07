@@ -25,7 +25,7 @@ Rectangle {
     readonly property string osVer:     (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.osVersion : "v3.4-R1"
 
     Layout.fillWidth: true
-    implicitHeight: sizeMode === "compact" ? 112 : 134
+    implicitHeight: sizeMode === "compact" ? 96 : 108
     radius: TitanTheme.radiusCard
     color: TitanTheme.bgCard
     border.width: 1

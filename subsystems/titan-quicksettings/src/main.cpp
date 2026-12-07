@@ -38,8 +38,8 @@ static void ensureDefaultConfig()
         cfg.setValue("top_margin",       14);
         cfg.setValue("bottom_margin",    14);
         cfg.setValue("right_margin",     14);
-        cfg.setValue("panel_width",      880);
-        cfg.setValue("panel_height",     652);
+        cfg.setValue("panel_width",      920);
+        cfg.setValue("panel_height",     640);
         cfg.setValue("stretch_to_bottom", false);
         cfg.endGroup();
         cfg.sync();
@@ -65,10 +65,11 @@ static LayoutConfig readConfig()
     lc.topMargin        = cfg.value("top_margin",       14).toInt();
     lc.bottomMargin     = cfg.value("bottom_margin",    14).toInt();
     lc.rightMargin      = cfg.value("right_margin",     14).toInt();
-    // Upgrade legacy narrow sidebar widths (< 760) to the new two-column Control Center width
-    int rawW            = cfg.value("panel_width",      880).toInt();
-    lc.panelWidth       = (rawW < 760) ? 880 : rawW;
-    lc.panelHeight      = cfg.value("panel_height",     652).toInt();
+    // Upgrade legacy narrow sidebar widths (< 920) to the two-column Control Center width
+    int rawW            = cfg.value("panel_width",      920).toInt();
+    lc.panelWidth       = (rawW < 920) ? 920 : rawW;
+    int rawH            = cfg.value("panel_height",     640).toInt();
+    lc.panelHeight      = (rawH < 600) ? 640 : rawH;
     lc.stretchToBottom  = cfg.value("stretch_to_bottom", false).toBool();
     cfg.endGroup();
     return lc;
@@ -236,7 +237,7 @@ int main(int argc, char *argv[])
 
     const QUrl url(QStringLiteral("qrc:/qml/QuickSettingsWindow.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
-                     &app, [url, &ipc, startHidden](QObject *obj, const QUrl &objUrl) {
+                     &app, [url, &ipc, &ccCtrl, startHidden](QObject *obj, const QUrl &objUrl) {
         if (!obj && url == objUrl) {
             QCoreApplication::exit(-1);
             return;
@@ -304,10 +305,14 @@ int main(int argc, char *argv[])
         // on the first deactivation that follows. The grace period swallows the
         // activate/deactivate flicker some compositors emit while mapping, and a
         // panel that was never activated keeps its Esc / hotkey dismissal.
-        QObject::connect(window, &QQuickWindow::activeChanged, window, [window]() {
+        QObject::connect(window, &QQuickWindow::activeChanged, window, [window, &ccCtrl]() {
             constexpr qint64 graceMs = 400;
             if (window->isActive()) {
                 window->setProperty("titanFocusArmedAt", QDateTime::currentMSecsSinceEpoch());
+                return;
+            }
+            // Do not auto-dismiss while editing layout or picking a file dialog
+            if (ccCtrl.editMode() || QApplication::activeModalWidget() != nullptr) {
                 return;
             }
             const qint64 armedAt = window->property("titanFocusArmedAt").toLongLong();

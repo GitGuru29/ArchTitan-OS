@@ -17,32 +17,32 @@ QtObject {
 
     // ── Catppuccin Mocha + Deep Obsidian-Indigo Glass Surfaces ──────────────
     readonly property real panelAlpha: isDark
-        ? Math.max(0.46, Math.min(0.92, 0.42 + glassOpacity * 0.56))
-        : Math.max(0.72, Math.min(0.96, 0.68 + glassOpacity * 0.30))
+        ? Math.max(0.78, Math.min(0.95, 0.72 + glassOpacity * 0.28))
+        : Math.max(0.82, Math.min(0.96, 0.78 + glassOpacity * 0.20))
 
     readonly property color bgPanel: isDark
-        ? Qt.rgba(0.067, 0.063, 0.125, panelAlpha)    // deep Mocha-indigo glass
+        ? Qt.rgba(0.052, 0.046, 0.112, panelAlpha)    // rich Mocha-indigo dark glass
         : Qt.rgba(0.955, 0.955, 0.985, panelAlpha)
 
     readonly property color bgPanelTopTint: isDark
-        ? Qt.rgba(0.486, 0.227, 0.929, 0.14)          // subtle violet top aura
+        ? Qt.rgba(0.486, 0.227, 0.929, 0.18)          // subtle violet top aura
         : Qt.rgba(0.486, 0.227, 0.929, 0.07)
 
     readonly property color bgCard: isDark
-        ? Qt.rgba(1.0, 1.0, 1.0, 0.048)
-        : Qt.rgba(1.0, 1.0, 1.0, 0.70)
+        ? Qt.rgba(0.082, 0.072, 0.165, 0.72)          // crisp dark frosted card (high contrast over bright wallpapers)
+        : Qt.rgba(1.0, 1.0, 1.0, 0.78)
 
     readonly property color bgCardHover: isDark
-        ? Qt.rgba(0.655, 0.545, 0.980, 0.11)
-        : Qt.rgba(0.486, 0.227, 0.929, 0.08)
+        ? Qt.rgba(0.145, 0.120, 0.285, 0.72)
+        : Qt.rgba(0.486, 0.227, 0.929, 0.10)
 
     readonly property color bgCardPressed: isDark
-        ? Qt.rgba(0.655, 0.545, 0.980, 0.18)
-        : Qt.rgba(0.486, 0.227, 0.929, 0.14)
+        ? Qt.rgba(0.20, 0.15, 0.38, 0.80)
+        : Qt.rgba(0.486, 0.227, 0.929, 0.16)
 
     readonly property color bgInset: isDark
-        ? Qt.rgba(0.03, 0.03, 0.07, 0.48)
-        : Qt.rgba(0.0, 0.0, 0.0, 0.05)
+        ? Qt.rgba(0.035, 0.032, 0.080, 0.66)
+        : Qt.rgba(0.0, 0.0, 0.0, 0.06)
 
     readonly property color bgDock: isDark
         ? Qt.rgba(0.075, 0.070, 0.145, Math.min(0.94, panelAlpha + 0.08))

@@ -235,8 +235,8 @@ void ShellController::registerQuicksettingsWindow(QObject *obj)
         int availHeight = screen ? screen->availableGeometry().height() : 1080;
 
         int topMargin    = 14;
-        int targetWidth  = qMin(880, qMax(680, availWidth  - 32));
-        int targetHeight = qMin(652, qMax(540, availHeight - 40));
+        int targetWidth  = qMin(920, qMax(680, availWidth  - 32));
+        int targetHeight = qMin(640, qMax(540, availHeight - 40));
 
         layer->setAnchors(LayerShellQt::Window::AnchorTop);
         layer->setMargins(QMargins(0, topMargin, 0, 0));

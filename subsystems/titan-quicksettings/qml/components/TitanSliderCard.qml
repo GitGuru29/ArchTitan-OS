@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import "../style"
 
@@ -14,6 +15,7 @@ Rectangle {
     property string iconName: "sun"
     property string title: ""
     property string subtitle: ""
+    property string outputTooltip: ""
     property int value: 70
     property int minValue: 0
     property int maxValue: 100
@@ -27,13 +29,14 @@ Rectangle {
     signal outputClicked()
 
     Layout.fillWidth: true
-    implicitHeight: 60
+    implicitHeight: 58
     radius: 18
     color: TitanTheme.bgCard
     border.width: 1
     border.color: (trackMa.containsMouse || activeFocus) ? TitanTheme.borderHover : TitanTheme.borderCard
     opacity: available ? 1.0 : 0.55
     activeFocusOnTab: available
+    clip: true
 
     Behavior on border.color { ColorAnimation { duration: 130 } }
 
@@ -93,21 +96,26 @@ Rectangle {
             }
         }
 
-        // Stacked title + subtitle
+        // Stacked title + subtitle (strictly bounded width so long sink names never overflow!)
         ColumnLayout {
-            Layout.preferredWidth: 68
+            Layout.preferredWidth: 74
+            Layout.maximumWidth: 74
+            Layout.minimumWidth: 74
             spacing: 0
 
             Text {
+                Layout.fillWidth: true
                 text: root.title
                 font.family: TitanTheme.fontFamily
                 font.pixelSize: TitanTheme.sizeHeading
                 font.weight: Font.DemiBold
                 color: TitanTheme.textPrimary
+                elide: Text.ElideRight
                 renderType: Text.NativeRendering
             }
 
             Text {
+                Layout.fillWidth: true
                 text: root.available ? root.subtitle : "Unavailable"
                 font.family: TitanTheme.fontFamily
                 font.pixelSize: TitanTheme.sizeSmall
@@ -221,6 +229,10 @@ Rectangle {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.outputClicked()
             }
+
+            ToolTip.visible: outMa.containsMouse && root.outputTooltip.length > 0
+            ToolTip.delay: 250
+            ToolTip.text: root.outputTooltip
         }
     }
 }
