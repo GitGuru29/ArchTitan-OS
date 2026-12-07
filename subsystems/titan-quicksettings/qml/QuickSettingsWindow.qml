@@ -137,7 +137,7 @@ Window {
                     icon: "pulse",
                     title: "Performance Mode",
                     sub: thmProfile,
-                    active: thmProfile === "Performance" || thmProfile === "System Dev",
+                    active: thmProfile === "Performance",
                     disabled: false, busy: false, hasSub: true
                 }
             case "share":

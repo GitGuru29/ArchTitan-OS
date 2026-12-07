@@ -206,7 +206,7 @@ private:
     QString m_thmProfile{"Balanced"};
     QString m_thmState{"applied"};
     QString m_thmError;
-    QStringList m_thmProfiles{"Balanced", "Casual", "Web Dev", "Android Dev", "System Dev", "Performance", "Power Saver"};
+    QStringList m_thmProfiles{"Balanced", "Performance", "Power Saver"};
 
     bool m_firewallActive{false};
     bool m_firewallAvailable{false};
