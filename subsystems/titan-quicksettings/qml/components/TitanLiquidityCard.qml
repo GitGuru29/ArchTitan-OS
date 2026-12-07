@@ -290,35 +290,52 @@ Rectangle {
             }
         }
 
-        // ── Bottom Row: 4 Live Telemetry Readouts evenly distributed across full width ──
-        RowLayout {
+        // ── Bottom Row: 4 Live Telemetry Readouts (click to open System Monitor) ──
+        Rectangle {
             Layout.fillWidth: true
-            spacing: 0
+            Layout.preferredHeight: 36
+            radius: 10
+            color: teleRowMa.containsMouse && !root.editMode ? TitanTheme.bgCardHover : "transparent"
+            Behavior on color { ColorAnimation { duration: 120 } }
 
-            component StatPill: Item {
-                property string icon: ""
-                property string label: ""
-                property string val: ""
-                Layout.fillWidth: true
-                Layout.preferredHeight: 32
-
-                RowLayout {
-                    anchors.centerIn: parent
-                    spacing: 7
-
-                    TitanIcon { name: parent.parent.icon; size: 17; color: TitanTheme.violetBright }
-                    ColumnLayout {
-                        spacing: 0
-                        Text { text: parent.parent.parent.label; font.family: TitanTheme.fontFamily; font.pixelSize: 10; color: TitanTheme.textMuted; renderType: Text.NativeRendering }
-                        Text { text: parent.parent.parent.val; font.family: TitanTheme.monoFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: TitanTheme.textPrimary; renderType: Text.NativeRendering }
-                    }
-                }
+            MouseArea {
+                id: teleRowMa
+                anchors.fill: parent
+                enabled: !root.editMode
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.openSysmonTab("overview")
             }
 
-            StatPill { icon: "cpu";  label: "CPU";   val: root.cpuPct + "%" }
-            StatPill { icon: "ram";  label: "RAM";   val: root.ramPct + "%" }
-            StatPill { icon: "gpu";  label: "GPU";   val: root.gpuPct + "%" }
-            StatPill { icon: "bolt"; label: "Power"; val: root.hasBat ? (root.batPct + "%") : "AC" }
+            RowLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                component StatPill: Item {
+                    property string icon: ""
+                    property string label: ""
+                    property string val: ""
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 32
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 7
+
+                        TitanIcon { name: parent.parent.icon; size: 17; color: root.modeAccent }
+                        ColumnLayout {
+                            spacing: 0
+                            Text { text: parent.parent.parent.label; font.family: TitanTheme.fontFamily; font.pixelSize: 10; color: TitanTheme.textMuted; renderType: Text.NativeRendering }
+                            Text { text: parent.parent.parent.val; font.family: TitanTheme.monoFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: TitanTheme.textPrimary; renderType: Text.NativeRendering }
+                        }
+                    }
+                }
+
+                StatPill { icon: "cpu";  label: "CPU";   val: root.cpuPct + "%" }
+                StatPill { icon: "ram";  label: "RAM";   val: root.ramPct + "%" }
+                StatPill { icon: "gpu";  label: "GPU";   val: root.gpuPct + "%" }
+                StatPill { icon: "bolt"; label: "Power"; val: root.hasBat ? (root.batPct + "%") : "AC" }
+            }
         }
     }
 }
