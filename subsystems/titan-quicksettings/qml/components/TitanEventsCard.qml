@@ -202,22 +202,14 @@ Rectangle {
 
             Item { Layout.fillHeight: true }
 
-            TitanIcon {
+            Image {
                 Layout.alignment: Qt.AlignHCenter
-                name: "logo"
-                size: 36
-                color: TitanTheme.violetBright
-                filled: true
-            }
-
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: "ArchTitan OS"
-                font.family: TitanTheme.fontFamily
-                font.pixelSize: TitanTheme.sizeBody
-                font.weight: Font.DemiBold
-                color: TitanTheme.textPrimary
-                renderType: Text.NativeRendering
+                Layout.preferredWidth: 96
+                Layout.preferredHeight: 64
+                source: Qt.resolvedUrl("../assets/archtitan-logo-full.png")
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
             }
 
             Text {

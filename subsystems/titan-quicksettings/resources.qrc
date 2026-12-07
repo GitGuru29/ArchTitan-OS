@@ -19,5 +19,7 @@
         <file>qml/components/TitanEditLibrary.qml</file>
         <file>qml/components/TitanAudioOutputsDrawer.qml</file>
         <file>qml/shaders/titan_pulse.frag.qsb</file>
+        <file>qml/assets/archtitan-logo-mark.png</file>
+        <file>qml/assets/archtitan-logo-full.png</file>
     </qresource>
 </RCC>

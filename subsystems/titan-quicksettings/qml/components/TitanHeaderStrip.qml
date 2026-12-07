@@ -63,12 +63,15 @@ RowLayout {
                     border.width: 1.5
                     border.color: identMa.containsMouse ? TitanTheme.borderActive : TitanTheme.borderPanel
 
-                    TitanIcon {
+                    Image {
                         anchors.centerIn: parent
-                        name: "logo"
-                        size: 28
-                        color: TitanTheme.violetBright
-                        filled: true
+                        anchors.verticalCenterOffset: -1
+                        width: 30
+                        height: 26
+                        source: Qt.resolvedUrl("../assets/archtitan-logo-mark.png")
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
                     }
                 }
 

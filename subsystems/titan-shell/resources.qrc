@@ -64,5 +64,7 @@
         <file alias="qml/components/TitanEditLibrary.qml">../titan-quicksettings/qml/components/TitanEditLibrary.qml</file>
         <file alias="qml/components/TitanAudioOutputsDrawer.qml">../titan-quicksettings/qml/components/TitanAudioOutputsDrawer.qml</file>
         <file alias="qml/shaders/titan_pulse.frag.qsb">../titan-quicksettings/qml/shaders/titan_pulse.frag.qsb</file>
+        <file alias="qml/assets/archtitan-logo-mark.png">../titan-quicksettings/qml/assets/archtitan-logo-mark.png</file>
+        <file alias="qml/assets/archtitan-logo-full.png">../titan-quicksettings/qml/assets/archtitan-logo-full.png</file>
     </qresource>
 </RCC>
