@@ -13,6 +13,7 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QTextStream>
+#include <QUuid>
 
 #include <pwd.h>
 #include <unistd.h>
@@ -57,6 +58,12 @@ ControlCenterController::ControlCenterController(QObject *parent)
     // Seed local "This PC" device immediately so Titan Share is never empty/fabricated
     refreshShareDevices();
     refreshEvents();
+
+    // Lightweight 60s native event reminder check (notifies via notify-send on event start)
+    m_reminderTimer = new QTimer(this);
+    m_reminderTimer->setInterval(60000);
+    connect(m_reminderTimer, &QTimer::timeout, this, &ControlCenterController::checkEventReminders);
+    m_reminderTimer->start();
 }
 
 void ControlCenterController::initIdentity()
@@ -582,10 +589,110 @@ void ControlCenterController::cancelTransfer()
     emit transferChanged();
 }
 
-// ─── Real Upcoming Calendar Events (.ics) ─────────────────────────────────────
+// ─── Native ArchTitan Calendar Event Store + Optional .ics Providers ──────────
+
+QString ControlCenterController::eventsFilePath() const
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+           + QStringLiteral("/archtitan/events.json");
+}
+
+QVariantList ControlCenterController::loadLocalEvents() const
+{
+    QVariantList result;
+    QFile f(eventsFilePath());
+    if (!f.exists() || !f.open(QIODevice::ReadOnly)) return result;
+
+    QJsonParseError err{};
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &err);
+    if (err.error != QJsonParseError::NoError || !doc.isObject()) return result;
+
+    const QJsonArray arr = doc.object().value(QStringLiteral("events")).toArray();
+    for (const QJsonValue &v : arr) {
+        if (!v.isObject()) continue;
+        const QJsonObject o = v.toObject();
+        const QString title = o.value(QStringLiteral("title")).toString().trimmed();
+        const QString isoDate = o.value(QStringLiteral("date")).toString().trimmed();
+        if (title.isEmpty() || !QDate::fromString(isoDate, Qt::ISODate).isValid()) continue;
+
+        QVariantMap m;
+        m[QStringLiteral("id")]     = o.value(QStringLiteral("id")).toString();
+        m[QStringLiteral("title")]  = title;
+        m[QStringLiteral("date")]   = isoDate;
+        m[QStringLiteral("time")]   = o.value(QStringLiteral("time")).toString().trimmed();
+        m[QStringLiteral("allDay")] = o.value(QStringLiteral("allDay")).toBool(true);
+        m[QStringLiteral("notes")]  = o.value(QStringLiteral("notes")).toString().trimmed();
+        m[QStringLiteral("source")] = QStringLiteral("local");
+        result.append(m);
+    }
+    return result;
+}
+
+bool ControlCenterController::saveLocalEventsAtomic(const QVariantList &localEvents)
+{
+    const QString path = eventsFilePath();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+
+    QJsonArray arr;
+    for (const QVariant &v : localEvents) {
+        const QVariantMap m = v.toMap();
+        QJsonObject o;
+        o[QStringLiteral("id")]     = m.value(QStringLiteral("id")).toString();
+        o[QStringLiteral("title")]  = m.value(QStringLiteral("title")).toString();
+        o[QStringLiteral("date")]   = m.value(QStringLiteral("date")).toString();
+        o[QStringLiteral("time")]   = m.value(QStringLiteral("time")).toString();
+        o[QStringLiteral("allDay")] = m.value(QStringLiteral("allDay")).toBool();
+        o[QStringLiteral("notes")]  = m.value(QStringLiteral("notes")).toString();
+        arr.append(o);
+    }
+
+    QJsonObject root;
+    root[QStringLiteral("version")] = 1;
+    root[QStringLiteral("events")]  = arr;
+
+    QSaveFile sf(path);
+    if (!sf.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    sf.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
+    return sf.commit();
+}
 
 void ControlCenterController::refreshEvents()
 {
+    struct Ev {
+        QString id;
+        QDateTime dt;
+        QString title;
+        QString isoDate;
+        QString timeHHMM;
+        bool allDay;
+        QString notes;
+        QString source;
+    };
+    QList<Ev> list;
+
+    // 1. Load ArchTitan native local events (~/.config/archtitan/events.json)
+    const QVariantList localList = loadLocalEvents();
+    for (const QVariant &v : localList) {
+        const QVariantMap m = v.toMap();
+        const QDate d = QDate::fromString(m.value(QStringLiteral("date")).toString(), Qt::ISODate);
+        if (!d.isValid()) continue;
+        const bool allDay = m.value(QStringLiteral("allDay"), true).toBool();
+        const QString tStr = m.value(QStringLiteral("time")).toString();
+        QTime t = QTime::fromString(tStr, QStringLiteral("HH:mm"));
+        if (allDay || !t.isValid()) t = QTime(0, 0);
+        list.append({
+            m.value(QStringLiteral("id")).toString(),
+            QDateTime(d, t),
+            m.value(QStringLiteral("title")).toString(),
+            d.toString(Qt::ISODate),
+            allDay ? QString() : t.toString(QStringLiteral("HH:mm")),
+            allDay,
+            m.value(QStringLiteral("notes")).toString(),
+            QStringLiteral("local")
+        });
+    }
+
+    // 2. Also merge optional linked / system .ics calendar files
     QStringList candidates;
     if (!m_customIcsPath.isEmpty()) candidates.append(m_customIcsPath);
     const QString home = QDir::homePath();
@@ -603,13 +710,6 @@ void ControlCenterController::refreshEvents()
     for (const QString &p : candidates) {
         if (QFileInfo::exists(p) && !existing.contains(p)) existing.append(p);
     }
-
-    m_calendarConfigured = !existing.isEmpty();
-    QVariantList parsed;
-    const QDateTime now = QDateTime::currentDateTime();
-
-    struct Ev { QDateTime dt; QString title; bool allDay; };
-    QList<Ev> list;
 
     for (const QString &path : existing) {
         QFile f(path);
@@ -632,8 +732,17 @@ void ControlCenterController::refreshEvents()
                     QDateTime dt = allDay
                         ? QDateTime(QDate::fromString(dtStart, QStringLiteral("yyyyMMdd")), QTime(0, 0))
                         : QDateTime::fromString(dtStart.left(15), QStringLiteral("yyyyMMdd'T'HHmmss"));
-                    if (dt.isValid() && dt.date() >= now.date()) {
-                        list.append({dt, summary, allDay});
+                    if (dt.isValid()) {
+                        list.append({
+                            QString(),
+                            dt,
+                            summary,
+                            dt.date().toString(Qt::ISODate),
+                            allDay ? QString() : dt.time().toString(QStringLiteral("HH:mm")),
+                            allDay,
+                            QString(),
+                            QStringLiteral("ics")
+                        });
                     }
                 }
             } else if (inEvent) {
@@ -646,26 +755,152 @@ void ControlCenterController::refreshEvents()
         }
     }
 
-    std::sort(list.begin(), list.end(), [](const Ev &a, const Ev &b) { return a.dt < b.dt; });
-    for (int i = 0; i < qMin(5, list.size()); ++i) {
+    std::sort(list.begin(), list.end(), [](const Ev &a, const Ev &b) {
+        if (a.dt != b.dt) return a.dt < b.dt;
+        return a.title.compare(b.title, Qt::CaseInsensitive) < 0;
+    });
+
+    const QDate today = QDate::currentDate();
+    QVariantList allOut;
+    QVariantList upcomingOut;
+
+    auto toMap = [today](const Ev &e) {
         QVariantMap m;
-        m[QStringLiteral("title")]     = list[i].title;
-        m[QStringLiteral("dateLabel")] = list[i].dt.toString(QStringLiteral("MMM d"));
-        m[QStringLiteral("timeLabel")] = list[i].allDay
+        m[QStringLiteral("id")]        = e.id;
+        m[QStringLiteral("title")]     = e.title;
+        m[QStringLiteral("date")]      = e.isoDate;
+        m[QStringLiteral("time")]      = e.timeHHMM;
+        m[QStringLiteral("notes")]     = e.notes;
+        m[QStringLiteral("source")]    = e.source;
+        m[QStringLiteral("allDay")]    = e.allDay;
+        if (e.dt.date() == today)               m[QStringLiteral("dateLabel")] = QStringLiteral("Today");
+        else if (e.dt.date() == today.addDays(1)) m[QStringLiteral("dateLabel")] = QStringLiteral("Tomorrow");
+        else                                    m[QStringLiteral("dateLabel")] = e.dt.toString(QStringLiteral("MMM d"));
+        m[QStringLiteral("timeLabel")] = e.allDay
             ? QStringLiteral("All Day")
-            : list[i].dt.toString(QStringLiteral("h:mm AP"));
-        m[QStringLiteral("allDay")]    = list[i].allDay;
-        parsed.append(m);
+            : e.dt.toString(QStringLiteral("h:mm AP"));
+        return m;
+    };
+
+    for (const Ev &e : list) {
+        const QVariantMap m = toMap(e);
+        allOut.append(m);
+        if (e.dt.date() >= today) {
+            upcomingOut.append(m);
+        }
     }
 
-    m_events = parsed;
+    m_calendarConfigured = true;
+    m_allEvents = allOut;
+    m_events = upcomingOut;
     emit eventsChanged();
+}
+
+bool ControlCenterController::addEvent(const QString &title, const QString &isoDate,
+                                       const QString &timeHHMM, bool allDay,
+                                       const QString &notes)
+{
+    const QString cleanTitle = title.trimmed();
+    const QDate d = QDate::fromString(isoDate.trimmed(), Qt::ISODate);
+    if (cleanTitle.isEmpty() || !d.isValid()) return false;
+
+    QString cleanTime;
+    bool effectiveAllDay = allDay;
+    if (!allDay) {
+        QTime parsed = QTime::fromString(timeHHMM.trimmed(), QStringLiteral("HH:mm"));
+        if (!parsed.isValid()) parsed = QTime::fromString(timeHHMM.trimmed(), QStringLiteral("H:mm"));
+        if (parsed.isValid()) {
+            cleanTime = parsed.toString(QStringLiteral("HH:mm"));
+        } else {
+            effectiveAllDay = true;
+        }
+    }
+
+    QVariantList local = loadLocalEvents();
+    QVariantMap entry;
+    entry[QStringLiteral("id")]     = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    entry[QStringLiteral("title")]  = cleanTitle;
+    entry[QStringLiteral("date")]   = d.toString(Qt::ISODate);
+    entry[QStringLiteral("time")]   = cleanTime;
+    entry[QStringLiteral("allDay")] = effectiveAllDay;
+    entry[QStringLiteral("notes")]  = notes.trimmed();
+    local.append(entry);
+
+    if (!saveLocalEventsAtomic(local)) return false;
+    refreshEvents();
+    return true;
+}
+
+bool ControlCenterController::deleteEvent(const QString &eventId)
+{
+    if (eventId.trimmed().isEmpty()) return false;
+    QVariantList local = loadLocalEvents();
+    bool removed = false;
+    for (int i = local.size() - 1; i >= 0; --i) {
+        if (local.at(i).toMap().value(QStringLiteral("id")).toString() == eventId) {
+            local.removeAt(i);
+            removed = true;
+        }
+    }
+    if (!removed) return false;
+    if (!saveLocalEventsAtomic(local)) return false;
+    refreshEvents();
+    return true;
+}
+
+QVariantList ControlCenterController::eventsForDate(const QString &isoDate) const
+{
+    QVariantList out;
+    for (const QVariant &v : m_allEvents) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("date")).toString() == isoDate) {
+            out.append(m);
+        }
+    }
+    return out;
+}
+
+bool ControlCenterController::hasEventsOnDate(const QString &isoDate) const
+{
+    for (const QVariant &v : m_allEvents) {
+        if (v.toMap().value(QStringLiteral("date")).toString() == isoDate) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void ControlCenterController::checkEventReminders()
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    const QString todayIso = now.date().toString(Qt::ISODate);
+    const QString nowHHMM = now.time().toString(QStringLiteral("HH:mm"));
+
+    for (const QVariant &v : m_events) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("allDay")).toBool()) continue;
+        if (m.value(QStringLiteral("date")).toString() != todayIso) continue;
+        const QString evTime = m.value(QStringLiteral("time")).toString();
+        if (evTime != nowHHMM) continue;
+
+        const QString key = todayIso + QLatin1Char('|') + evTime + QLatin1Char('|') + m.value(QStringLiteral("title")).toString();
+        if (m_notifiedEventKeys.contains(key)) continue;
+        m_notifiedEventKeys.insert(key);
+
+        const QString title = m.value(QStringLiteral("title")).toString();
+        const QString notes = m.value(QStringLiteral("notes")).toString();
+        const QString body = notes.isEmpty()
+            ? QStringLiteral("Starting now (%1)").arg(m.value(QStringLiteral("timeLabel")).toString())
+            : QStringLiteral("%1 · %2").arg(m.value(QStringLiteral("timeLabel")).toString(), notes);
+        QProcess::startDetached(QStringLiteral("notify-send"),
+                                {QStringLiteral("-a"), QStringLiteral("ArchTitan Calendar"), title, body});
+    }
 }
 
 void ControlCenterController::linkCalendarFile()
 {
     const QString path = QFileDialog::getOpenFileName(
-        nullptr, QStringLiteral("Link Calendar (.ics)"),
+        nullptr, QStringLiteral("Import Calendar (.ics)"),
         QDir::homePath(), QStringLiteral("iCalendar Files (*.ics)"));
     if (!path.isEmpty()) {
         m_customIcsPath = path;

@@ -13,9 +13,11 @@ RowLayout {
 
     property int unreadCount: 0
     property bool inboxOpen: false
+    property bool calendarOpen: false
 
     signal identityClicked()
     signal telemetryClicked(string tab)
+    signal calendarClicked()
     signal notificationsClicked()
     signal settingsClicked()
 
@@ -63,12 +65,15 @@ RowLayout {
                     border.width: 1.5
                     border.color: identMa.containsMouse ? TitanTheme.borderActive : TitanTheme.borderPanel
 
-                    TitanIcon {
+                    Image {
                         anchors.centerIn: parent
-                        name: "logo"
-                        size: 28
-                        color: TitanTheme.violetBright
-                        filled: true
+                        anchors.verticalCenterOffset: -1
+                        width: 30
+                        height: 26
+                        source: Qt.resolvedUrl("../assets/archtitan-logo-mark.png")
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
                     }
                 }
 
@@ -144,26 +149,47 @@ RowLayout {
     RowLayout {
         spacing: 12
 
-        ColumnLayout {
-            spacing: 0
+        // Clickable Date & Time -> opens ArchTitan Calendar
+        Rectangle {
+            Layout.preferredWidth: dtCol.implicitWidth + 14
+            Layout.preferredHeight: 38
+            radius: 10
+            color: root.calendarOpen ? TitanTheme.accentFill
+                 : (dtMa.containsMouse ? TitanTheme.bgCardHover : "transparent")
+            border.width: (root.calendarOpen || dtMa.containsMouse) ? 1 : 0
+            border.color: root.calendarOpen ? TitanTheme.borderActive : TitanTheme.borderHover
 
-            Text {
-                Layout.alignment: Qt.AlignRight
-                text: root.dateLabel
-                font.family: TitanTheme.fontFamily
-                font.pixelSize: TitanTheme.sizeSmall
-                color: TitanTheme.textMuted
-                renderType: Text.NativeRendering
+            ColumnLayout {
+                id: dtCol
+                anchors.centerIn: parent
+                spacing: 0
+
+                Text {
+                    Layout.alignment: Qt.AlignRight
+                    text: root.dateLabel
+                    font.family: TitanTheme.fontFamily
+                    font.pixelSize: TitanTheme.sizeSmall
+                    color: root.calendarOpen ? TitanTheme.violetBright : TitanTheme.textMuted
+                    renderType: Text.NativeRendering
+                }
+
+                Text {
+                    Layout.alignment: Qt.AlignRight
+                    text: root.timeLabel
+                    font.family: TitanTheme.fontFamily
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                    color: TitanTheme.textPrimary
+                    renderType: Text.NativeRendering
+                }
             }
 
-            Text {
-                Layout.alignment: Qt.AlignRight
-                text: root.timeLabel
-                font.family: TitanTheme.fontFamily
-                font.pixelSize: 16
-                font.weight: Font.DemiBold
-                color: TitanTheme.textPrimary
-                renderType: Text.NativeRendering
+            MouseArea {
+                id: dtMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.calendarClicked()
             }
         }
 

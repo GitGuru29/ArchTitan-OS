@@ -28,6 +28,8 @@ Window {
     property bool drawerOpen: false
     property bool showNotificationPanel: false
     property bool showWifiPage: false
+    property bool showCalendarPage: false
+    property bool calendarOpenAddForm: false
     property bool showPowerMenu: false
     property bool showAudioOutputs: false
     property bool showGlassAdjust: false
@@ -64,6 +66,8 @@ Window {
         drawerOpen = false
         showWifiPage = false
         showNotificationPanel = false
+        showCalendarPage = false
+        calendarOpenAddForm = false
         showPowerMenu = false
         showAudioOutputs = false
         showGlassAdjust = false
@@ -198,6 +202,7 @@ Window {
         switch (key) {
             case "wifi":
                 showNotificationPanel = false
+                showCalendarPage = false
                 showWifiPage = true
                 break
             case "firewall":
@@ -226,6 +231,9 @@ Window {
                 if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.cancelEdit()
             } else if (rootWindow.showWifiPage) {
                 rootWindow.showWifiPage = false
+            } else if (rootWindow.showCalendarPage) {
+                rootWindow.showCalendarPage = false
+                rootWindow.calendarOpenAddForm = false
             } else if (rootWindow.showNotificationPanel) {
                 rootWindow.showNotificationPanel = false
             } else if (rootWindow.showPowerMenu) {
@@ -317,6 +325,7 @@ Window {
                     TitanHeaderStrip {
                         unreadCount: rootWindow.unreadCount
                         inboxOpen: rootWindow.showNotificationPanel
+                        calendarOpen: rootWindow.showCalendarPage
                         onIdentityClicked: {
                             rootWindow.closeDrawer()
                             if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.openAccountInfo()
@@ -325,8 +334,15 @@ Window {
                             rootWindow.closeDrawer()
                             if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.openSysmonTab(tab)
                         }
+                        onCalendarClicked: {
+                            rootWindow.showWifiPage = false
+                            rootWindow.showNotificationPanel = false
+                            rootWindow.calendarOpenAddForm = false
+                            rootWindow.showCalendarPage = !rootWindow.showCalendarPage
+                        }
                         onNotificationsClicked: {
                             rootWindow.showWifiPage = false
+                            rootWindow.showCalendarPage = false
                             rootWindow.showNotificationPanel = !rootWindow.showNotificationPanel
                         }
                         onSettingsClicked: {
@@ -374,18 +390,33 @@ Window {
 
                     // 5B. INLINE NOTIFICATION CENTER
                     Item {
-                        visible: rootWindow.showNotificationPanel && !rootWindow.showWifiPage
+                        visible: rootWindow.showNotificationPanel && !rootWindow.showWifiPage && !rootWindow.showCalendarPage
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 420
+                        Layout.preferredHeight: 494
                         TitanInboxView {
                             anchors.fill: parent
                             onCloseRequested: rootWindow.showNotificationPanel = false
                         }
                     }
 
-                    // 5C. MAIN TWO-COLUMN CONTROL CENTER GRID
+                    // 5C. INLINE ARCHTITAN NATIVE CALENDAR & EVENT MANAGER
+                    Item {
+                        visible: rootWindow.showCalendarPage && !rootWindow.showWifiPage
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 494
+                        TitanCalendarDrawer {
+                            anchors.fill: parent
+                            openAddForm: rootWindow.calendarOpenAddForm
+                            onCloseRequested: {
+                                rootWindow.showCalendarPage = false
+                                rootWindow.calendarOpenAddForm = false
+                            }
+                        }
+                    }
+
+                    // 5D. MAIN TWO-COLUMN CONTROL CENTER GRID
                     RowLayout {
-                        visible: !rootWindow.showWifiPage && !rootWindow.showNotificationPanel
+                        visible: !rootWindow.showWifiPage && !rootWindow.showNotificationPanel && !rootWindow.showCalendarPage
                         Layout.fillWidth: true
                         spacing: 14
 
@@ -583,6 +614,7 @@ Window {
                                     rootWindow.showPowerMenu = false
                                     rootWindow.showWifiPage = false
                                     rootWindow.showNotificationPanel = false
+                                    rootWindow.showCalendarPage = false
                                     ccCtrl.beginEdit()
                                 }
                             }
@@ -657,6 +689,12 @@ Window {
             canMoveUp:   parent ? parent.cardIdx > 0 : false
             canMoveDown: parent ? parent.cardIdx < (parent.cardTotal - 1) : false
             sizeMode:    (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.widgetSize("events") : "standard"
+            onOpenCalendarRequested: (openAdd) => {
+                rootWindow.showWifiPage = false
+                rootWindow.showNotificationPanel = false
+                rootWindow.calendarOpenAddForm = openAdd
+                rootWindow.showCalendarPage = true
+            }
             onMoveUpRequested:   if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx - 1)
             onMoveDownRequested: if (parent && typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.moveRightCard(parent.cardIdx, parent.cardIdx + 1)
             onRemoveRequested:   if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.removeWidget("events")
