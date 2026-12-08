@@ -38,8 +38,7 @@ APPEARANCE_JSON   = Path.home() / ".config" / "archtitan" / "appearance.json"
 AURORA_DISABLE_F  = Path.home() / ".config" / "archtitan" / "no-waybar-rgb"
 
 AURORA_IDLE_CSS = (
-    "/* ArchTitan OS — Ambient RGB Aurora Liquid Glass Overlay (managed by titan-bar-daemon)\n"
-    " * Idle by default; dynamically populated while MPRIS media/music is playing. */\n"
+    "/* ArchTitan OS — Waybar music aurora disabled (clean static Liquid Glass pill) */\n"
 )
 
 # Butter-smooth 60fps GTK3 RGB Glass Prism Rim (12s linear, 12 pure-RGBA stops):
@@ -121,55 +120,31 @@ window#waybar > box {
 """
 
 _aurora_active: bool | None = None
-_aurora_last_playing_ts: float = 0.0
 
 
 def _aurora_enabled() -> bool:
-    if AURORA_DISABLE_F.exists():
-        return False
-    try:
-        if APPEARANCE_JSON.is_file():
-            cfg = json.loads(APPEARANCE_JSON.read_text(encoding="utf-8"))
-            if cfg.get("waybarMusicRgb") is False:
-                return False
-    except Exception:
-        pass
-    return True
+    return False
 
 
 def _apply_waybar_aurora(active: bool, force: bool = False) -> None:
     global _aurora_active
-    if not force and _aurora_active == active:
+    if not force and _aurora_active is False:
         return
     if not WAYBAR_DIR.is_dir():
-        _aurora_active = active
+        _aurora_active = False
         return
     try:
-        content = AURORA_ACTIVE_CSS if active else AURORA_IDLE_CSS
         tmp = WAYBAR_DIR / ".music-aurora.css.tmp"
-        tmp.write_text(content, encoding="utf-8")
+        tmp.write_text(AURORA_IDLE_CSS, encoding="utf-8")
         os.replace(tmp, WAYBAR_AURORA_CSS)
-        if WAYBAR_STYLE_CSS.is_file():
-            # Trigger Waybar's reload_style_on_change without altering style.css
-            os.utime(WAYBAR_STYLE_CSS, None)
-        _aurora_active = active
+        _aurora_active = False
     except Exception:
         pass
 
 
 def _update_waybar_aurora(is_playing: bool) -> None:
-    global _aurora_last_playing_ts
-    now = time.monotonic()
-    want_active = is_playing and _aurora_enabled()
-    if want_active:
-        _aurora_last_playing_ts = now
-        _apply_waybar_aurora(True)
-    else:
-        # 2.5s debounce avoids blinking off/on while skipping tracks
-        if _aurora_active is None:
-            _apply_waybar_aurora(False)
-        elif _aurora_active and (now - _aurora_last_playing_ts) >= AURORA_STOP_DEBOUNCE_SEC:
-            _apply_waybar_aurora(False)
+    if _aurora_active is None:
+        _apply_waybar_aurora(False, force=True)
 
 # ─── Shared State ─────────────────────────────────────────────────────────────
 state = {
