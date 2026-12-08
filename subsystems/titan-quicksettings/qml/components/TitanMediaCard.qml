@@ -25,7 +25,7 @@ Rectangle {
     readonly property string lenText:    (typeof mprisCtrl !== "undefined" && mprisCtrl) ? mprisCtrl.lengthText : "0:00"
 
     Layout.fillWidth: true
-    implicitHeight: 82
+    implicitHeight: 86
     radius: 18
     color: TitanTheme.bgCard
     border.width: 1
@@ -311,3 +311,4 @@ Rectangle {
         }
     }
 }
+
