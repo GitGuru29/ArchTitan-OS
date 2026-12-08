@@ -678,10 +678,6 @@ void TourController::setPowerProfileInternal(const QString &profile)
         QProcess::startDetached(QStringLiteral("powerprofilesctl"),
                                 {QStringLiteral("set"), targetDaemon});
     }
-    if (!QStandardPaths::findExecutable(QStringLiteral("titan-hwm")).isEmpty()) {
-        QProcess::startDetached(QStringLiteral("titan-hwm"),
-                                {QStringLiteral("profile"), targetThm});
-    }
 }
 
 void TourController::resolveAssetsAndThemes()

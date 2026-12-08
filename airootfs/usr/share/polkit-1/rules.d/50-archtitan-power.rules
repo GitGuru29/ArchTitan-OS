@@ -1,5 +1,6 @@
-// Allow desktop users to poweroff, reboot, suspend, and hibernate without password
-// even if other sessions (e.g. SDDM greeter) are running or inhibitors are present.
+// Allow desktop users to poweroff, reboot, suspend, hibernate, and switch
+// power profiles without password prompts even if other sessions (e.g. SDDM
+// greeter) are running or seat active-state fluctuates under Wayland.
 polkit.addRule(function(action, subject) {
     if (action.id.indexOf("org.freedesktop.login1.") === 0 &&
         (action.id.indexOf("power-off") !== -1 ||
@@ -7,6 +8,12 @@ polkit.addRule(function(action, subject) {
          action.id.indexOf("suspend") !== -1 ||
          action.id.indexOf("hibernate") !== -1 ||
          action.id.indexOf("lock") !== -1)) {
+        return polkit.Result.YES;
+    }
+
+    if ((action.id.indexOf("org.freedesktop.UPower.PowerProfiles.") === 0 ||
+         action.id.indexOf("net.hadess.PowerProfiles.") === 0) &&
+        (subject.local || subject.isInGroup("wheel"))) {
         return polkit.Result.YES;
     }
 });

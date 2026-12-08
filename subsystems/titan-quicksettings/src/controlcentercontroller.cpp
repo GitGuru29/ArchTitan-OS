@@ -1,6 +1,14 @@
 #include "controlcentercontroller.h"
 
 #include <QDateTime>
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDBusVariant>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -15,6 +23,7 @@
 #include <QTextStream>
 #include <QUuid>
 
+#include <functional>
 #include <pwd.h>
 #include <unistd.h>
 
@@ -58,6 +67,10 @@ ControlCenterController::ControlCenterController(QObject *parent)
     // Seed local "This PC" device immediately so Titan Share is never empty/fabricated
     refreshShareDevices();
     refreshEvents();
+
+    // Subscribe to live power-profiles-daemon D-Bus updates and sync immediately
+    initPowerProfilesDBus();
+    queryThmProfile();
 
     // Lightweight 60s native event reminder check (notifies via notify-send on event start)
     m_reminderTimer = new QTimer(this);
@@ -110,7 +123,7 @@ void ControlCenterController::initCatalog()
     m_widgetCatalog = {
         entry("wifi",        "Wi-Fi",            "Connectivity", "left"),
         entry("bluetooth",   "Bluetooth",        "Connectivity", "left"),
-        entry("performance", "Performance Mode", "Performance",  "left"),
+        entry("performance", "Power Profile",    "Performance",  "left"),
         entry("share",       "Titan Share",      "Devices",      "left"),
         entry("firewall",    "Firewall",         "Security",     "left"),
         entry("darkmode",    "Dark Mode",        "Display",      "left"),
@@ -297,7 +310,118 @@ void ControlCenterController::queryGpuAsync()
                 {QStringLiteral("--query-gpu=utilization.gpu"), QStringLiteral("--format=csv,noheader,nounits")});
 }
 
-// ─── THM Performance Orchestration Client ─────────────────────────────────────
+// ─── Power Profile Client (power-profiles-daemon D-Bus + powerprofilesctl) ────
+
+namespace {
+
+QString ppdIdToDisplay(const QString &raw)
+{
+    const QString s = raw.trimmed().toLower();
+    if (s == QLatin1String("performance")) return QStringLiteral("Performance");
+    if (s == QLatin1String("power-saver")) return QStringLiteral("Power Saver");
+    if (s == QLatin1String("balanced"))    return QStringLiteral("Balanced");
+    return QString();
+}
+
+QString displayToPpdId(const QString &display)
+{
+    const QString s = display.trimmed().toLower();
+    if (s == QLatin1String("performance")) return QStringLiteral("performance");
+    if (s == QLatin1String("power saver") || s == QLatin1String("power-saver"))
+        return QStringLiteral("power-saver");
+    return QStringLiteral("balanced");
+}
+
+} // namespace
+
+void ControlCenterController::initPowerProfilesDBus()
+{
+    QDBusConnection bus = QDBusConnection::systemBus();
+    if (!bus.isConnected()) return;
+
+    // Subscribe to both modern (UPower) and legacy (hadess) bus names so external
+    // switches (Super+Shift+P, ArchTitan Settings, CLI) sync live immediately.
+    bus.connect(
+        QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+        QStringLiteral("/org/freedesktop/UPower/PowerProfiles"),
+        QStringLiteral("org.freedesktop.DBus.Properties"),
+        QStringLiteral("PropertiesChanged"),
+        this,
+        SLOT(onPowerProfilesDBusChanged(QString,QVariantMap,QStringList)));
+
+    bus.connect(
+        QStringLiteral("net.hadess.PowerProfiles"),
+        QStringLiteral("/net/hadess/PowerProfiles"),
+        QStringLiteral("org.freedesktop.DBus.Properties"),
+        QStringLiteral("PropertiesChanged"),
+        this,
+        SLOT(onPowerProfilesDBusChanged(QString,QVariantMap,QStringList)));
+}
+
+void ControlCenterController::parseAvailableProfilesVariant(const QVariant &profilesVar)
+{
+    if (!profilesVar.isValid()) return;
+
+    QSet<QString> found;
+    if (profilesVar.canConvert<QDBusArgument>()) {
+        const QDBusArgument arg = profilesVar.value<QDBusArgument>();
+        if (arg.currentType() == QDBusArgument::ArrayType) {
+            arg.beginArray();
+            while (!arg.atEnd()) {
+                QVariantMap entry;
+                arg >> entry;
+                const QString disp = ppdIdToDisplay(entry.value(QStringLiteral("Profile")).toString());
+                if (!disp.isEmpty()) found.insert(disp);
+            }
+            arg.endArray();
+        }
+    }
+
+    if (found.isEmpty()) return;
+
+    // Preserve canonical UI order
+    QStringList ordered;
+    static const QStringList kOrder = {
+        QStringLiteral("Balanced"),
+        QStringLiteral("Performance"),
+        QStringLiteral("Power Saver")
+    };
+    for (const QString &name : kOrder) {
+        if (found.contains(name)) ordered.append(name);
+    }
+    if (!ordered.isEmpty() && ordered != m_thmProfiles) {
+        m_thmProfiles = ordered;
+    }
+}
+
+void ControlCenterController::onPowerProfilesDBusChanged(const QString &interface,
+                                                         const QVariantMap &changedProperties,
+                                                         const QStringList &invalidatedProperties)
+{
+    Q_UNUSED(interface);
+    Q_UNUSED(invalidatedProperties);
+
+    bool changed = false;
+    if (changedProperties.contains(QStringLiteral("Profiles"))) {
+        const QStringList before = m_thmProfiles;
+        parseAvailableProfilesVariant(changedProperties.value(QStringLiteral("Profiles")));
+        if (m_thmProfiles != before) changed = true;
+    }
+
+    if (changedProperties.contains(QStringLiteral("ActiveProfile"))) {
+        const QString disp = ppdIdToDisplay(changedProperties.value(QStringLiteral("ActiveProfile")).toString());
+        if (!disp.isEmpty()) {
+            if (m_thmProfile != disp || m_thmState != QLatin1String("applied") || !m_thmError.isEmpty()) {
+                m_thmProfile = disp;
+                m_thmState = QStringLiteral("applied");
+                m_thmError.clear();
+                changed = true;
+            }
+        }
+    }
+
+    if (changed) emit thmChanged();
+}
 
 QString ControlCenterController::thmProfileDesc() const
 {
@@ -309,18 +433,92 @@ QString ControlCenterController::thmProfileDesc() const
 
 void ControlCenterController::queryThmProfile()
 {
+    QDBusConnection bus = QDBusConnection::systemBus();
+    if (bus.isConnected()) {
+        auto tryGetAll = [this, bus](const QString &service, const QString &path, const QString &iface,
+                                     std::function<void()> onFail) mutable {
+            QDBusMessage msg = QDBusMessage::createMethodCall(
+                service, path, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("GetAll"));
+            msg << iface;
+            auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(msg), this);
+            connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, onFail]() {
+                QDBusPendingReply<QVariantMap> reply = *watcher;
+                watcher->deleteLater();
+                if (!reply.isError()) {
+                    const QVariantMap props = reply.value();
+                    parseAvailableProfilesVariant(props.value(QStringLiteral("Profiles")));
+                    const QString disp = ppdIdToDisplay(props.value(QStringLiteral("ActiveProfile")).toString());
+                    if (!disp.isEmpty()) {
+                        m_thmProfile = disp;
+                        if (m_thmState != QLatin1String("pending")) {
+                            m_thmState = QStringLiteral("applied");
+                            m_thmError.clear();
+                        }
+                        emit thmChanged();
+                        return;
+                    }
+                }
+                if (onFail) onFail();
+            });
+        };
+
+        auto fallbackCli = [this]() {
+            if (QStandardPaths::findExecutable(QStringLiteral("powerprofilesctl")).isEmpty()) {
+                m_thmState = QStringLiteral("unavailable");
+                m_thmError = QStringLiteral("power-profiles-daemon unavailable");
+                emit thmChanged();
+                return;
+            }
+            auto *proc = new QProcess(this);
+            connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+                    this, [this, proc](int exitCode, QProcess::ExitStatus) {
+                if (exitCode == 0) {
+                    const QString disp = ppdIdToDisplay(QString::fromUtf8(proc->readAllStandardOutput()));
+                    if (!disp.isEmpty()) m_thmProfile = disp;
+                    if (m_thmState != QLatin1String("pending")) {
+                        m_thmState = QStringLiteral("applied");
+                        m_thmError.clear();
+                    }
+                } else {
+                    m_thmState = QStringLiteral("unavailable");
+                    m_thmError = QStringLiteral("power-profiles-daemon unavailable");
+                }
+                emit thmChanged();
+                proc->deleteLater();
+            });
+            proc->start(QStringLiteral("powerprofilesctl"), {QStringLiteral("get")});
+        };
+
+        tryGetAll(
+            QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+            QStringLiteral("/org/freedesktop/UPower/PowerProfiles"),
+            QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+            [tryGetAll, fallbackCli]() mutable {
+                tryGetAll(
+                    QStringLiteral("net.hadess.PowerProfiles"),
+                    QStringLiteral("/net/hadess/PowerProfiles"),
+                    QStringLiteral("net.hadess.PowerProfiles"),
+                    fallbackCli);
+            });
+        return;
+    }
+
+    // No system D-Bus connection: try powerprofilesctl directly
     auto *proc = new QProcess(this);
     connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
             this, [this, proc](int exitCode, QProcess::ExitStatus) {
         if (exitCode == 0) {
-            const QString out = QString::fromUtf8(proc->readAllStandardOutput()).trimmed().toLower();
-            if (out.contains("performance"))      m_thmProfile = QStringLiteral("Performance");
-            else if (out.contains("power-saver")) m_thmProfile = QStringLiteral("Power Saver");
-            else if (out.contains("balanced"))    m_thmProfile = QStringLiteral("Balanced");
-            else if (!out.isEmpty())              m_thmProfile = out.at(0).toUpper() + out.mid(1);
-            if (m_thmState == "unavailable") m_thmState = QStringLiteral("applied");
-            emit thmChanged();
+            const QString disp = ppdIdToDisplay(QString::fromUtf8(proc->readAllStandardOutput()));
+            if (!disp.isEmpty()) m_thmProfile = disp;
+            if (m_thmState != QLatin1String("pending")) {
+                m_thmState = QStringLiteral("applied");
+                m_thmError.clear();
+            }
+        } else {
+            m_thmState = QStringLiteral("unavailable");
+            m_thmError = QStringLiteral("power-profiles-daemon unavailable");
         }
+        emit thmChanged();
         proc->deleteLater();
     });
     proc->start(QStringLiteral("powerprofilesctl"), {QStringLiteral("get")});
@@ -330,53 +528,95 @@ void ControlCenterController::setThmProfile(const QString &profile)
 {
     if (!m_thmProfiles.contains(profile)) return;
 
+    const quint64 seq = ++m_thmReqSeq;
+    const QString prevProfile = m_thmProfile;
+    const QString ppArg = displayToPpdId(profile);
+
     m_thmProfile = profile;
     m_thmState = QStringLiteral("pending");
     m_thmError.clear();
     emit thmChanged();
 
-    // Map ArchTitan power profile cleanly to THM CLI / powerprofilesctl
-    QString ppArg = QStringLiteral("balanced");
-    if (profile == "Performance") {
-        ppArg = QStringLiteral("performance");
-    } else if (profile == "Power Saver") {
-        ppArg = QStringLiteral("power-saver");
+    auto onApplied = [this, seq]() {
+        if (seq != m_thmReqSeq) return;
+        m_thmState = QStringLiteral("applied");
+        m_thmError.clear();
+        emit thmChanged();
+    };
+
+    auto onFailed = [this, seq, prevProfile](const QString &errMsg, bool unavailable) {
+        if (seq != m_thmReqSeq) return;
+        m_thmProfile = prevProfile;
+        m_thmState = unavailable ? QStringLiteral("unavailable") : QStringLiteral("failed");
+        m_thmError = errMsg.isEmpty() ? QStringLiteral("Profile switch failed") : errMsg;
+        emit thmChanged();
+        queryThmProfile();
+    };
+
+    auto fallbackCli = [this, seq, ppArg, onApplied, onFailed]() {
+        if (seq != m_thmReqSeq) return;
+        if (QStandardPaths::findExecutable(QStringLiteral("powerprofilesctl")).isEmpty()) {
+            onFailed(QStringLiteral("power-profiles-daemon unavailable"), true);
+            return;
+        }
+        auto *proc = new QProcess(this);
+        connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+                this, [proc, onApplied, onFailed](int exitCode, QProcess::ExitStatus) {
+            const QString errTxt = QString::fromUtf8(proc->readAllStandardError()).trimmed();
+            proc->deleteLater();
+            if (exitCode == 0) {
+                onApplied();
+            } else {
+                onFailed(errTxt, false);
+            }
+        });
+        proc->start(QStringLiteral("powerprofilesctl"), {QStringLiteral("set"), ppArg});
+    };
+
+    QDBusConnection bus = QDBusConnection::systemBus();
+    if (!bus.isConnected()) {
+        fallbackCli();
+        return;
     }
 
-    QString thmSlug = profile.toLower().replace(' ', '-');
+    auto trySetDBus = [this, bus, seq, ppArg, onApplied](const QString &service,
+                                                         const QString &path,
+                                                         const QString &iface,
+                                                         std::function<void()> onFail) mutable {
+        if (seq != m_thmReqSeq) return;
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            service, path, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Set"));
+        msg << iface << QStringLiteral("ActiveProfile") << QVariant::fromValue(QDBusVariant(ppArg));
+        auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(msg), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, seq, onApplied, onFail]() {
+            QDBusPendingReply<void> reply = *watcher;
+            watcher->deleteLater();
+            if (seq != m_thmReqSeq) return;
+            if (!reply.isError()) {
+                onApplied();
+            } else if (onFail) {
+                onFail();
+            }
+        });
+    };
 
-    auto *proc = new QProcess(this);
-    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc](int exitCode, QProcess::ExitStatus) {
-        if (exitCode == 0) {
-            m_thmState = QStringLiteral("applied");
-            m_thmError.clear();
-        } else if (exitCode == 127) {
-            m_thmState = QStringLiteral("unavailable");
-            m_thmError = QStringLiteral("THM / power-profiles-daemon unavailable");
-        } else {
-            m_thmState = QStringLiteral("failed");
-            const QString errTxt = QString::fromUtf8(proc->readAllStandardError()).trimmed();
-            m_thmError = errTxt.isEmpty() ? QStringLiteral("Profile switch failed") : errTxt;
-        }
-        emit thmChanged();
-        proc->deleteLater();
-    });
-
-    // Prefer THM CLI when present; fall back to powerprofilesctl (never touches cgroups directly!)
-    const QString cmd = QStringLiteral(
-        "if command -v titan-hwm >/dev/null 2>&1; then "
-        "  titan-hwm profile %1 >/dev/null 2>&1 || powerprofilesctl set %2; "
-        "elif command -v powerprofilesctl >/dev/null 2>&1; then "
-        "  powerprofilesctl set %2; "
-        "else exit 127; fi"
-    ).arg(thmSlug, ppArg);
-
-    proc->start(QStringLiteral("bash"), {QStringLiteral("-c"), cmd});
+    // Primary: org.freedesktop.UPower.PowerProfiles -> Legacy: net.hadess.PowerProfiles -> CLI fallback
+    trySetDBus(
+        QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+        QStringLiteral("/org/freedesktop/UPower/PowerProfiles"),
+        QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+        [trySetDBus, fallbackCli]() mutable {
+            trySetDBus(
+                QStringLiteral("net.hadess.PowerProfiles"),
+                QStringLiteral("/net/hadess/PowerProfiles"),
+                QStringLiteral("net.hadess.PowerProfiles"),
+                fallbackCli);
+        });
 }
 
 void ControlCenterController::cycleThmProfile()
 {
+    if (m_thmProfiles.isEmpty()) return;
     int idx = m_thmProfiles.indexOf(m_thmProfile);
     int next = (idx < 0) ? 0 : (idx + 1) % m_thmProfiles.size();
     setThmProfile(m_thmProfiles.at(next));

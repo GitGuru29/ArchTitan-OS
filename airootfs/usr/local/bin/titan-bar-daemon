@@ -634,8 +634,15 @@ def _sensors_monitor():
                 capture_output=True, text=True, timeout=2
             )
             if r.returncode == 0:
-                with _lock:
-                    state["power_profile"] = r.stdout.strip()
+                new_prof = r.stdout.strip()
+                if new_prof:
+                    should_emit = False
+                    with _lock:
+                        if state["power_profile"] != new_prof:
+                            state["power_profile"] = new_prof
+                            should_emit = (PAGES[state["page_idx"]] == "power")
+                    if should_emit:
+                        emit()
         except Exception:
             pass
 

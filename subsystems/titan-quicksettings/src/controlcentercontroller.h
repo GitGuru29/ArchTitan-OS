@@ -41,7 +41,7 @@ class ControlCenterController : public QObject
     Q_PROPERTY(QString thmProfileDesc READ thmProfileDesc NOTIFY thmChanged)
     Q_PROPERTY(QString thmState READ thmState NOTIFY thmChanged) // applied | pending | unavailable | failed
     Q_PROPERTY(QString thmError READ thmError NOTIFY thmChanged)
-    Q_PROPERTY(QStringList thmProfiles READ thmProfiles CONSTANT)
+    Q_PROPERTY(QStringList thmProfiles READ thmProfiles NOTIFY thmChanged)
 
     // ── Firewall ─────────────────────────────────────────────────────────────
     Q_PROPERTY(bool firewallActive READ firewallActive NOTIFY firewallChanged)
@@ -189,9 +189,16 @@ signals:
     void editModeChanged();
     void layoutChanged();
 
+private slots:
+    void onPowerProfilesDBusChanged(const QString &interface,
+                                    const QVariantMap &changedProperties,
+                                    const QStringList &invalidatedProperties);
+
 private:
     void initIdentity();
     void initCatalog();
+    void initPowerProfilesDBus();
+    void parseAvailableProfilesVariant(const QVariant &profilesVar);
     void applySafeDefaults();
     void loadConfig();
     bool saveConfigAtomic();
@@ -220,6 +227,7 @@ private:
     QString m_thmState{"applied"};
     QString m_thmError;
     QStringList m_thmProfiles{"Balanced", "Performance", "Power Saver"};
+    quint64 m_thmReqSeq{0};
 
     bool m_firewallActive{false};
     bool m_firewallAvailable{false};

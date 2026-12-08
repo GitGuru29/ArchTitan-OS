@@ -104,6 +104,7 @@ Window {
     readonly property string btStatus:     (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) ? bluetoothCtrl.statusText : "Off"
 
     readonly property string thmProfile:   (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.thmProfile : "Balanced"
+    readonly property string thmState:     (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.thmState : "applied"
     readonly property bool shareOn:        (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.shareActive : true
     readonly property bool fwOn:           (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.firewallActive : false
     readonly property bool fwAvail:        (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.firewallAvailable : false
@@ -141,10 +142,10 @@ Window {
             case "performance":
                 return {
                     icon: "pulse",
-                    title: "Performance Mode",
+                    title: "Power Profile",
                     sub: thmProfile,
                     active: thmProfile === "Performance",
-                    disabled: false, busy: false, hasSub: true
+                    disabled: false, busy: thmState === "pending", hasSub: false
                 }
             case "share":
                 return {
