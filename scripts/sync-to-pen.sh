@@ -26,7 +26,9 @@ BINARIES=(
     "qs"
     "quickshell"
     "titan-shell"
+    "titan-quicksettings"
     "titan-qs-start"
+    "titan-bar-daemon"
     "titan-workspace-hud"
     "titan-adaptive-wallpaper"
     "archtitan-settings"
@@ -39,9 +41,14 @@ BINARIES=(
     "titan-ai"
     "titan-ai-kitty"
     "titanfetch"
+    "titan-sandboxd"
+    "titan-aur-build"
+    "titan-aur-scan"
+    "titan-exec-hook"
     "titan-cpu-bench"
     "titan-hwm"
     "titan-hwm-daemon"
+    "titan-bugreport"
 )
 
 for bin in "${BINARIES[@]}"; do
@@ -145,6 +152,25 @@ if [ -f "$REPO_DIR/titan-hwm-v3/config/titan-hwm.conf" ]; then
     echo "  -> Synced THM config to /etc/titan-hwm/config"
 fi
 
+# Sync Titan Sandbox hardened policies
+if [ -d "$REPO_DIR/airootfs/etc/titan-sandbox/policies" ]; then
+    sudo mkdir -p "$PEN_ROOT/etc/titan-sandbox/policies"
+    sudo cp -f "$REPO_DIR/airootfs/etc/titan-sandbox/policies/"*.toml "$PEN_ROOT/etc/titan-sandbox/policies/"
+    echo "  -> Synced Titan Sandbox policies to /etc/titan-sandbox/policies/"
+fi
+
+# Sync updated Plymouth boot logos
+if [ -f "$REPO_DIR/airootfs/usr/share/plymouth/themes/archtitan-rise/assets/logo.png" ]; then
+    sudo mkdir -p "$PEN_ROOT/usr/share/plymouth/themes/archtitan-rise/assets"
+    sudo cp -f "$REPO_DIR/airootfs/usr/share/plymouth/themes/archtitan-rise/assets/logo.png" "$PEN_ROOT/usr/share/plymouth/themes/archtitan-rise/assets/logo.png"
+    echo "  -> Synced archtitan-rise Plymouth logo"
+fi
+if [ -f "$REPO_DIR/airootfs/usr/share/plymouth/themes/archtitan/logo.png" ]; then
+    sudo mkdir -p "$PEN_ROOT/usr/share/plymouth/themes/archtitan"
+    sudo cp -f "$REPO_DIR/airootfs/usr/share/plymouth/themes/archtitan/logo.png" "$PEN_ROOT/usr/share/plymouth/themes/archtitan/logo.png"
+    echo "  -> Synced archtitan Plymouth logo"
+fi
+
 echo ""
 echo "[3/3] Configuring user environment for archtitan..."
 TARGET_USER_HOME="$PEN_ROOT/home/archtitan"
@@ -174,10 +200,15 @@ if [ -d "$TARGET_USER_HOME" ]; then
 EOF
     fi
 
-    # Sync Hyprland configs if present
+    # Sync Hyprland & Waybar configs if present
     if [ -d "$TARGET_USER_HOME/.config/hypr" ]; then
         sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/hypr/hyprland.conf" "$TARGET_USER_HOME/.config/hypr/" 2>/dev/null || true
         sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/hypr/hyprland.lua" "$TARGET_USER_HOME/.config/hypr/" 2>/dev/null || true
+    fi
+    if [ -d "$REPO_DIR/airootfs/home/archtitan/.config/waybar" ]; then
+        sudo mkdir -p "$TARGET_USER_HOME/.config/waybar"
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/waybar/"* "$TARGET_USER_HOME/.config/waybar/" 2>/dev/null || true
+        echo "  -> Synced Waybar config & music-aurora CSS to user"
     fi
 
     # Sync Quickshell and Illogical Impulse configs
@@ -199,18 +230,20 @@ fi
 
 # Sync /etc/skel configs
 if [ -d "$PEN_ROOT/etc/skel" ]; then
-    sudo mkdir -p "$PEN_ROOT/etc/skel/.config/hypr" "$PEN_ROOT/etc/skel/.config/quickshell" "$PEN_ROOT/etc/skel/.config/illogical-impulse"
+    sudo mkdir -p "$PEN_ROOT/etc/skel/.config/hypr" "$PEN_ROOT/etc/skel/.config/waybar" "$PEN_ROOT/etc/skel/.config/quickshell" "$PEN_ROOT/etc/skel/.config/illogical-impulse"
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.conf" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/waybar/"* "$PEN_ROOT/etc/skel/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/quickshell/"* "$PEN_ROOT/etc/skel/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/illogical-impulse/"* "$PEN_ROOT/etc/skel/.config/illogical-impulse/" 2>/dev/null || true
 fi
 
 # Sync /root configs if present
 if [ -d "$PEN_ROOT/root" ]; then
-    sudo mkdir -p "$PEN_ROOT/root/.config/hypr" "$PEN_ROOT/root/.config/quickshell" "$PEN_ROOT/root/.config/illogical-impulse"
+    sudo mkdir -p "$PEN_ROOT/root/.config/hypr" "$PEN_ROOT/root/.config/waybar" "$PEN_ROOT/root/.config/quickshell" "$PEN_ROOT/root/.config/illogical-impulse"
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.conf" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.lua" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/waybar/"* "$PEN_ROOT/root/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/quickshell/"* "$PEN_ROOT/root/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/illogical-impulse/"* "$PEN_ROOT/root/.config/illogical-impulse/" 2>/dev/null || true
 fi
