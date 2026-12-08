@@ -6,6 +6,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QStringList>
+#include <QSet>
 
 /**
  * ControlCenterController — C++20 async backend for ArchTitan OS Control Center.
@@ -60,9 +61,10 @@ class ControlCenterController : public QObject
     Q_PROPERTY(QString transferStatus READ transferStatus NOTIFY transferChanged)
     Q_PROPERTY(QString transferError READ transferError NOTIFY transferChanged)
 
-    // ── Calendar Events (.ics provider) ──────────────────────────────────────
+    // ── Calendar Events (ArchTitan Native JSON Store + optional .ics) ────────
     Q_PROPERTY(bool calendarConfigured READ calendarConfigured NOTIFY eventsChanged)
     Q_PROPERTY(QVariantList events READ events NOTIFY eventsChanged)
+    Q_PROPERTY(QVariantList allEvents READ allEvents NOTIFY eventsChanged)
 
     // ── Edit Controls & Layout Persistence ───────────────────────────────────
     Q_PROPERTY(bool editMode READ editMode NOTIFY editModeChanged)
@@ -113,6 +115,7 @@ public:
 
     bool calendarConfigured() const { return m_calendarConfigured; }
     QVariantList events() const { return m_events; }
+    QVariantList allEvents() const { return m_allEvents; }
 
     bool editMode() const { return m_editMode; }
     QStringList leftTiles() const { return m_leftTiles; }
@@ -150,9 +153,15 @@ public slots:
     QString browseFileToShare();
     void cancelTransfer();
 
-    // Calendar (.ics)
+    // Calendar (Native ArchTitan Events + optional .ics)
     void refreshEvents();
     void linkCalendarFile();
+    Q_INVOKABLE bool addEvent(const QString &title, const QString &isoDate,
+                              const QString &timeHHMM, bool allDay,
+                              const QString &notes = QString());
+    Q_INVOKABLE bool deleteEvent(const QString &eventId);
+    Q_INVOKABLE QVariantList eventsForDate(const QString &isoDate) const;
+    Q_INVOKABLE bool hasEventsOnDate(const QString &isoDate) const;
 
     // Account / System links
     void openAccountInfo();
@@ -187,6 +196,10 @@ private:
     void loadConfig();
     bool saveConfigAtomic();
     QString configFilePath() const;
+    QString eventsFilePath() const;
+    QVariantList loadLocalEvents() const;
+    bool saveLocalEventsAtomic(const QVariantList &localEvents);
+    void checkEventReminders();
     void queryGpuAsync();
     void appendHistory(QVariantList &hist, int val);
 
@@ -225,9 +238,12 @@ private:
     QString m_transferError;
     QProcess *m_transferProc{nullptr};
 
-    bool m_calendarConfigured{false};
+    bool m_calendarConfigured{true};
     QString m_customIcsPath;
     QVariantList m_events;
+    QVariantList m_allEvents;
+    QSet<QString> m_notifiedEventKeys;
+    QTimer *m_reminderTimer{nullptr};
 
     bool m_editMode{false};
     QStringList m_leftTiles;

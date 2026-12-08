@@ -58,6 +58,7 @@
         <file alias="qml/components/TitanLiquidityCard.qml">../titan-quicksettings/qml/components/TitanLiquidityCard.qml</file>
         <file alias="qml/components/TitanShareCard.qml">../titan-quicksettings/qml/components/TitanShareCard.qml</file>
         <file alias="qml/components/TitanEventsCard.qml">../titan-quicksettings/qml/components/TitanEventsCard.qml</file>
+        <file alias="qml/components/TitanCalendarDrawer.qml">../titan-quicksettings/qml/components/TitanCalendarDrawer.qml</file>
         <file alias="qml/components/TitanWifiDrawer.qml">../titan-quicksettings/qml/components/TitanWifiDrawer.qml</file>
         <file alias="qml/components/TitanInboxView.qml">../titan-quicksettings/qml/components/TitanInboxView.qml</file>
         <file alias="qml/components/TitanPowerBar.qml">../titan-quicksettings/qml/components/TitanPowerBar.qml</file>

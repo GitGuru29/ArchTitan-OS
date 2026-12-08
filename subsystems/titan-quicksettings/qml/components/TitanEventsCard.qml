@@ -16,6 +16,7 @@ Rectangle {
     property bool canMoveDown: false
     property string sizeMode: "standard"
 
+    signal openCalendarRequested(bool openAddForm)
     signal moveUpRequested()
     signal moveDownRequested()
     signal removeRequested()
@@ -59,9 +60,40 @@ Rectangle {
                     renderType: Text.NativeRendering
                 }
 
+                // Quick + Add button (opens native ArchTitan event creator)
+                Rectangle {
+                    visible: !root.editMode
+                    Layout.preferredHeight: 22
+                    Layout.preferredWidth: addLbl.implicitWidth + 14
+                    radius: 7
+                    color: addMa.containsMouse ? TitanTheme.violet : TitanTheme.accentFill
+                    border.width: 1
+                    border.color: addMa.containsMouse ? TitanTheme.borderActive : TitanTheme.borderHover
+
+                    Text {
+                        id: addLbl
+                        anchors.centerIn: parent
+                        text: "+ Add"
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                        color: addMa.containsMouse ? "#FFFFFF" : TitanTheme.violetBright
+                        renderType: Text.NativeRendering
+                    }
+
+                    MouseArea {
+                        id: addMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.openCalendarRequested(true)
+                    }
+                }
+
+                // Open full calendar view
                 Text {
                     visible: !root.editMode
-                    text: root.hasCalendar ? "Refresh" : "Link .ics →"
+                    text: "Calendar →"
                     font.family: TitanTheme.fontFamily
                     font.pixelSize: TitanTheme.sizeSmall
                     font.weight: Font.Medium
@@ -73,12 +105,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (typeof ccCtrl !== "undefined" && ccCtrl) {
-                                if (root.hasCalendar) ccCtrl.refreshEvents()
-                                else ccCtrl.linkCalendarFile()
-                            }
-                        }
+                        onClicked: root.openCalendarRequested(false)
                     }
                 }
             }
@@ -130,7 +157,7 @@ Rectangle {
                 }
             }
 
-            // Clean, truthful empty state (no fake events!)
+            // Clean, truthful empty state (clicking opens Calendar to add events)
             Item {
                 visible: root.events.length === 0
                 Layout.fillWidth: true
@@ -141,7 +168,7 @@ Rectangle {
                     spacing: 2
 
                     Text {
-                        text: root.hasCalendar ? "No upcoming events" : "No calendar provider linked"
+                        text: "No upcoming events"
                         font.family: TitanTheme.fontFamily
                         font.pixelSize: TitanTheme.sizeBody
                         font.weight: Font.Medium
@@ -150,14 +177,19 @@ Rectangle {
                     }
 
                     Text {
-                        text: root.hasCalendar
-                              ? "Your schedule is clear."
-                              : "Link a local .ics file to show upcoming events."
+                        text: "Click + Add or Calendar to schedule an event."
                         font.family: TitanTheme.fontFamily
                         font.pixelSize: TitanTheme.sizeCaption
                         color: TitanTheme.textMuted
                         renderType: Text.NativeRendering
                     }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !root.editMode
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.openCalendarRequested(false)
                 }
             }
         }

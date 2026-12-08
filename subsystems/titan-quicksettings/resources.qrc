@@ -13,6 +13,7 @@
         <file>qml/components/TitanLiquidityCard.qml</file>
         <file>qml/components/TitanShareCard.qml</file>
         <file>qml/components/TitanEventsCard.qml</file>
+        <file>qml/components/TitanCalendarDrawer.qml</file>
         <file>qml/components/TitanWifiDrawer.qml</file>
         <file>qml/components/TitanInboxView.qml</file>
         <file>qml/components/TitanPowerBar.qml</file>
