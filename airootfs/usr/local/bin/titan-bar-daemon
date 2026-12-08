@@ -38,74 +38,61 @@ APPEARANCE_JSON   = Path.home() / ".config" / "archtitan" / "appearance.json"
 AURORA_DISABLE_F  = Path.home() / ".config" / "archtitan" / "no-waybar-rgb"
 
 AURORA_IDLE_CSS = (
-    "/* ArchTitan OS — Waybar music aurora disabled (clean static Liquid Glass pill) */\n"
+    "/* ArchTitan OS — Ambient RGB Aurora Liquid Glass Overlay (managed by titan-bar-daemon)\n"
+    " * Idle by default; dynamically populated while MPRIS media/music is playing. */\n"
 )
 
-# Butter-smooth 60fps GTK3 RGB Glass Prism Rim (12s linear, 12 pure-RGBA stops):
+# Butter-smooth 60fps GTK3 Full-Pill RGB Glass Aurora (12s linear, 6 pure-RGBA stops):
 # - NO linear-gradient inside @keyframes (GTK3 snaps gradients instead of interpolating!)
-# - NO outer box-shadow (prevents Hyprland blurred squares at the rounded bar ends!)
-# - Pure inset glass refraction + silky border-color flow that stays 100% inside the pill.
-AURORA_ACTIVE_CSS = """/* ArchTitan OS — Ambient RGB Glass Rim Overlay (ACTIVE: music playing) */
+# - NO outer box-shadow (zero Hyprland blurred squares at the rounded bar ends!)
+# - NO 1px top/bottom inset stripe (pure soft internal glass glow + luminous RGB rim!)
+AURORA_ACTIVE_CSS = """/* ArchTitan OS — Ambient RGB Glass Aurora Overlay (ACTIVE: music playing) */
 @keyframes titan-aurora-bar {
     0% {
-        border-color: rgba(0, 210, 255, 0.58);
-        box-shadow:
-            inset 0 1px 0 0 rgba(0, 210, 255, 0.62),
-            inset 0 -1px 0 0 rgba(0, 210, 255, 0.22),
-            inset 0 0 14px rgba(0, 210, 255, 0.14);
+        border-color: rgba(0, 210, 255, 0.68);
+        background-color: rgba(8, 36, 56, 0.54);
+        box-shadow: inset 0 0 18px rgba(0, 210, 255, 0.30);
     }
     16.6% {
-        border-color: rgba(99, 102, 241, 0.58);
-        box-shadow:
-            inset 0 1px 0 0 rgba(129, 140, 248, 0.62),
-            inset 0 -1px 0 0 rgba(99, 102, 241, 0.22),
-            inset 0 0 14px rgba(99, 102, 241, 0.14);
+        border-color: rgba(99, 102, 241, 0.68);
+        background-color: rgba(24, 22, 62, 0.54);
+        box-shadow: inset 0 0 18px rgba(99, 102, 241, 0.30);
     }
     33.3% {
-        border-color: rgba(192, 132, 252, 0.58);
-        box-shadow:
-            inset 0 1px 0 0 rgba(216, 180, 254, 0.62),
-            inset 0 -1px 0 0 rgba(192, 132, 252, 0.22),
-            inset 0 0 14px rgba(192, 132, 252, 0.14);
+        border-color: rgba(192, 132, 252, 0.68);
+        background-color: rgba(42, 20, 66, 0.54);
+        box-shadow: inset 0 0 18px rgba(192, 132, 252, 0.30);
     }
     50% {
-        border-color: rgba(244, 114, 182, 0.58);
-        box-shadow:
-            inset 0 1px 0 0 rgba(249, 168, 212, 0.62),
-            inset 0 -1px 0 0 rgba(244, 114, 182, 0.22),
-            inset 0 0 14px rgba(244, 114, 182, 0.14);
+        border-color: rgba(244, 114, 182, 0.68);
+        background-color: rgba(54, 18, 46, 0.54);
+        box-shadow: inset 0 0 18px rgba(244, 114, 182, 0.30);
     }
     66.6% {
-        border-color: rgba(251, 146, 60, 0.52);
-        box-shadow:
-            inset 0 1px 0 0 rgba(253, 186, 116, 0.56),
-            inset 0 -1px 0 0 rgba(251, 146, 60, 0.20),
-            inset 0 0 14px rgba(251, 146, 60, 0.12);
+        border-color: rgba(251, 146, 60, 0.64);
+        background-color: rgba(52, 28, 16, 0.54);
+        box-shadow: inset 0 0 18px rgba(251, 146, 60, 0.26);
     }
     83.3% {
-        border-color: rgba(52, 211, 153, 0.58);
-        box-shadow:
-            inset 0 1px 0 0 rgba(110, 231, 183, 0.62),
-            inset 0 -1px 0 0 rgba(52, 211, 153, 0.22),
-            inset 0 0 14px rgba(52, 211, 153, 0.14);
+        border-color: rgba(52, 211, 153, 0.68);
+        background-color: rgba(12, 46, 38, 0.54);
+        box-shadow: inset 0 0 18px rgba(52, 211, 153, 0.30);
     }
     100% {
-        border-color: rgba(0, 210, 255, 0.58);
-        box-shadow:
-            inset 0 1px 0 0 rgba(0, 210, 255, 0.62),
-            inset 0 -1px 0 0 rgba(0, 210, 255, 0.22),
-            inset 0 0 14px rgba(0, 210, 255, 0.14);
+        border-color: rgba(0, 210, 255, 0.68);
+        background-color: rgba(8, 36, 56, 0.54);
+        box-shadow: inset 0 0 18px rgba(0, 210, 255, 0.30);
     }
 }
 
 @keyframes titan-aurora-pill {
-    0%     { border-color: rgba(0, 210, 255, 0.36); }
-    16.6%  { border-color: rgba(99, 102, 241, 0.36); }
-    33.3%  { border-color: rgba(192, 132, 252, 0.36); }
-    50%    { border-color: rgba(244, 114, 182, 0.36); }
-    66.6%  { border-color: rgba(251, 146, 60, 0.32); }
-    83.3%  { border-color: rgba(52, 211, 153, 0.36); }
-    100%   { border-color: rgba(0, 210, 255, 0.36); }
+    0%     { border-color: rgba(0, 210, 255, 0.50); }
+    16.6%  { border-color: rgba(99, 102, 241, 0.50); }
+    33.3%  { border-color: rgba(192, 132, 252, 0.50); }
+    50%    { border-color: rgba(244, 114, 182, 0.50); }
+    66.6%  { border-color: rgba(251, 146, 60, 0.46); }
+    83.3%  { border-color: rgba(52, 211, 153, 0.50); }
+    100%   { border-color: rgba(0, 210, 255, 0.50); }
 }
 
 window#waybar > box {
@@ -120,31 +107,57 @@ window#waybar > box {
 """
 
 _aurora_active: bool | None = None
+_aurora_last_playing_ts: float = 0.0
 
 
 def _aurora_enabled() -> bool:
-    return False
+    if AURORA_DISABLE_F.exists():
+        return False
+    try:
+        if APPEARANCE_JSON.is_file():
+            cfg = json.loads(APPEARANCE_JSON.read_text(encoding="utf-8"))
+            if cfg.get("waybarMusicRgb") is False:
+                return False
+    except Exception:
+        pass
+    return True
 
 
 def _apply_waybar_aurora(active: bool, force: bool = False) -> None:
     global _aurora_active
-    if not force and _aurora_active is False:
+    if not force and _aurora_active == active:
         return
     if not WAYBAR_DIR.is_dir():
-        _aurora_active = False
+        _aurora_active = active
         return
     try:
+        content = AURORA_ACTIVE_CSS if active else AURORA_IDLE_CSS
         tmp = WAYBAR_DIR / ".music-aurora.css.tmp"
-        tmp.write_text(AURORA_IDLE_CSS, encoding="utf-8")
+        tmp.write_text(content, encoding="utf-8")
         os.replace(tmp, WAYBAR_AURORA_CSS)
-        _aurora_active = False
+        if WAYBAR_STYLE_CSS.is_file():
+            # Trigger Waybar's inotify IN_CLOSE_WRITE reload_style_on_change without modifying style.css
+            with open(WAYBAR_STYLE_CSS, "a", encoding="utf-8"):
+                pass
+            os.utime(WAYBAR_STYLE_CSS, None)
+        _aurora_active = active
     except Exception:
         pass
 
 
 def _update_waybar_aurora(is_playing: bool) -> None:
-    if _aurora_active is None:
-        _apply_waybar_aurora(False, force=True)
+    global _aurora_last_playing_ts
+    now = time.monotonic()
+    want_active = is_playing and _aurora_enabled()
+    if want_active:
+        _aurora_last_playing_ts = now
+        _apply_waybar_aurora(True)
+    else:
+        # 2.5s debounce avoids blinking off/on while skipping tracks
+        if _aurora_active is None:
+            _apply_waybar_aurora(False)
+        elif _aurora_active and (now - _aurora_last_playing_ts) >= AURORA_STOP_DEBOUNCE_SEC:
+            _apply_waybar_aurora(False)
 
 # ─── Shared State ─────────────────────────────────────────────────────────────
 state = {

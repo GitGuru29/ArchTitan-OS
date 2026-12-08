@@ -935,3 +935,6 @@ tooltip label {
 #custom-focus-ring.offline {
     color: @text-low;
 }
+
+/* ── Ambient Music RGB Aurora Overlay (toggled by titan-bar-daemon) ── */
+@import url("music-aurora.css");
