@@ -27,6 +27,11 @@ Window {
     property bool panelOpen: false
     property int  activeTab: 0   // 0 = Overview, 1 = Hardware, 2 = THM
 
+    onPanelOpenChanged: {
+        if (typeof sysmon !== "undefined" && sysmon)
+            sysmon.setPanelVisible(panelOpen);
+    }
+
     // Live Liquid Glass state synced with ArchTitan Settings + Quick Settings slider
     readonly property bool liquidGlass: (typeof AppearanceSettings !== "undefined" && AppearanceSettings && AppearanceSettings.glassmorphism !== undefined)
                                         ? AppearanceSettings.glassmorphism
@@ -274,22 +279,31 @@ Window {
                         }
                     }
 
-                    // THM Governor Chip (clicks jump to THM tab)
+                    // Live Power Profile Chip (power-profiles-daemon D-Bus; falls back to THM governor)
                     Rectangle {
-                        visible: sysmon.thmAvailable && sysmon.thmGovernor !== ""
+                        readonly property string badgeText: sysmon.powerProfile !== ""
+                                                            ? sysmon.powerProfile
+                                                            : (sysmon.thmAvailable ? sysmon.thmGovernor : "")
+                        readonly property color badgeAccent: {
+                            var p = badgeText.toLowerCase();
+                            if (p.indexOf("perf") >= 0)  return TitanTheme.danger;
+                            if (p.indexOf("saver") >= 0) return TitanTheme.success;
+                            return TitanTheme.accent;
+                        }
+                        visible: badgeText !== ""
                         Layout.alignment: Qt.AlignVCenter
                         implicitWidth: govText.implicitWidth + 14
                         implicitHeight: 22
                         radius: 11
-                        color: TitanTheme.alphaColor(TitanTheme.accent, 0.16)
+                        color: TitanTheme.alphaColor(badgeAccent, 0.16)
                         border.width: 1
-                        border.color: TitanTheme.alphaColor(TitanTheme.accent, 0.38)
+                        border.color: TitanTheme.alphaColor(badgeAccent, 0.38)
 
                         Text {
                             id: govText
                             anchors.centerIn: parent
-                            text: (sysmon.thmGovernor || "").toString().toUpperCase()
-                            color: TitanTheme.accent
+                            text: parent.badgeText.toUpperCase()
+                            color: parent.badgeAccent
                             font.family: TitanTheme.monoFamily
                             font.pixelSize: 9
                             font.weight: TitanTheme.weightSemiBold
