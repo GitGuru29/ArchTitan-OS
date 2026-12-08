@@ -99,7 +99,7 @@ airootfs/root/.config/titan-hwm/config
 # ─── CMake build artifacts (all subsystems) ─────────────────────────────────
 subsystems/titan-media-hud/build/
 titan-hwm-v3/build/
-titan-browser-source/compile_commands.json
+# titan-browser-source archived under git tag archive/titan-browser
 test-swaync.sh
 
 # ─── Generated/compiled documents (local only, not committed) ───────────────

@@ -753,7 +753,7 @@ void SpotlightController::updateResults()
         QVariantMap webItem;
         webItem[QStringLiteral("type")] = QStringLiteral("web");
         webItem[QStringLiteral("title")] = QStringLiteral("Search web for \"%1\"").arg(trimmed);
-        webItem[QStringLiteral("subtitle")] = QStringLiteral("DuckDuckGo · Open in Titan Browser");
+        webItem[QStringLiteral("subtitle")] = QStringLiteral("DuckDuckGo · Open in default browser");
         webItem[QStringLiteral("icon")] = QStringLiteral("applications-internet");
         webItem[QStringLiteral("query")] = trimmed;
         webItem[QStringLiteral("category")] = QStringLiteral("Web Search");
@@ -874,6 +874,12 @@ void SpotlightController::executeAction(const QVariantMap &item, bool secondary)
     } else if (type == QStringLiteral("web")) {
         const QString q = item.value(QStringLiteral("query")).toString();
         const QString url = QStringLiteral("https://duckduckgo.com/?q=") + QString::fromUtf8(QUrl::toPercentEncoding(q));
-        QProcess::startDetached(QStringLiteral("titan-exec-hook"), {QStringLiteral("titanbrowser"), url});
+        if (!QStandardPaths::findExecutable(QStringLiteral("titan-browser")).isEmpty()) {
+            QProcess::startDetached(QStringLiteral("titan-exec-hook"), {QStringLiteral("titan-browser"), url});
+        } else if (!QStandardPaths::findExecutable(QStringLiteral("titanbrowser")).isEmpty()) {
+            QProcess::startDetached(QStringLiteral("titan-exec-hook"), {QStringLiteral("titanbrowser"), url});
+        } else {
+            QProcess::startDetached(QStringLiteral("xdg-open"), {url});
+        }
     }
 }
