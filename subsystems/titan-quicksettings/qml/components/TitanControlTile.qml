@@ -66,17 +66,6 @@ Rectangle {
         }
     }
 
-    // Subtle top specular highlight
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
-        height: 1
-        color: root.active ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(1, 1, 1, 0.08)
-    }
-
     Keys.onReturnPressed: if (!editMode && !disabled) root.clicked()
     Keys.onSpacePressed:  if (!editMode && !disabled) root.clicked()
 
@@ -91,9 +80,9 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 10
-        spacing: 10
+        anchors.leftMargin: 11
+        anchors.rightMargin: 6
+        spacing: 8
 
         // Vector icon
         TitanIcon {
@@ -134,9 +123,9 @@ Rectangle {
         // Normal mode: right detail chevron
         Rectangle {
             visible: !root.editMode && root.hasSubpanel
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 34
-            radius: 8
+            Layout.preferredWidth: 20
+            Layout.preferredHeight: 32
+            radius: 7
             color: chevMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
 
             TitanIcon {

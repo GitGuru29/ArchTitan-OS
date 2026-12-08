@@ -50,18 +50,6 @@ Rectangle {
     border.color: editMode ? TitanTheme.borderHover : TitanTheme.borderCard
     clip: true
 
-    // Subtle top specular glass sheen (reacts to active Titan Pulse mode)
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
-        height: 1
-        color: Qt.rgba(root.modeAccent.r, root.modeAccent.g, root.modeAccent.b, 0.34)
-        Behavior on color { ColorAnimation { duration: 360 } }
-    }
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 14

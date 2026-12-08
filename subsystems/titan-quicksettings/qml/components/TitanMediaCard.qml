@@ -34,17 +34,6 @@ Rectangle {
 
     Behavior on border.color { ColorAnimation { duration: 180 } }
 
-    // Subtle luminous top specular line
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
-        height: 1
-        color: root.isPlaying ? Qt.rgba(0.76, 0.68, 1.0, 0.28) : Qt.rgba(1, 1, 1, 0.08)
-    }
-
     // Subtle ambient violet sheen on left edge while playing
     Rectangle {
         visible: root.isPlaying

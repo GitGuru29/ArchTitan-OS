@@ -300,17 +300,6 @@ Window {
                     }
                 }
 
-                // Top specular glass rim
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.leftMargin: 24
-                    anchors.rightMargin: 24
-                    height: 1
-                    color: TitanTheme.borderTopSpec
-                }
-
                 // Absorb clicks inside the panel
                 MouseArea { anchors.fill: parent }
 

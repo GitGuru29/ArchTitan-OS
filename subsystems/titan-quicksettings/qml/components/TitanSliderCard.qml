@@ -55,17 +55,6 @@ Rectangle {
     Keys.onLeftPressed:  applyNorm(norm - 0.05)
     Keys.onRightPressed: applyNorm(norm + 0.05)
 
-    // Subtle top specular highlight
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
-        height: 1
-        color: Qt.rgba(1, 1, 1, 0.08)
-    }
-
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 14
