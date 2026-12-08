@@ -43,6 +43,7 @@ file_permissions=(
   ["/usr/local/bin/titan-settings"]="0:0:755"
   ["/usr/local/bin/titan-hwm-waybar"]="0:0:755"
   ["/usr/local/bin/titan-thm-first-run"]="0:0:755"
+  ["/usr/local/bin/titan-bugreport"]="0:0:755"
   # Boot-time scripts: mkarchiso does not guarantee the repo exec bit survives, so list them
   # explicitly. Unlisted, they landed 0644 and systemd failed with 203/EXEC (Permission denied).
   ["/usr/local/bin/archtitan-firstboot-plymouth"]="0:0:755"

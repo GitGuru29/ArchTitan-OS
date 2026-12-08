@@ -41,6 +41,84 @@ AURORA_IDLE_CSS = (
     "/* ArchTitan OS — Waybar music aurora disabled (clean static Liquid Glass pill) */\n"
 )
 
+# Butter-smooth 60fps GTK3 RGB Glass Prism Rim (12s linear, 12 pure-RGBA stops):
+# - NO linear-gradient inside @keyframes (GTK3 snaps gradients instead of interpolating!)
+# - NO outer box-shadow (prevents Hyprland blurred squares at the rounded bar ends!)
+# - Pure inset glass refraction + silky border-color flow that stays 100% inside the pill.
+AURORA_ACTIVE_CSS = """/* ArchTitan OS — Ambient RGB Glass Rim Overlay (ACTIVE: music playing) */
+@keyframes titan-aurora-bar {
+    0% {
+        border-color: rgba(0, 210, 255, 0.58);
+        box-shadow:
+            inset 0 1px 0 0 rgba(0, 210, 255, 0.62),
+            inset 0 -1px 0 0 rgba(0, 210, 255, 0.22),
+            inset 0 0 14px rgba(0, 210, 255, 0.14);
+    }
+    16.6% {
+        border-color: rgba(99, 102, 241, 0.58);
+        box-shadow:
+            inset 0 1px 0 0 rgba(129, 140, 248, 0.62),
+            inset 0 -1px 0 0 rgba(99, 102, 241, 0.22),
+            inset 0 0 14px rgba(99, 102, 241, 0.14);
+    }
+    33.3% {
+        border-color: rgba(192, 132, 252, 0.58);
+        box-shadow:
+            inset 0 1px 0 0 rgba(216, 180, 254, 0.62),
+            inset 0 -1px 0 0 rgba(192, 132, 252, 0.22),
+            inset 0 0 14px rgba(192, 132, 252, 0.14);
+    }
+    50% {
+        border-color: rgba(244, 114, 182, 0.58);
+        box-shadow:
+            inset 0 1px 0 0 rgba(249, 168, 212, 0.62),
+            inset 0 -1px 0 0 rgba(244, 114, 182, 0.22),
+            inset 0 0 14px rgba(244, 114, 182, 0.14);
+    }
+    66.6% {
+        border-color: rgba(251, 146, 60, 0.52);
+        box-shadow:
+            inset 0 1px 0 0 rgba(253, 186, 116, 0.56),
+            inset 0 -1px 0 0 rgba(251, 146, 60, 0.20),
+            inset 0 0 14px rgba(251, 146, 60, 0.12);
+    }
+    83.3% {
+        border-color: rgba(52, 211, 153, 0.58);
+        box-shadow:
+            inset 0 1px 0 0 rgba(110, 231, 183, 0.62),
+            inset 0 -1px 0 0 rgba(52, 211, 153, 0.22),
+            inset 0 0 14px rgba(52, 211, 153, 0.14);
+    }
+    100% {
+        border-color: rgba(0, 210, 255, 0.58);
+        box-shadow:
+            inset 0 1px 0 0 rgba(0, 210, 255, 0.62),
+            inset 0 -1px 0 0 rgba(0, 210, 255, 0.22),
+            inset 0 0 14px rgba(0, 210, 255, 0.14);
+    }
+}
+
+@keyframes titan-aurora-pill {
+    0%     { border-color: rgba(0, 210, 255, 0.36); }
+    16.6%  { border-color: rgba(99, 102, 241, 0.36); }
+    33.3%  { border-color: rgba(192, 132, 252, 0.36); }
+    50%    { border-color: rgba(244, 114, 182, 0.36); }
+    66.6%  { border-color: rgba(251, 146, 60, 0.32); }
+    83.3%  { border-color: rgba(52, 211, 153, 0.36); }
+    100%   { border-color: rgba(0, 210, 255, 0.36); }
+}
+
+window#waybar > box {
+    animation: titan-aurora-bar 12s linear infinite;
+}
+
+#custom-titan-center,
+#audio,
+#workspaces button.active {
+    animation: titan-aurora-pill 12s linear infinite;
+}
+"""
+
 _aurora_active: bool | None = None
 
 
