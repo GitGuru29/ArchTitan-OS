@@ -30,6 +30,7 @@ Window {
     property bool showWifiPage: false
     property bool showCalendarPage: false
     property bool calendarOpenAddForm: false
+    property string calendarSelectedIso: ""
     property bool showPowerMenu: false
     property bool showAudioOutputs: false
     property bool showGlassAdjust: false
@@ -407,6 +408,7 @@ Window {
                         TitanCalendarDrawer {
                             anchors.fill: parent
                             openAddForm: rootWindow.calendarOpenAddForm
+                            initialDateIso: rootWindow.calendarSelectedIso
                             onCloseRequested: {
                                 rootWindow.showCalendarPage = false
                                 rootWindow.calendarOpenAddForm = false
@@ -689,9 +691,10 @@ Window {
             canMoveUp:   parent ? parent.cardIdx > 0 : false
             canMoveDown: parent ? parent.cardIdx < (parent.cardTotal - 1) : false
             sizeMode:    (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.widgetSize("events") : "standard"
-            onOpenCalendarRequested: (openAdd) => {
+            onOpenCalendarRequested: (openAdd, isoDate) => {
                 rootWindow.showWifiPage = false
                 rootWindow.showNotificationPanel = false
+                rootWindow.calendarSelectedIso = isoDate
                 rootWindow.calendarOpenAddForm = openAdd
                 rootWindow.showCalendarPage = true
             }

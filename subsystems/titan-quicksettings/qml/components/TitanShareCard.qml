@@ -34,7 +34,7 @@ Rectangle {
     readonly property string transferErr:  (typeof ccCtrl !== "undefined" && ccCtrl) ? ccCtrl.transferError : ""
 
     Layout.fillWidth: true
-    implicitHeight: Math.max(128, shareCol.implicitHeight + 24)
+    implicitHeight: Math.max(118, shareCol.implicitHeight + 22)
     radius: TitanTheme.radiusCard
     color: TitanTheme.bgCard
     border.width: 1

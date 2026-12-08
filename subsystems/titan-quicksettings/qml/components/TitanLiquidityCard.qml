@@ -43,7 +43,7 @@ Rectangle {
                                       : (profile === "Performance" ? "#E879F9" : TitanTheme.violetBright)
 
     Layout.fillWidth: true
-    implicitHeight: sizeMode === "compactPanel" ? 270 : (sizeMode === "compact" ? 176 : (sizeMode === "expanded" ? 248 : 214))
+    implicitHeight: sizeMode === "compactPanel" ? 270 : (sizeMode === "compact" ? 168 : (sizeMode === "expanded" ? 236 : 190))
     radius: TitanTheme.radiusCard
     color: TitanTheme.bgCard
     border.width: 1

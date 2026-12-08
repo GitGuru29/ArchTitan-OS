@@ -14,6 +14,7 @@ Rectangle {
     id: root
 
     property bool openAddForm: false
+    property string initialDateIso: ""
     signal closeRequested()
 
     property int viewYear:  (new Date()).getFullYear()
@@ -24,6 +25,18 @@ Rectangle {
     property bool formAllDay: false
     property string formError: ""
     property int eventsRev: 0
+
+    onInitialDateIsoChanged: {
+        if (initialDateIso && initialDateIso.length === 10) {
+            selectedIso = initialDateIso
+            const p = initialDateIso.split("-")
+            if (p.length === 3) {
+                viewYear = parseInt(p[0])
+                viewMonth = parseInt(p[1]) - 1
+            }
+            showAllUpcoming = false
+        }
+    }
 
     onOpenAddFormChanged: {
         if (openAddForm) {
