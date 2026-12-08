@@ -36,6 +36,11 @@ SettingsBackend::SettingsBackend(QObject *parent)
         this,
         SLOT(onDBusPropertiesChanged(QString,QVariantMap,QStringList))
     );
+
+    // Always sync initial power profile from the live power-profiles-daemon
+    // so Settings never displays a stale QSettings value after Control Center
+    // or Super+Shift+P changes.
+    syncPowerProfileFromDaemon();
 }
 
 void SettingsBackend::loadSettings() {
@@ -308,7 +313,12 @@ void SettingsBackend::applyPowerProfileNow(const QString &profile)
     bool ok = applyPowerProfileDBus(prof);
     if (!ok) {
         qWarning() << "[SettingsBackend] D-Bus failed, falling back to powerprofilesctl";
-        QProcess::execute(QStringLiteral("powerprofilesctl"), {QStringLiteral("set"), prof});
+        int rc = QProcess::execute(QStringLiteral("powerprofilesctl"), {QStringLiteral("set"), prof});
+        ok = (rc == 0);
+    }
+    if (!ok) {
+        qWarning() << "[SettingsBackend] Failed to apply power profile:" << prof << "— reverting to daemon state";
+        syncPowerProfileFromDaemon();
     }
 }
 
@@ -451,43 +461,88 @@ void SettingsBackend::setLockscreenRingColor(const QString &v) {
     emit lockscreenRingColorChanged();
 }
 
-// ── D-Bus power profile helper ─────────────────────────────────────────────
+// ── D-Bus power profile helpers ────────────────────────────────────────────
 // Talks directly to power-profiles-daemon over the system bus.
-// Service:    org.freedesktop.UPower.PowerProfiles
-// Object:     /org/freedesktop/UPower/PowerProfiles
-// Interface:  org.freedesktop.DBus.Properties
-// Method:     Set("org.freedesktop.UPower.PowerProfiles", "ActiveProfile", variant)
+// Supports both modern org.freedesktop.UPower.PowerProfiles and legacy net.hadess.PowerProfiles.
 // Profile IDs: "power-saver" | "balanced" | "performance"
+void SettingsBackend::syncPowerProfileFromDaemon()
+{
+    auto readFromBus = [](const QString &service, const QString &path, const QString &iface) -> QString {
+        QDBusInterface prop(service, path, QStringLiteral("org.freedesktop.DBus.Properties"), QDBusConnection::systemBus());
+        if (!prop.isValid()) return QString();
+        QDBusReply<QDBusVariant> reply = prop.call(QStringLiteral("Get"), iface, QStringLiteral("ActiveProfile"));
+        if (!reply.isValid()) return QString();
+        return reply.value().variant().toString().trimmed().toLower();
+    };
+
+    QString active = readFromBus(
+        QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+        QStringLiteral("/org/freedesktop/UPower/PowerProfiles"),
+        QStringLiteral("org.freedesktop.UPower.PowerProfiles"));
+
+    if (active.isEmpty()) {
+        active = readFromBus(
+            QStringLiteral("net.hadess.PowerProfiles"),
+            QStringLiteral("/net/hadess/PowerProfiles"),
+            QStringLiteral("net.hadess.PowerProfiles"));
+    }
+
+    if (active.isEmpty()) {
+        QProcess proc;
+        proc.start(QStringLiteral("powerprofilesctl"), {QStringLiteral("get")});
+        if (proc.waitForFinished(1000) && proc.exitCode() == 0) {
+            active = QString::fromUtf8(proc.readAllStandardOutput()).trimmed().toLower();
+        }
+    }
+
+    if (active.isEmpty()) return;
+
+    QString uiProfile = QStringLiteral("Balanced");
+    if (active == QLatin1String("performance"))      uiProfile = QStringLiteral("Performance");
+    else if (active == QLatin1String("power-saver")) uiProfile = QStringLiteral("Power Saver");
+
+    if (m_powerProfile != uiProfile) {
+        m_powerProfile = uiProfile;
+        m_settings.setValue(QStringLiteral("power/profile"), m_powerProfile);
+        m_settings.sync();
+        emit powerProfileChanged();
+    }
+}
+
 bool SettingsBackend::applyPowerProfileDBus(const QString &profile)
 {
-    static const QString service   = QStringLiteral("org.freedesktop.UPower.PowerProfiles");
-    static const QString path      = QStringLiteral("/org/freedesktop/UPower/PowerProfiles");
-    static const QString propIface = QStringLiteral("org.freedesktop.DBus.Properties");
-    static const QString ppIface   = QStringLiteral("org.freedesktop.UPower.PowerProfiles");
+    auto trySet = [&](const QString &service, const QString &path, const QString &ppIface) -> bool {
+        QDBusInterface iface(service, path, QStringLiteral("org.freedesktop.DBus.Properties"), QDBusConnection::systemBus());
+        if (!iface.isValid()) return false;
 
-    QDBusInterface iface(service, path, propIface, QDBusConnection::systemBus());
-    if (!iface.isValid()) {
-        qWarning() << "[SettingsBackend] power-profiles-daemon D-Bus interface not available:"
-                   << iface.lastError().message();
-        return false;
+        QDBusReply<void> reply = iface.call(
+            QStringLiteral("Set"),
+            ppIface,
+            QStringLiteral("ActiveProfile"),
+            QVariant::fromValue(QDBusVariant(profile))
+        );
+        if (!reply.isValid()) {
+            qWarning() << "[SettingsBackend] D-Bus Set(ActiveProfile) failed on" << service << ":"
+                       << reply.error().message();
+            return false;
+        }
+        qDebug() << "[SettingsBackend] Power profile set via D-Bus (" << service << "):" << profile;
+        return true;
+    };
+
+    if (trySet(QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+               QStringLiteral("/org/freedesktop/UPower/PowerProfiles"),
+               QStringLiteral("org.freedesktop.UPower.PowerProfiles"))) {
+        return true;
     }
 
-    // org.freedesktop.DBus.Properties.Set(interface, property, value)
-    QDBusReply<void> reply = iface.call(
-        QStringLiteral("Set"),
-        ppIface,
-        QStringLiteral("ActiveProfile"),
-        QVariant::fromValue(QDBusVariant(profile))
-    );
-
-    if (!reply.isValid()) {
-        qWarning() << "[SettingsBackend] D-Bus Set(ActiveProfile) failed:"
-                   << reply.error().message();
-        return false;
+    if (trySet(QStringLiteral("net.hadess.PowerProfiles"),
+               QStringLiteral("/net/hadess/PowerProfiles"),
+               QStringLiteral("net.hadess.PowerProfiles"))) {
+        return true;
     }
 
-    qDebug() << "[SettingsBackend] Power profile set via D-Bus:" << profile;
-    return true;
+    return false;
 }
 
 void SettingsBackend::onDBusPropertiesChanged(const QString &interface, const QVariantMap &changedProperties, const QStringList &invalidatedProperties)

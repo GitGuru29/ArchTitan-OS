@@ -29,6 +29,7 @@ BINARIES=(
     "titan-quicksettings"
     "titan-qs-start"
     "titan-bar-daemon"
+    "titan-cycle-power"
     "titan-workspace-hud"
     "titan-adaptive-wallpaper"
     "archtitan-settings"
@@ -157,6 +158,19 @@ if [ -d "$REPO_DIR/airootfs/etc/titan-sandbox/policies" ]; then
     sudo mkdir -p "$PEN_ROOT/etc/titan-sandbox/policies"
     sudo cp -f "$REPO_DIR/airootfs/etc/titan-sandbox/policies/"*.toml "$PEN_ROOT/etc/titan-sandbox/policies/"
     echo "  -> Synced Titan Sandbox policies to /etc/titan-sandbox/policies/"
+fi
+
+# Sync power polkit rule & enable power-profiles-daemon.service at boot
+if [ -f "$REPO_DIR/airootfs/usr/share/polkit-1/rules.d/50-archtitan-power.rules" ]; then
+    sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/polkit-1/rules.d/50-archtitan-power.rules" \
+        "$PEN_ROOT/usr/share/polkit-1/rules.d/50-archtitan-power.rules"
+    echo "  -> Synced polkit power-profile rule"
+fi
+if [ -f "$PEN_ROOT/usr/lib/systemd/system/power-profiles-daemon.service" ]; then
+    sudo mkdir -p "$PEN_ROOT/etc/systemd/system/graphical.target.wants"
+    sudo ln -sfn /usr/lib/systemd/system/power-profiles-daemon.service \
+        "$PEN_ROOT/etc/systemd/system/graphical.target.wants/power-profiles-daemon.service"
+    echo "  -> Enabled power-profiles-daemon.service in graphical.target.wants"
 fi
 
 # Sync updated Plymouth boot logos

@@ -136,6 +136,7 @@ private:
     void loadThemeState();
     void scanThemes();
     void updateIdleConfig();
+    void syncPowerProfileFromDaemon();
     bool applyPowerProfileDBus(const QString &profile);
 
 private slots:
