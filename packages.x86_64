@@ -124,7 +124,6 @@ xdg-user-dirs
 # ── Qt & Quickshell Runtimes ──────────────────────────────────────────────────
 qt5-wayland
 qt6-wayland
-qt6-webengine
 qt6-5compat
 qt6-declarative
 qt6-svg
