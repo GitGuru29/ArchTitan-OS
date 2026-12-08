@@ -17,8 +17,8 @@ QtObject {
 
     // ── Catppuccin Mocha + Deep Obsidian-Indigo Glass Surfaces ──────────────
     readonly property real panelAlpha: isDark
-        ? Math.max(0.78, Math.min(0.95, 0.72 + glassOpacity * 0.28))
-        : Math.max(0.82, Math.min(0.96, 0.78 + glassOpacity * 0.20))
+        ? Math.max(0.86, Math.min(0.96, 0.82 + glassOpacity * 0.16))
+        : Math.max(0.86, Math.min(0.96, 0.82 + glassOpacity * 0.16))
 
     readonly property color bgPanel: isDark
         ? Qt.rgba(0.052, 0.046, 0.112, panelAlpha)    // rich Mocha-indigo dark glass
