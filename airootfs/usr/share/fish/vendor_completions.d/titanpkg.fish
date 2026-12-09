@@ -51,6 +51,7 @@ for cmd in tpac titanpkg
     complete -c $cmd -n "__fish_use_subcommand" -a clean      -d "Prune cached packages (-Sc)"
     complete -c $cmd -n "__fish_use_subcommand" -a doctor     -d "Run security and config diagnostics"
     complete -c $cmd -n "__fish_use_subcommand" -a key        -d "Manage trusted repository GPG keys"
+    complete -c $cmd -n "__fish_use_subcommand" -a tui        -d "Launch interactive terminal UI"
     complete -c $cmd -n "__fish_use_subcommand" -a self-check -d "Verify titanpkg modules"
 end
 

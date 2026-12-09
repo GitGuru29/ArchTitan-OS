@@ -38,6 +38,28 @@ LAUNCHER
 chmod 0755 "$TARGET_ROOT/usr/local/bin/titanpkg"
 ln -sfn titanpkg "$TARGET_ROOT/usr/local/bin/tpac"
 
+cat > "$TARGET_ROOT/usr/local/bin/tpac-tui" <<'TUILAUNCHER'
+#!/usr/bin/env bash
+exec /usr/local/bin/tpac tui "$@"
+TUILAUNCHER
+chmod 0755 "$TARGET_ROOT/usr/local/bin/tpac-tui"
+
+# Desktop entry so users can launch TPAC TUI from Spotlight / App Menu
+mkdir -p "$TARGET_ROOT/usr/share/applications"
+cat > "$TARGET_ROOT/usr/share/applications/titanpkg-tui.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Titan Package Manager (tpac)
+GenericName=Package Manager
+Comment=Interactive terminal app for managing ArchTitan OS subsystems
+Exec=kitty --class tpac-tui --title "ArchTitan · TPAC" -e tpac-tui
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+Keywords=tpac;titanpkg;package;update;upgrade;install;archtitan;
+DESKTOP
+chmod 0644 "$TARGET_ROOT/usr/share/applications/titanpkg-tui.desktop"
+
 # 3. Default configuration & ArchTitan repository definition
 mkdir -p "$TARGET_ROOT/etc/titanpkg/repos.d"
 install -m 0644 "$SRC_DIR/config/titanpkg.json" "$TARGET_ROOT/etc/titanpkg/titanpkg.json"
