@@ -33,6 +33,8 @@ if status is-interactive
     if test "$TERM" = "xterm-kitty"
         alias ssh 'kitten ssh'
     end
+    alias update='pacman -Syu; and if command -q tpac; tpac -Syu; end'
+    alias tupdate='tpac -Syu'
 end
 
 # THM help by default

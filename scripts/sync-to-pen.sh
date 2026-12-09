@@ -263,6 +263,10 @@ EOF
         sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/waybar/"* "$TARGET_USER_HOME/.config/waybar/" 2>/dev/null || true
         echo "  -> Synced Waybar config & music-aurora CSS to user"
     fi
+    if [ -f "$REPO_DIR/airootfs/home/archtitan/.config/fish/config.fish" ]; then
+        sudo mkdir -p "$TARGET_USER_HOME/.config/fish"
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/fish/config.fish" "$TARGET_USER_HOME/.config/fish/config.fish" 2>/dev/null || true
+    fi
 
     # Sync Quickshell and Illogical Impulse configs
     if [ -d "$REPO_DIR/airootfs/home/archtitan/.config/quickshell" ]; then
