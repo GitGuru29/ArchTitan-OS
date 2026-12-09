@@ -28,6 +28,7 @@ file_permissions=(
   ["/usr/local/bin/titan-bar-media"]="0:0:755"
   ["/usr/local/bin/titan-bar-next"]="0:0:755"
   ["/usr/local/bin/titan-bar-prev"]="0:0:755"
+  ["/usr/local/bin/titan-browser-launch"]="0:0:755"
   # TITAN AI (subsystems/titan-ai)
   ["/usr/local/bin/titan-ai"]="0:0:755"
   ["/usr/local/bin/titan-ai-kitty"]="0:0:755"

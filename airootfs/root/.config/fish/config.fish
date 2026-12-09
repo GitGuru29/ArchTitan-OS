@@ -1,7 +1,11 @@
 # ArchTitan OS — fish shell, mirroring the host terminal experience.
 if status is-interactive
-    # Root login gets the ArchTitan system summary.
-    fastfetch
+    # Root login gets the ArchTitan system summary (if installed).
+    if command -q fastfetch
+        fastfetch
+    else if command -q titanfetch
+        titanfetch
+    end
 
     # No greeting
     set fish_greeting

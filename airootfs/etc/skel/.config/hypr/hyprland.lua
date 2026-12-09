@@ -19,7 +19,7 @@ hl.monitor({
 
 local terminal    = "kitty"
 local menu        = "titan-menu --toggle"
-local browser     = "titanbrowser"
+local browser     = "titan-browser-launch"
 local fileManager = terminal .. " -e ranger"
 
 -- Sandbox exec wrapper
