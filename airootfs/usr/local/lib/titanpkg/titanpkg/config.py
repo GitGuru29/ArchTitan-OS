@@ -33,6 +33,7 @@ DEFAULT_ALLOWED_PREFIXES = (
     "etc/titan-sandbox/",
     "etc/skel/",
     "etc/systemd/system/",
+    "etc/systemd/user/",
     "var/lib/archtitan/",
     "opt/archtitan/",
 )
