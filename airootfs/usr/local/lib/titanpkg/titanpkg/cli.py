@@ -63,6 +63,7 @@ COMMANDS = (
     "clean",
     "doctor",
     "key",
+    "tui",
     "self-check",
 )
 
@@ -86,6 +87,7 @@ Arch pacman-style operations (tpac / titanpkg):
   tpac -Qk [pkg...]            verify installed files against SHA-256 hashes
   tpac -Qdt                    list orphaned dependency packages
   tpac -Qh / tpac history      view and verify hash-chained transaction audit log
+  tpac tui                     launch interactive terminal UI (TUI)
 
 Documentation: docs/IMPLEMENTATION-PLAN.md
 """
@@ -308,6 +310,11 @@ def build_parser() -> argparse.ArgumentParser:
         "doctor", help="run config, db, repo and keyring security diagnostics"
     )
     _add_shared_flags(p_doctor, is_sub=True)
+
+    p_tui = subparsers.add_parser(
+        "tui", help="launch interactive terminal UI (browse, search, install, upgrade)"
+    )
+    _add_shared_flags(p_tui, is_sub=True)
 
     p_key = subparsers.add_parser("key", help="manage trusted repository GPG keys")
     _add_shared_flags(p_key, is_sub=True)
@@ -1169,6 +1176,11 @@ def _dispatch(args: argparse.Namespace, config: Config) -> int:
             lines.append(f"WARNING: {w}")
         _emit(report, json_mode=args.json_output, human_lines=lines)
         return 0 if is_ok else SecurityError.exit_code
+
+    if cmd == "tui":
+        from .tui import launch_tui
+
+        return launch_tui(paths, config, repos, config_override=args.config)
 
     if cmd == "self-check":
         import py_compile

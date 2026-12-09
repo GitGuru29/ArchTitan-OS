@@ -6,7 +6,7 @@ _titanpkg() {
     prev="${COMP_WORDS[COMP_CWORD-1]}"
 
     local flags="-Syu -S -Sy -Su -Ss -Si -Sl -Sc -Scc -R -Rs -Rns -Q -Qu -Qi -Ql -Qo -Qk -Qdt -V --version --root --config --noconfirm -y --needed --dry-run -p --offline --json --verbose -v"
-    local commands="update upgrade install reinstall remove autoremove list search info files owns verify rollback clean doctor key self-check"
+    local commands="update upgrade install reinstall remove autoremove list search info files owns verify rollback history clean doctor key tui self-check"
 
     if [[ "$prev" == "--root" || "$prev" == "--config" || "$prev" == "-Qo" || "$prev" == "owns" ]]; then
         COMPREPLY=( $(compgen -f -- "$cur") )

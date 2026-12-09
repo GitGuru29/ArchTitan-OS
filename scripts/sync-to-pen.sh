@@ -188,6 +188,9 @@ if [ -d "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" ]; then
     sudo cp -R "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" "$PEN_ROOT/usr/local/lib/titanpkg/"
     sudo install -m 0755 "$REPO_DIR/airootfs/usr/local/bin/titanpkg" "$PEN_ROOT/usr/local/bin/titanpkg"
     sudo ln -sfn titanpkg "$PEN_ROOT/usr/local/bin/tpac"
+    sudo install -m 0755 "$REPO_DIR/airootfs/usr/local/bin/tpac-tui" "$PEN_ROOT/usr/local/bin/tpac-tui"
+    sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/applications/titanpkg-tui.desktop" \
+        "$PEN_ROOT/usr/share/applications/titanpkg-tui.desktop"
     # Preserve user edits to /etc/titanpkg configs if already present
     [ -f "$PEN_ROOT/etc/titanpkg/titanpkg.json" ] || \
         sudo install -m 0644 "$REPO_DIR/airootfs/etc/titanpkg/titanpkg.json" "$PEN_ROOT/etc/titanpkg/titanpkg.json"
@@ -259,6 +262,10 @@ EOF
         sudo mkdir -p "$TARGET_USER_HOME/.config/waybar"
         sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/waybar/"* "$TARGET_USER_HOME/.config/waybar/" 2>/dev/null || true
         echo "  -> Synced Waybar config & music-aurora CSS to user"
+    fi
+    if [ -f "$REPO_DIR/airootfs/home/archtitan/.config/fish/config.fish" ]; then
+        sudo mkdir -p "$TARGET_USER_HOME/.config/fish"
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/fish/config.fish" "$TARGET_USER_HOME/.config/fish/config.fish" 2>/dev/null || true
     fi
 
     # Sync Quickshell and Illogical Impulse configs
