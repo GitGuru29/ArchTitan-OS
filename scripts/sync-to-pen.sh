@@ -173,6 +173,42 @@ if [ -f "$PEN_ROOT/usr/lib/systemd/system/power-profiles-daemon.service" ]; then
     echo "  -> Enabled power-profiles-daemon.service in graphical.target.wants"
 fi
 
+# Sync Titan Package Manager (titanpkg / tpac)
+if [ -d "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" ]; then
+    sudo mkdir -p \
+        "$PEN_ROOT/usr/local/lib/titanpkg" \
+        "$PEN_ROOT/etc/titanpkg/repos.d" \
+        "$PEN_ROOT/var/lib/titanpkg" \
+        "$PEN_ROOT/var/cache/titanpkg" \
+        "$PEN_ROOT/usr/share/bash-completion/completions" \
+        "$PEN_ROOT/usr/share/fish/vendor_completions.d" \
+        "$PEN_ROOT/usr/share/zsh/site-functions" \
+        "$PEN_ROOT/usr/local/share/man/man1"
+    sudo rm -rf "$PEN_ROOT/usr/local/lib/titanpkg/titanpkg"
+    sudo cp -R "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" "$PEN_ROOT/usr/local/lib/titanpkg/"
+    sudo install -m 0755 "$REPO_DIR/airootfs/usr/local/bin/titanpkg" "$PEN_ROOT/usr/local/bin/titanpkg"
+    sudo ln -sfn titanpkg "$PEN_ROOT/usr/local/bin/tpac"
+    # Preserve user edits to /etc/titanpkg configs if already present
+    [ -f "$PEN_ROOT/etc/titanpkg/titanpkg.json" ] || \
+        sudo install -m 0644 "$REPO_DIR/airootfs/etc/titanpkg/titanpkg.json" "$PEN_ROOT/etc/titanpkg/titanpkg.json"
+    [ -f "$PEN_ROOT/etc/titanpkg/repos.d/archtitan.json" ] || \
+        sudo install -m 0644 "$REPO_DIR/airootfs/etc/titanpkg/repos.d/archtitan.json" "$PEN_ROOT/etc/titanpkg/repos.d/archtitan.json"
+    sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/bash-completion/completions/titanpkg" \
+        "$PEN_ROOT/usr/share/bash-completion/completions/titanpkg"
+    sudo ln -sfn titanpkg "$PEN_ROOT/usr/share/bash-completion/completions/tpac"
+    sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/fish/vendor_completions.d/titanpkg.fish" \
+        "$PEN_ROOT/usr/share/fish/vendor_completions.d/titanpkg.fish"
+    sudo ln -sfn titanpkg.fish "$PEN_ROOT/usr/share/fish/vendor_completions.d/tpac.fish"
+    sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/zsh/site-functions/_titanpkg" \
+        "$PEN_ROOT/usr/share/zsh/site-functions/_titanpkg"
+    sudo install -m 0644 "$REPO_DIR/airootfs/usr/local/share/man/man1/titanpkg.1" \
+        "$PEN_ROOT/usr/local/share/man/man1/titanpkg.1"
+    sudo ln -sfn titanpkg.1 "$PEN_ROOT/usr/local/share/man/man1/tpac.1"
+    sudo install -Dm644 "$REPO_DIR/airootfs/usr/lib/tmpfiles.d/titanpkg.conf" \
+        "$PEN_ROOT/usr/lib/tmpfiles.d/titanpkg.conf"
+    echo "  -> Synced titanpkg / tpac runtime, configs, completions & manpage"
+fi
+
 # Sync updated Plymouth boot logos
 if [ -f "$REPO_DIR/airootfs/usr/share/plymouth/themes/archtitan-rise/assets/logo.png" ]; then
     sudo mkdir -p "$PEN_ROOT/usr/share/plymouth/themes/archtitan-rise/assets"

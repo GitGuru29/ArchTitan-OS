@@ -134,6 +134,14 @@ file_permissions=(
   ["/usr/share/grub/themes/archtitan"]="0:0:755"
   # Polkit power rules
   ["/usr/share/polkit-1/rules.d/50-archtitan-power.rules"]="0:0:644"
+  # Titan Package Manager (titanpkg / tpac — subsystems/titan-pm)
+  ["/usr/local/bin/titanpkg"]="0:0:755"
+  ["/usr/local/bin/tpac"]="0:0:755"
+  ["/usr/local/lib/titanpkg"]="0:0:755"
+  ["/etc/titanpkg"]="0:0:755"
+  ["/etc/titanpkg/titanpkg.json"]="0:0:644"
+  ["/etc/titanpkg/repos.d"]="0:0:755"
+  ["/etc/titanpkg/repos.d/archtitan.json"]="0:0:644"
 )
 
 # Register THM binary permissions only when staged from the private titan-hwm-v3 submodule
