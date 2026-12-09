@@ -1,36 +1,40 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Titan System Monitor (`titan-sysmon`)
 
-The **ArchTitan System Monitor** (`titan-sysmon`) is a first-party, hardware-accelerated telemetry overlay and hardware inspection dashboard built with C++20 and Qt6 Quick / LayerShellQt. Designed specifically for developer workstations and performance monitoring, it delivers 1Hz real-time telemetry gauges and sparkline graphs with zero privileged helpers or external daemon dependencies.
+The **ArchTitan System Monitor** (`titan-sysmon`) is a first-party, hardware-accelerated telemetry overlay built with C++20 and Qt6 Quick / LayerShellQt. Designed for developer workstations and real-time hardware inspection, it delivers 1 Hz live gauges, sparkline trends, THM workload telemetry, and a live D-Bus Power Profile badge — with **0% idle CPU usage** when hidden.
 
-Triggered via **`titan-sysmon --toggle`**, Waybar telemetry badge clicks, or through the **Titan Central Menu** under *Panels › System monitor*.
+Triggered via **<kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd>**, **`titan-sysmon --toggle`**, **left-center screen edge hotzone dwell**, Waybar telemetry clicks, or **Titan Menu** (*Panels › System monitor*).
 
 ---
 
 ## Architecture & Data Sources
 
-`titan-sysmon` samples live system state directly from the Linux kernel virtual filesystems and hardware interfaces:
-
 ```mermaid
 graph TD
-    subgraph Kernel["Kernel Telemetry (/proc & /sys)"]
+    subgraph Kernel["Kernel & System Telemetry"]
         CPU_STAT["/proc/stat & /proc/cpuinfo (CPU Usage & Freq)"]
         MEM_STAT["/proc/meminfo & /proc/pressure/memory (RAM & PSI)"]
         DISK_STAT["/proc/diskstats & statvfs (Storage I/O & Capacity)"]
         HWMON["/sys/class/hwmon/* (Thermals: k10temp, coretemp, zenpower)"]
-        DRM["DRM sysfs / nvidia-smi (AMD, Intel, NVIDIA GPU Telemetry)"]
+        DRM["DRM sysfs / Async nvidia-smi (AMD, Intel, NVIDIA GPU)"]
+        PPD["power-profiles-daemon (System D-Bus Power Profile)"]
     end
 
-    subgraph Daemon["Titan Hardware Manager (v3)"]
-        THM_STATE["/run/archtitan/thm-state.json (Workload, Pressure, Slices)"]
+    subgraph Daemon["Titan Hardware Manager"]
+        THM_STATE["/run/archtitan/thm-state.json (Workloads, Pressure, Slices)"]
     end
 
-    subgraph Controller["SysmonController (C++20, 1Hz Tick)"]
-        PARSER["Zero-Allocation Sysfs/Proc Delta Parsers"]
+    subgraph Controller["SysmonController (C++20, Visibility-Gated 1Hz Tick)"]
+        GATE["setPanelVisible(bool) -> Pauses Timers When Hidden (0% Idle CPU)"]
+        PARSER["Non-Blocking Sysfs/Proc + Async QProcess GPU Collectors"]
         SPARK["Normalized History Ring Buffers (60s Sparklines)"]
     end
 
     subgraph UI["Qt6 Quick Layer-Shell Overlay"]
-        QML["SystemMonitorWindow.qml (Obsidian Glassmorphic Card)"]
+        QML["SystemMonitorWindow.qml (450px Glassmorphic Sidebar)"]
     end
 
     CPU_STAT --> PARSER
@@ -38,61 +42,45 @@ graph TD
     DISK_STAT --> PARSER
     HWMON --> PARSER
     DRM --> PARSER
+    PPD --> PARSER
     THM_STATE --> PARSER
+    GATE --> PARSER
     PARSER --> SPARK
     SPARK --> QML
 ```
 
 ---
 
-## Monitored Telemetry Metrics
+## Monitored Telemetry & Key Enhancements
 
-### 1. CPU Telemetry
-- Total CPU utilization percentage and per-core utilization bars.
-- Live scaling frequency (`cpufreq`) and maximum clock limits.
-- 1-minute, 5-minute, and 15-minute load averages.
-- 60-second real-time historical CPU load sparkline.
+### 1. Zero-Overhead Idle Pause & Async Polling
+- **Visibility-Gated Sampling (`setPanelVisible`)**: All 1 Hz hardware polling timers pause automatically whenever the sidebar is hidden and resume immediately on toggle, keeping background CPU overhead at **0%**.
+- **100% Async GPU Collection**: NVIDIA telemetry (`nvidia-smi`) executes asynchronously via non-blocking `QProcess` signals (never blocking the QML render thread), alongside direct AMD/Intel DRM sysfs reads.
 
-### 2. Memory & PSI Pressure
-- Total, used, available, and cached physical memory (RAM in GB and %).
-- Swap space utilization and pressure.
-- Linux Kernel Pressure Stall Information (**PSI**): monitors memory stall percentages (`some` / `full`), surfacing workload contention before OOM killer events occur.
-- 60-second RAM historical trend sparkline.
+### 2. Live D-Bus Power Profile Badge
+- Header badge subscribes directly to `org.freedesktop.UPower.PowerProfiles` / `net.hadess.PowerProfiles` on system D-Bus (with `powerprofilesctl` fallback), displaying the true active OS power profile (**Power Saver**, **Balanced**, or **Performance**) in real time — staying 100% synchronized with **Control Center / Titan Pulse**, **ArchTitan Settings**, and **Waybar**.
 
-### 3. GPU Acceleration Telemetry
-- Supports NVIDIA GPUs (via NVML / `nvidia-smi`) and AMD/Intel GPUs (via DRM sysfs).
-- Reports GPU core clock, GPU memory utilization (VRAM), power draw in Watts, and engine utilization.
+### 3. CPU, Memory & PSI Pressure
+- Total and per-core CPU utilization, live `cpufreq` clocks, load averages, and 60-second CPU sparkline.
+- RAM & Swap gauges plus Linux **PSI** (`some` / `full`) memory stall badges (`NORMAL`, `MODERATE`, `CRITICAL`) and 60-second memory trend sparkline.
 
-### 4. Thermals & Hardware Health
-- Dynamic discovery of `/sys/class/hwmon/*` sensors across AMD `k10temp`/`zenpower`, Intel `coretemp`, `acpitz`, and discrete GPU nodes.
-- Highlights package temperatures and warns when nearing thermal throttling thresholds.
-
-### 5. THM Workload State & Telemetry
-- Integrates directly with the **Titan Hardware Manager** (`/run/archtitan/thm-state.json`).
-- **Telemetry Counter Properties**: Exposes classified vs. tracked workload counts (`X classified · Y tracked`), active workloads, total monitored processes, unmanaged daemon processes, and Hyprland IPC connection state.
-- **Dynamic Pressure Indicators**: Surfaces real-time memory and CPU PSI pressure pills with semantic state styling (`NORMAL` in green, `MODERATE` / `ELEVATED` in warning amber, `CRITICAL` in danger red).
-- **Workload Row Identification**:
-  - Classifies process groups by workload type (`Android`, `Web`, `AI`, `Dev`, `Service`, `Observed`).
-  - Formats process counts with singular/plural accuracy (`1 proc` vs. `N procs`).
-  - Resolves workspace placement cleanly (`ws 1`, `headless` for background daemons, `special` for scratchpads).
-  - Displays resident memory (MB) and execution status (`active`, `idle`, `background executing`) with zero column clipping.
+### 4. Thermals & THM Workload Telemetry
+- Auto-discovers `/sys/class/hwmon/*` sensors (`k10temp`, `zenpower`, `coretemp`, `acpitz`, and discrete GPUs).
+- Streams live workload classifications, process counts (`1 proc` / `N procs`), workspace mappings (`ws N`, `headless`, `special`), and resident memory from `/run/archtitan/thm-state.json`.
 
 ---
 
 ## Layer-Shell Overlay Behavior & UI Architecture
 
-- **Precision Geometry**: Fixed 450px width (`qMax(420, width)`) with 6px vertical margin clamps, preventing horizontal layout blowout and ensuring compatibility across ultrawide, standard 1080p, and high-DPI displays.
-- **Vertical Scrollbar**: Integrated `QQC2.ScrollBar.vertical` within the flickable container to allow smooth scrolling through expanded workload lists without displacing header cards.
-- **Proportional Hero Gauges**: Three GPU-accelerated `TitanArcItem` gauge rings (CPU utilization, RAM consumption, and package thermals) sized to 72px base diameter, sharing equal width without horizontal clipping.
-- **Positioning**: Anchored to the **Left**, **Top**, and **Bottom** margins on the active monitor output (`LayerShellQt::Window::AnchorLeft | AnchorTop | AnchorBottom`).
-- **Glassmorphism & Blur Masking**: Obsidian frosted glass backdrop (97%-95% mantle gradient) matching the Catppuccin Mocha TDL palette. Compositor blur is paired with an alpha threshold rule (`layerrule = ignore_alpha 0.05, match:namespace titan-sysmon`) to eliminate dark shadow halos around transparent window borders.
-- **Dismiss on Click-Away**: Features an intelligent grace-period dismiss handler—clicking outside the panel or pressing <kbd>Escape</kbd> smoothly closes the overlay without accidental triggers on opening.
+- **Precision Geometry**: Fixed 450px width (`qMax(420, width)`) with smooth `QQC2.ScrollBar.vertical` scrolling for expanded workload lists.
+- **Proportional Hero Gauges**: Three GPU-accelerated `TitanArcItem` gauge rings (CPU, RAM, thermals) sharing balanced row geometry.
+- **Positioning**: Anchored to **Left**, **Top**, and **Bottom** margins (`LayerShellQt::Window::AnchorLeft | AnchorTop | AnchorBottom`).
+- **Compositor Blur**: Obsidian frosted glass backdrop matching TDL tokens with `ignore_alpha 0.05` Hyprland layer rule.
+- **Click-Away Dismiss**: Clicking outside the drawer or pressing <kbd>Escape</kbd> closes the panel cleanly.
 
 ---
 
 ## CLI & Daemon Interface
-
-`titan-sysmon` runs as a single-instance daemon managed by Hyprland autostart:
 
 ```bash
 # Start hidden daemon on login
@@ -110,6 +98,6 @@ titan-sysmon --hide
 
 ## Directory & File Locations
 
-- **Source Code**: [`subsystems/titan-sysmon/`](file:///home/msfvenom/custom-os-build/subsystems/titan-sysmon)
-- **Binary**: `/usr/local/bin/titan-sysmon`
+- **Source Code**: [`subsystems/titan-sysmon/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-sysmon)
+- **Binary / Launcher**: `/usr/local/bin/titan-sysmon`
 - **Permissions**: `0:0:755` (in `profiledef.sh`)

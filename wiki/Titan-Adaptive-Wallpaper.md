@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Titan Adaptive Wallpaper (TAW)
 
 **Titan Adaptive Wallpaper (TAW)** is a native ArchTitan OS subsystem that automatically adapts the visual color atmosphere of the active desktop wallpaper to complement the currently selected desktop theme.
@@ -13,10 +17,10 @@ When a user switches themes (e.g. from Catppuccin Mocha to Nord, Everforest, or 
 
 - **Automatic Theme Detection & Synchronization**: Reacts to active desktop theme changes triggered via `titan-theme`, QuickSettings, or ArchTitan Settings.
 - **Selective Color Mapping & Luminance Preservation**: Converts pixels to the **OKLab** perceptual color space to preserve original contrast, shadows, and natural highlights while smoothly transitioning color tones into the active theme palette.
-- **Spec-Clean Whites & Deep Blacks**: Specular highlights ($L > 0.92$) and deep shadow blacks are protected from unnatural tinting.
+- **Spec-Clean Whites & Deep Blacks**: Specular highlights (`L > 0.92`) and deep shadow blacks are protected from unnatural tinting.
 - **High-Performance Deterministic Cache**: Generated wallpaper variants are hashed (SHA-256) and cached under `~/.cache/archtitan/wallpapers/`. Cache hits execute in **< 1 ms** with zero CPU overhead.
 - **Manual Intensity & Palette Overrides**: Users can adjust adaptation intensity (from 0% untouched to 100% full adaptation) or pin a custom palette independently of the active theme.
-- **Native GUI & CLI Integration**: Fully controllable via ArchTitan Settings (`AppearancePage.qml`), the standalone CLI `titan-adaptive-wallpaper`, or the background daemon.
+- **Native GUI & CLI Integration**: Controllable via ArchTitan Settings (`AppearancePage.qml`), the standalone CLI `titan-adaptive-wallpaper`, or the background daemon.
 
 ---
 
@@ -67,8 +71,6 @@ flowchart TD
 
 ## Theme Compatibility
 
-TAW comes pre-configured with support for the primary ArchTitan desktop themes, while dynamically accepting any custom JSON palette:
-
 | Theme | Characteristic Atmosphere & Palette |
 | :--- | :--- |
 | **Catppuccin Mocha** | Lavender, purple, deep sapphire blue (`#89B4FA`, `#CBA6F7`) |
@@ -100,8 +102,6 @@ TAW comes pre-configured with support for the primary ArchTitan desktop themes, 
 
 ## Command-Line Usage
 
-The `titan-adaptive-wallpaper` utility provides comprehensive controls:
-
 ```bash
 # Check current adaptive wallpaper state and cache metrics
 titan-adaptive-wallpaper status
@@ -115,10 +115,10 @@ titan-adaptive-wallpaper transform ~/Pictures/mountain.jpg --theme nord --intens
 # Update the global adaptation intensity (0.0 to 1.0)
 titan-adaptive-wallpaper set-intensity 0.80
 
-# Select a manual palette override (e.g. force Everforest regardless of theme)
+# Select a manual palette override
 titan-adaptive-wallpaper set-palette everforest
 
-# Clear manual override and return to following system theme
+# Clear manual override and follow active system theme
 titan-adaptive-wallpaper set-palette none
 
 # Temporarily restore the untouched original wallpaper
@@ -135,7 +135,7 @@ titan-adaptive-wallpaper daemon
 
 ## Performance & Invariants
 
-1. **Sub-Millisecond Cache Hits**: Once an image is adapted for a theme, subsequent theme switches reuse the cached variant in **< 1 ms**.
+1. **Sub-Millisecond Cache Hits**: Once adapted for a theme, subsequent switches reuse the cached variant in **< 1 ms**.
 2. **Untouched Original Assets**: Source wallpaper files are opened read-only.
-3. **No UI Freezes**: Image transformations run multithreaded (OpenMP / QThreadPool) off the Wayland UI thread.
+3. **No UI Freezes**: Image transformations run multithreaded off the Wayland UI thread.
 4. **Flicker-Free Transitions**: Applied via `titan-set-wallpaper` with graceful background process transitions.

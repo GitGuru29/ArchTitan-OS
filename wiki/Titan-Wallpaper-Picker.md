@@ -1,6 +1,10 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Titan Wallpaper Picker
 
-**Titan Wallpaper Picker** is the first-party visual wallpaper management suite in ArchTitan OS. It provides an instantaneous, fluid thumbnail browser for switching desktop backgrounds, paired with a persistence daemon that restores the active wallpaper on boot with smooth hardware-accelerated transitions.
+**Titan Wallpaper Picker** is the first-party visual wallpaper management suite in ArchTitan OS. It provides an instantaneous, fluid thumbnail browser for switching desktop backgrounds, paired with a persistence daemon and seamless integration with **Titan Adaptive Wallpaper (TAW)**.
 
 ---
 
@@ -31,10 +35,10 @@ The suite consists of four complementary utilities:
 
 | Binary / Script | Role |
 | :--- | :--- |
-| **`titan-wallpaper-picker`** | Entrypoint script bound to <kbd>Super</kbd> + <kbd>\\</kbd>. Scans wallpaper directories and delegates to the native UI or Rofi fallback. |
-| **`titan-wallpaper-picker-ui`** | Native Qt6/QML graphical selector featuring fluid grid cards, active indicators, and Catppuccin Mocha glassmorphism. |
-| **`titan-set-wallpaper`** | Applies the selected wallpaper image to active monitors via `swww` (with cross-fade transitions) or `hyprpaper`, and saves the path. |
-| **`titan-wallpaper-restore`** | Executed once during Hyprland startup (`exec-once`) to read `wallpaper.conf` and restore the desktop background before windows render. |
+| **`titan-wallpaper-picker`** | Entrypoint bound to <kbd>Super</kbd> + <kbd>\\</kbd>. Scans wallpaper directories and launches the native UI. |
+| **`titan-wallpaper-picker-ui`** | Native Qt6/QML selector styled with TDL glassmorphism and live thumbnail cards. |
+| **`titan-set-wallpaper`** | Applies the selected wallpaper across monitors via `swww` / `hyprpaper`, persists the path, and notifies TAW. |
+| **`titan-wallpaper-restore`** | Executed once on Hyprland startup (`exec-once`) to restore the active wallpaper seamlessly. |
 
 ---
 
@@ -49,42 +53,32 @@ The suite consists of four complementary utilities:
 
 ## Directory Hierarchy & Image Discovery
 
-When launched, `titan-wallpaper-picker` scans the following locations for valid image formats (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`):
+Scans the following locations for `.png`, `.jpg`, `.jpeg`, `.webp`, and `.gif` images:
 
 1. **System Wallpapers**: `/usr/share/backgrounds/archtitan/`
-   - Bundled system wallpapers, including official ArchTitan dark/light variants and Catppuccin aesthetic landscapes.
 2. **User Wallpapers**: `~/.local/share/backgrounds/` (or `$XDG_DATA_HOME/backgrounds`)
-   - Any images placed here by the user are automatically picked up and rendered in the gallery on the next launch.
 
 ---
 
 ## Persistence & Startup Restoration
 
-When a wallpaper is selected:
-1. `titan-set-wallpaper /path/to/image.png` is invoked.
-2. The wallpaper path is written to:
-   ```
-   ~/.config/archtitan/wallpaper.conf
-   ```
-3. During Hyprland startup, `~/.config/hypr/hyprland.lua` executes:
-   ```lua
-   exec-once = titan-wallpaper-restore
-   ```
-4. If no user wallpaper has been selected, `titan-wallpaper-restore` falls back to the default system wallpaper at `/usr/share/backgrounds/archtitan/wallpaper.png`.
+1. `titan-set-wallpaper /path/to/image.png` writes the path to `~/.config/archtitan/wallpaper.conf`.
+2. During Hyprland startup, `~/.config/hypr/hyprland.lua` runs `titan-wallpaper-restore`.
+3. If no custom wallpaper is configured, it falls back to `/usr/share/backgrounds/archtitan/wallpaper.png`.
 
 ---
 
-## Command-Line Usage
-
-You can change or restore wallpapers directly from the terminal or shell scripts:
+## Command-Line Usage & Source
 
 ```bash
 # Launch the graphical wallpaper picker
 titan-wallpaper-picker
 
-# Set a specific image file as wallpaper immediately
+# Set a specific image immediately
 titan-set-wallpaper ~/Pictures/my-custom-wallpaper.png
 
-# Re-apply the currently configured wallpaper (e.g. after monitor hotplug)
+# Re-apply the configured wallpaper (e.g. after monitor hotplug)
 titan-wallpaper-restore
 ```
+
+Source code: [`subsystems/titan-wallpaper-picker/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-wallpaper-picker) · See also: [Titan Adaptive Wallpaper](Titan-Adaptive-Wallpaper)

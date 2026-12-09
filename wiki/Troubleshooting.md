@@ -1,6 +1,10 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Troubleshooting Guide
 
-This guide provides solutions for common issues encountered during **ISO building**, **Virtual Machine testing**, **Wayland session execution**, **Calamares installation**, and **custom daemon operations**.
+This guide provides solutions for common issues encountered during **ISO building**, **Virtual Machine testing**, **Wayland sessions**, **Shell switching**, **Power Profiles**, **`tpac` updates**, **Calamares installation**, and **custom daemons**.
 
 ---
 
@@ -9,6 +13,9 @@ This guide provides solutions for common issues encountered during **ISO buildin
 - [ISO Build Failures](#iso-build-failures)
 - [Virtual Machine Issues (VirtualBox & QEMU)](#virtual-machine-issues)
 - [Calamares Installer Issues](#calamares-installer-issues)
+- [Shell Switching (Fish ↔ Bash) & Terminal Issues](#shell-switching-fish--bash--terminal-issues)
+- [Power Profile Synchronization Issues](#power-profile-synchronization-issues)
+- [Titan Package Manager (`tpac`) Issues](#titan-package-manager-tpac-issues)
 - [Hyprland & Wayland Issues](#hyprland--wayland-issues)
 - [Live ISO Boot & Immutability Guard Issues](#live-iso-boot--immutability-guard-issues)
 - [Titan Hardware Manager (`titan-hwm`) Issues](#titan-hardware-manager-issues)
@@ -21,41 +28,34 @@ This guide provides solutions for common issues encountered during **ISO buildin
 
 ### 1. `pacstrap` Mirror Errors or Timeout
 
-**Symptom**: `mkarchiso` fails during the initial package download step with HTTP 404 or connection reset errors.
-
-**Cause**: Stale host mirror list or network timeout during package retrieval.
+**Symptom**: `mkarchiso` fails during initial package download with HTTP 404 or connection reset errors.
 
 **Solution**:
-1. Update your host mirror list before running `mkarchiso`:
+1. Refresh your host mirror list before running `mkarchiso`:
    ```bash
    sudo reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist
    ```
-2. Verify that `/etc/pacman.conf` and `pacman.conf` in the repo root have valid mirrors.
+2. Verify `/etc/pacman.conf` and `pacman.conf` in the repo root have valid mirrors.
 
 ---
 
-### 2. Qt6 / WebEngine Build Failure During `airootfs` Overlay
+### 2. Qt6 / LayerShell Build Failure
 
-**Symptom**: `mkarchiso` exits when building TitanFetch, TitanBrowser, or ArchTitan Settings with error `Qt6::Widgets` or `Qt6::WebEngineCore not found`.
-
-**Cause**: Missing Qt6 development headers on host system.
+**Symptom**: Compiling Qt6 apps (`titan-quicksettings`, `titan-sysmon`, `titanfetch`, `archtitan-settings`) fails with missing Qt6 or `LayerShellQt` CMake targets.
 
 **Solution**:
-Install Qt6 base, Qt6 WebEngine, and CMake packages on the host machine:
 ```bash
-sudo pacman -S qt6-base qt6-webengine cmake base-devel
+sudo pacman -S qt6-base qt6-declarative qt6-wayland layer-shell-qt cmake base-devel
 ```
 
 ---
 
 ### 3. SquashFS Memory Exhaustion (OOM During Compression)
 
-**Symptom**: `mkarchiso` crashes during the SquashFS compression stage with `Out of memory` or `Killed`.
-
-**Cause**: `mksquashfs` attempting to use all available CPU cores and excessive thread memory on a system with limited RAM.
+**Symptom**: `mkarchiso` exits with `Out of memory` or `Killed` during SquashFS compression.
 
 **Solution**:
-Ensure `profiledef.sh` restricts `-processors` option (e.g. `-processors 6` or lower depending on system RAM), or build with an active swap file.
+Limit `-processors` in `profiledef.sh` or enable a swap file on the build host.
 
 ---
 
@@ -63,27 +63,13 @@ Ensure `profiledef.sh` restricts `-processors` option (e.g. `-processors 6` or l
 
 ### 1. Hyprland Crashes / Black Screen in VirtualBox
 
-**Symptom**: The live ISO boots to GRUB, but starting Hyprland results in a black screen or immediate crash back to tty.
-
-**Cause**: VirtualBox 3D acceleration or graphics controller is misconfigured for Wayland compositors.
-
-**Solution**:
-You **must** configure VirtualBox with the following exact settings before launching:
-- **System -> Motherboard**: Check `Enable EFI (special OSes only)`
-- **Display -> Screen**: Set Video Memory to `128 MB`
-- **Display -> Screen**: Check `Enable 3D Acceleration`
-- **Display -> Screen**: Set Graphics Controller to `VMSVGA`
-
----
+**Solution**: Configure VirtualBox with these exact settings:
+- **System → Motherboard**: Check `Enable EFI (special OSes only)`
+- **Display → Screen**: Video Memory = `128 MB`, Graphics Controller = `VMSVGA`, **Enable 3D Acceleration** = Checked
 
 ### 2. QEMU Boot Failure (`No bootable device`)
 
-**Symptom**: `./run-vm.sh` fails to boot the ISO in QEMU.
-
-**Cause**: Missing OVMF UEFI firmware files on host.
-
-**Solution**:
-Install the `edk2-ovmf` package:
+**Solution**: Install OVMF UEFI firmware and QEMU:
 ```bash
 sudo pacman -S edk2-ovmf qemu-desktop
 ```
@@ -92,63 +78,90 @@ sudo pacman -S edk2-ovmf qemu-desktop
 
 ## Calamares Installer Issues
 
-### 1. Calamares Fails to Launch on Live ISO (Display Permission Error)
+### Calamares Fails to Launch on Live ISO (Display Permission Error)
 
-**Symptom**: Clicking **Install ArchTitan OS** or running `sudo calamares` emits `qt.qpa.xcb: could not connect to display` or `Could not connect to Wayland socket`.
-
-**Cause**: Calamares running as root cannot access the unprivileged live user's Wayland/XWayland display socket.
-
-**Solution**:
-Launch Calamares using the built-in helper script, which handles display permissions automatically:
+**Solution**: Always launch Calamares via the bundled helper script (or press <kbd>Super</kbd> + <kbd>I</kbd>):
 ```bash
 launch-installer
 ```
-The helper exports `XDG_RUNTIME_DIR=/run/user/1000` and configures `xhost +local:root` automatically.
+The helper sets `XDG_RUNTIME_DIR` and Wayland/XWayland root display access automatically.
+
+---
+
+## Shell Switching (Fish ↔ Bash) & Terminal Issues
+
+### Kitty Still Opens Fish After Running `chsh -s /bin/bash`
+
+**Cause**: Older `~/.config/kitty/kitty.conf` files hardcoded `shell fish`, overriding `/etc/passwd`.
+
+**Solution**:
+Ensure your `~/.config/kitty/kitty.conf` uses:
+```ini
+shell .
+```
+`shell .` tells Kitty to respect your user's configured login shell (`chsh -s /bin/bash` or `chsh -s /usr/bin/fish`). Log out and back in (or open a new login shell) for `chsh` changes to take effect.
+
+---
+
+## Power Profile Synchronization Issues
+
+### Power Profile Stuck or Failing to Switch Across Control Center / Settings / Sysmon
+
+**Solution**:
+1. Verify `power-profiles-daemon` is enabled and running:
+   ```bash
+   sudo systemctl enable --now power-profiles-daemon.service
+   powerprofilesctl list
+   ```
+2. Verify the Wayland polkit rule exists at `/usr/share/polkit-1/rules.d/50-archtitan-power.rules`.
+3. Test cycling directly from the terminal:
+   ```bash
+   titan-cycle-power
+   ```
+   Control Center (`titan-quicksettings`), **ArchTitan Settings**, **Titan System Monitor**, and **Waybar** all subscribe to `org.freedesktop.UPower.PowerProfiles` / `net.hadess.PowerProfiles` and update live.
+
+---
+
+## Titan Package Manager (`tpac`) Issues
+
+### 1. `tpac -Syu` Reports Signature or Keyring Error
+
+**Solution**:
+1. Confirm `/etc/titanpkg/repos.d/archtitan.json` points to `https://GitGuru29.github.io/Titan-pm`.
+2. Ensure the trusted public key is installed at `/etc/titanpkg/trusted.gpg`.
+3. Refresh the index and verify installed files:
+   ```bash
+   sudo tpac -Sy
+   tpac -Qk
+   ```
+
+### 2. Running Interactive TUI
+
+If you prefer a visual terminal interface instead of CLI flags:
+```bash
+tpac-tui
+```
 
 ---
 
 ## Live ISO Boot & Immutability Guard Issues
 
-### 1. Live ISO Boot Delay (Hangs for 3–5 Minutes before Plymouth/Hyprland)
+### Live ISO Boot Delay (3–5 Minutes Before Plymouth/Hyprland)
 
-**Symptom**: ISO boot hangs for up to 5 minutes on a black screen or early systemd targets after selecting an entry in GRUB before Plymouth or Hyprland starts.
+**Cause**: Early boot waiting on NTP sync (`systemd-time-wait-sync.service`), immutability guard running before D-Bus, or low VM entropy during GPG keyring init.
 
-**Cause**:
-1. `systemd-time-wait-sync.service` was linked inside `sysinit.target.wants`, forcing early boot (`sysinit.target`) to pause until Network Time Protocol (NTP) synchronized over the network.
-2. `archtitan-immutable-guard.service` was placed in `sysinit.target.wants` and called `systemctl mask --now` before D-Bus (`dbus.service`) was running.
-3. GPG keyring initialization (`pacman-key --init`) stalled during live boot in virtual machines due to `/dev/random` entropy exhaustion.
-
-**Solution**:
-1. **Unlinked Time Wait Sync**: Removed `systemd-time-wait-sync.service` from `airootfs/etc/systemd/system/sysinit.target.wants/` so clock sync does not block early boot.
-2. **Deferred Immutability Guard**: Moved `archtitan-immutable-guard.service` to `multi-user.target` so it runs after D-Bus initialization without delaying early boot.
-3. **Entropy Daemon (`haveged`)**: Added `haveged` to `packages.x86_64` and enabled `haveged.service` in `multi-user.target.wants` to supply instant entropy for GPG initialization in VMs.
-
----
-
-### 2. Custom GRUB Highlight Cyan Box or Text Formatting Issues
-
-**Symptom**: GRUB selection bar appears as an opaque cyan block (`black/cyan`) with graphical layout glitches.
-
-**Cause**: Experimental `gfxterm` color definitions (`set menu_color_highlight=black/cyan`) overriding default GRUB text console mode.
-
-**Solution**:
-Reverted `grub/grub.cfg` to clean standard default `archiso` GRUB configuration:
-- `terminal_output console`
-- `gfxmode="auto"`
-- Default GRUB menu styling without custom cyan overrides.
+**Fixed in ArchTitan OS**:
+- `systemd-time-wait-sync.service` is unlinked from `sysinit.target.wants`.
+- `archtitan-immutable-guard.service` runs under `multi-user.target` after D-Bus.
+- `haveged.service` supplies instant entropy for VMs.
 
 ---
 
 ## Hyprland & Wayland Issues
 
-### 1. Hardware Cursor Invisible or Glitching in VMs
+### Hardware Cursor Invisible or Glitching in VMs
 
-**Symptom**: Mouse cursor is invisible or leaves artifacts in QEMU / VirtualBox under Hyprland 0.56+.
-
-**Cause**: Hardware cursor planes unsupported by virtualized display drivers (Aquamarine backend).
-
-**Solution**:
-Ensure the following settings are active in `~/.config/hypr/hyprland.conf`:
+Ensure `~/.config/hypr/hyprland.conf` / `hyprland.lua` includes:
 ```ini
 env = AQ_NO_MODIFIERS,1
 
@@ -161,113 +174,51 @@ cursor {
 
 ## Titan Hardware Manager Issues
 
-### 1. Daemon Socket Not Found (`/tmp/titan_hwm.sock missing`)
+### 1. Daemon Socket Not Found (`/tmp/titan_hwm.sock` missing)
 
-**Symptom**: Running `titan-hwm status` displays:
+```bash
+systemctl status titan-hwm
+journalctl -u titan-hwm -b --no-pager -n 50
+sudo systemctl restart titan-hwm
 ```
-titan-hwm: daemon socket not found at /tmp/titan_hwm.sock
-           Is titan-hwm daemon running?
+
+### 2. cgroup Sub-Slice Delegation Failure
+
+Verify `archtitan.slice` has `Delegate=yes` and `cpu memory pids` enabled:
+```bash
+systemctl show -p Delegate archtitan.slice
+cat /sys/fs/cgroup/archtitan.slice/cgroup.subtree_control
+sudo systemctl daemon-reload && sudo systemctl restart titan-hwm
 ```
-
-**Cause**: The `titan-hwm.service` is stopped or failed to start.
-
-**Solution**:
-1. Check the systemd service status:
-   ```bash
-   systemctl status titan-hwm
-   ```
-2. View detailed journal logs:
-   ```bash
-   journalctl -u titan-hwm -b --no-pager -n 50
-   ```
-3. Restart the service:
-   ```bash
-   sudo systemctl restart titan-hwm
-   ```
-
-### 2. cgroup Sub-Slice Delegation Failure (`EACCES` on cgroup.procs or missing `cpu.weight`)
-
-**Symptom**: Journal logs show `failed to write pid to /sys/fs/cgroup/archtitan.slice/...: Permission denied` or CPU throttling rules fail to affect background workloads.
-
-**Cause**: `archtitan.slice` is missing `Delegate=yes`, `Slice=archtitan.slice` is absent from `titan-hwm.service`, or `cpu` controller is not delegated.
-
-**Solution**:
-1. Verify `archtitan.slice` unit exists and contains `Delegate=yes`:
-   ```bash
-   systemctl show -p Delegate archtitan.slice
-   # Output must be: Delegate=yes
-   ```
-2. Verify `titan-hwm.service` executes inside the slice (`Slice=archtitan.slice`) with `ProtectKernelTunables=false`.
-3. Check cgroup controller delegation:
-   ```bash
-   cat /sys/fs/cgroup/archtitan.slice/cgroup.subtree_control
-   # Should list: cpu memory pids
-   ```
-4. Reload systemd and restart THM:
-   ```bash
-   sudo systemctl daemon-reload
-   sudo systemctl restart titan-hwm
-   ```
 
 ---
 
 ## TitanShare Issues
 
-### 1. Pairing PIN File Missing or Unreadable (`/run/titanshare/titanshare-pin.json`)
+### Pairing PIN Missing (`/run/titanshare/titanshare-pin.json`) or Storage Permission Error
 
-**Symptom**: ArchTitan Settings GUI (`archtitan-settings`) shows TitanShare as disconnected or fails to present the pairing PIN prompt.
-
-**Cause**: `titanshare-daemon.service` is missing `RuntimeDirectory=titanshare` or is not running.
-
-**Solution**:
-1. Check `titanshare-daemon.service` status:
-   ```bash
-   systemctl status titanshare-daemon
-   ```
-2. Check runtime directory permissions at `/run/titanshare/`:
-   ```bash
-   ls -ld /run/titanshare/
-   cat /run/titanshare/titanshare-pin.json
-   ```
-3. Restart the daemon to regenerate the pairing file:
-   ```bash
-   sudo systemctl restart titanshare-daemon
-   ```
-
-### 2. Storage Directory Write Errors (`Permission Denied` under `/var/lib/titanshare`)
-
-**Symptom**: Incoming files fail to save or log `Failed to write file to storage`.
-
-**Cause**: Custom `/etc/titanshare/titanshare.conf` path misconfigured or `StateDirectory=titanshare` permissions invalid.
-
-**Solution**:
-1. Verify daemon config at `/etc/titanshare/titanshare.conf`:
-   ```ini
-   [daemon]
-   received_dir = /var/lib/titanshare/received_files
-   ```
-2. Ensure systemd `ReadWritePaths=/var/lib/titanshare` is enabled and permissions are `0755`:
-   ```bash
-   sudo ls -ld /var/lib/titanshare/received_files
-   ```
+```bash
+systemctl status titanshare-daemon
+ls -ld /run/titanshare/ /var/lib/titanshare/received_files
+sudo systemctl restart titanshare-daemon
+```
 
 ---
 
 ## Titan Sandbox Issues
 
-### 1. Application Fails to Launch under Sandbox Policy
+### Application Fails to Launch Under Sandbox Policy
 
-**Symptom**: Launching a tool via Rofi fails silently or emits a policy resolution error.
-
-**Cause**: Application binary requested path or device access restricted by security policy.
-
-**Solution**:
-1. Inspect the sandbox execution log:
+1. Inspect sandbox logs and check policy mapping:
    ```bash
-   tail -n 50 /var/log/titan-sandbox/sandbox.log
+   tail -n 50 /var/log/titan-sandbox/exec.log
+   titan-exec-hook --query <app-name>
    ```
-2. Test running under a specific policy manually to see stderr:
+2. Verify a policy file without launching:
    ```bash
-   titan-sandboxd --policy /etc/titan-sandbox/policies/system-dev.toml -- /usr/bin/<app-name>
+   titan-sandboxd /etc/titan-sandbox/policies/general-gui.toml --verify
    ```
-3. Adjust the corresponding policy file in `/etc/titan-sandbox/policies/` to grant necessary read/write paths.
+3. If an AUR binary is quarantined in `aur-untrusted.toml` and you trust it after auditing, promote it:
+   ```bash
+   titan-exec-hook --trust <app-name> general-gui.toml
+   ```
