@@ -1,48 +1,36 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# install-titan-pm.sh — Stage Titan-pm (titanpkg / tpac) into airootfs/ (or a target root)
+# install-titan-pm.sh — Build & stage native C++20 Titan-pm (titanpkg / tpac / tpac-tui)
+#                       into airootfs/ (or a target root). Zero Python runtime on OS!
 # ==============================================================================
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC_DIR="$REPO_DIR/subsystems/titan-pm"
+CPP_DIR="$SRC_DIR/cpp"
+BUILD_DIR="$CPP_DIR/build"
 TARGET_ROOT="${1:-$REPO_DIR/airootfs}"
 
-if [[ ! -d "$SRC_DIR/src/titanpkg" ]]; then
-    echo "[-] Error: subsystems/titan-pm submodule not initialized."
+if [[ ! -f "$CPP_DIR/CMakeLists.txt" ]]; then
+    echo "[-] Error: subsystems/titan-pm/cpp not found."
     echo "    Run: git submodule update --init --recursive subsystems/titan-pm"
     exit 1
 fi
 
-echo "[*] Staging titanpkg (tpac) from $SRC_DIR -> $TARGET_ROOT"
+echo "[*] Building native C++20 titanpkg (tpac / tpac-tui)..."
+cmake -S "$CPP_DIR" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release >/dev/null
+cmake --build "$BUILD_DIR" -j"$(nproc)"
 
-# 1. Python package library (zero third-party deps)
-rm -rf "$TARGET_ROOT/usr/local/lib/titanpkg/titanpkg"
-mkdir -p "$TARGET_ROOT/usr/local/lib/titanpkg"
-cp -R "$SRC_DIR/src/titanpkg" "$TARGET_ROOT/usr/local/lib/titanpkg/"
-find "$TARGET_ROOT/usr/local/lib/titanpkg" -name '__pycache__' -type d -prune -exec rm -rf {} +
+echo "[*] Staging native C++20 titanpkg -> $TARGET_ROOT"
 
-# 2. Standalone CLI launcher (/usr/local/bin/titanpkg + tpac symlink)
+# 1. Remove any legacy Python runtime library from target root
+rm -rf "$TARGET_ROOT/usr/local/lib/titanpkg"
+
+# 2. Install single native C++20 binary + symlinks (tpac & tpac-tui)
 mkdir -p "$TARGET_ROOT/usr/local/bin"
-cat > "$TARGET_ROOT/usr/local/bin/titanpkg" <<'LAUNCHER'
-#!/usr/bin/env python3
-"""ArchTitan OS production launcher for titanpkg / tpac."""
-import sys
-
-sys.path.insert(0, "/usr/local/lib/titanpkg")
-from titanpkg.cli import main
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-LAUNCHER
-chmod 0755 "$TARGET_ROOT/usr/local/bin/titanpkg"
+install -m 0755 "$BUILD_DIR/titanpkg" "$TARGET_ROOT/usr/local/bin/titanpkg"
 ln -sfn titanpkg "$TARGET_ROOT/usr/local/bin/tpac"
-
-cat > "$TARGET_ROOT/usr/local/bin/tpac-tui" <<'TUILAUNCHER'
-#!/usr/bin/env bash
-exec /usr/local/bin/tpac tui "$@"
-TUILAUNCHER
-chmod 0755 "$TARGET_ROOT/usr/local/bin/tpac-tui"
+ln -sfn titanpkg "$TARGET_ROOT/usr/local/bin/tpac-tui"
 
 # Desktop entry so users can launch TPAC TUI from Spotlight / App Menu
 mkdir -p "$TARGET_ROOT/usr/share/applications"
@@ -51,7 +39,7 @@ cat > "$TARGET_ROOT/usr/share/applications/titanpkg-tui.desktop" <<'DESKTOP'
 Type=Application
 Name=Titan Package Manager (tpac)
 GenericName=Package Manager
-Comment=Interactive terminal app for managing ArchTitan OS subsystems
+Comment=Native C++20 interactive terminal app for managing ArchTitan OS packages
 Exec=kitty --class tpac-tui --title "ArchTitan · TPAC" -e tpac-tui
 Icon=system-software-install
 Terminal=false
@@ -90,5 +78,4 @@ mkdir -p "$TARGET_ROOT/usr/local/share/man/man1"
 install -m 0644 "$SRC_DIR/docs/titanpkg.1" "$TARGET_ROOT/usr/local/share/man/man1/titanpkg.1"
 ln -sfn titanpkg.1 "$TARGET_ROOT/usr/local/share/man/man1/tpac.1"
 
-echo "[✓] titanpkg / tpac staged cleanly into $TARGET_ROOT"
-
+echo "[✓] Native C++20 titanpkg / tpac / tpac-tui staged cleanly into $TARGET_ROOT"

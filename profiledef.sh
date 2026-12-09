@@ -139,7 +139,6 @@ file_permissions=(
   ["/usr/local/bin/titanpkg"]="0:0:755"
   ["/usr/local/bin/tpac"]="0:0:755"
   ["/usr/local/bin/tpac-tui"]="0:0:755"
-  ["/usr/local/lib/titanpkg"]="0:0:755"
   ["/etc/titanpkg"]="0:0:755"
   ["/etc/titanpkg/titanpkg.json"]="0:0:644"
   ["/etc/titanpkg/repos.d"]="0:0:755"
