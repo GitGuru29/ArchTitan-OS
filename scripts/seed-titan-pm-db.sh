@@ -1,19 +1,11 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # seed-titan-pm-db.sh — Seed /var/lib/titanpkg/installed.json for an ArchTitan
-#                       ISO tree (airootfs/) or installed target root.
-#
-# Run this right before `mkarchiso` so every fresh ArchTitan OS installation
-# starts with all first-party Titan subsystems tracked in `tpac -Q` and ready
-# for seamless `sudo tpac -Syu` upgrades from day one.
+#                       ISO tree (airootfs/) or installed target root using the
+#                       native C++20 tpac binary.
 #
 # Usage:
 #   ./scripts/seed-titan-pm-db.sh [TARGET_ROOT] [--online]
-#
-# Examples:
-#   ./scripts/seed-titan-pm-db.sh                             # seed airootfs/ locally
-#   ./scripts/seed-titan-pm-db.sh /run/media/msfvenom/ARCHTITAN
-#   ./scripts/seed-titan-pm-db.sh airootfs --online           # seed from live GitHub Pages repo
 # ==============================================================================
 set -euo pipefail
 
@@ -26,18 +18,17 @@ for arg in "$@"; do
         --online) MODE="online" ;;
         --local)  MODE="local" ;;
         -h|--help)
-            sed -n '2,18p' "$0"
+            sed -n '2,10p' "$0"
             exit 0
             ;;
         *) TARGET_ROOT="$arg" ;;
     esac
 done
 
-TPAC_LIB="$REPO_DIR/airootfs/usr/local/lib/titanpkg"
 TPAC_BIN="$REPO_DIR/airootfs/usr/local/bin/tpac"
 
-if [[ ! -d "$TPAC_LIB/titanpkg" || ! -x "$TPAC_BIN" ]]; then
-    echo "[-] Error: titanpkg not staged in airootfs/. Run ./scripts/install-titan-pm.sh first." >&2
+if [[ ! -x "$TPAC_BIN" ]]; then
+    echo "[-] Error: native tpac binary not staged in airootfs/. Run ./scripts/install-titan-pm.sh first." >&2
     exit 1
 fi
 
@@ -52,15 +43,15 @@ echo "════════════════════════�
 echo "[*] Target root : $TARGET_ROOT"
 
 if [[ "$MODE" == "online" ]]; then
-    PYTHONPATH="$TPAC_LIB" "$TPAC_BIN" --root "$TARGET_ROOT" -Sy
-    mapfile -t PKGS < <(PYTHONPATH="$TPAC_LIB" "$TPAC_BIN" --root "$TARGET_ROOT" -Sl | awk '{print $2}' | sort -u)
+    "$TPAC_BIN" --root "$TARGET_ROOT" -Sy
+    mapfile -t PKGS < <("$TPAC_BIN" --root "$TARGET_ROOT" -Sl | awk '{print $2}' | sort -u)
     if [[ ${#PKGS[@]} -eq 0 ]]; then
         echo "[-] Error: remote repository returned 0 packages." >&2
         exit 1
     fi
     echo "[*] Seeding ${#PKGS[@]} packages from live repo..."
-    PYTHONPATH="$TPAC_LIB" "$TPAC_BIN" --root "$TARGET_ROOT" --noconfirm -S "${PKGS[@]}"
-    PYTHONPATH="$TPAC_LIB" "$TPAC_BIN" --root "$TARGET_ROOT" --noconfirm -Scc >/dev/null 2>&1 || true
+    "$TPAC_BIN" --root "$TARGET_ROOT" --noconfirm -S "${PKGS[@]}"
+    "$TPAC_BIN" --root "$TARGET_ROOT" --noconfirm -Scc >/dev/null 2>&1 || true
     echo "[✓] Seeded ${#PKGS[@]} packages into $TARGET_ROOT/var/lib/titanpkg/installed.json"
     exit 0
 fi
@@ -83,7 +74,6 @@ echo "[1/3] Building local .tpkg packages from $TARGET_ROOT..."
     --repo "$TMP_WORK/repo" \
     --arch x86_64 >/dev/null
 
-# Temporary config pointing only at the local temp repo; target's /etc/titanpkg stays untouched!
 python3 - "$REPO_DIR/airootfs/etc/titanpkg/titanpkg.json" "$TMP_WORK/titanpkg.json" "$SEED_REPOS_REL" <<'PY'
 import json, sys
 src, dst, repos_dir = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -105,22 +95,21 @@ cat > "$SEED_REPOS_ABS/archtitan.json" <<EOF
 EOF
 
 echo "[2/3] Recording package ownership & SHA-256 hashes in $TARGET_ROOT/var/lib/titanpkg/..."
-PYTHONPATH="$TPAC_LIB" "$TPAC_BIN" --root "$TARGET_ROOT" --config "$TMP_WORK/titanpkg.json" -Sy >/dev/null
+"$TPAC_BIN" --root "$TARGET_ROOT" --config "$TMP_WORK/titanpkg.json" -Sy >/dev/null
 mapfile -t PKGS < <(
-    PYTHONPATH="$TPAC_LIB" "$TPAC_BIN" --root "$TARGET_ROOT" --config "$TMP_WORK/titanpkg.json" -Sl \
+    "$TPAC_BIN" --root "$TARGET_ROOT" --config "$TMP_WORK/titanpkg.json" -Sl \
         | awk '{print $2}' | sort -u
 )
 
-PYTHONPATH="$TPAC_LIB" "$TPAC_BIN" \
+"$TPAC_BIN" \
     --root "$TARGET_ROOT" \
     --config "$TMP_WORK/titanpkg.json" \
     --noconfirm -S "${PKGS[@]}" >/dev/null
 
-# Keep target's /var/cache/titanpkg lean (no duplicate tarballs baked into ISO)
 rm -rf "$TARGET_ROOT/var/cache/titanpkg/packages" "$TARGET_ROOT/var/cache/titanpkg/index" \
        "$TARGET_ROOT/var/lib/titanpkg/transactions" 2>/dev/null || true
 
 echo "[3/3] Verifying seeded database..."
-INSTALLED_COUNT="$(PYTHONPATH="$TPAC_LIB" "$TPAC_BIN" --root "$TARGET_ROOT" -Q | wc -l)"
-PYTHONPATH="$TPAC_LIB" "$TPAC_BIN" --root "$TARGET_ROOT" -Qk
+INSTALLED_COUNT="$("$TPAC_BIN" --root "$TARGET_ROOT" -Q | wc -l)"
+"$TPAC_BIN" --root "$TARGET_ROOT" -Qk
 echo "[✓] Seeded $INSTALLED_COUNT Titan packages cleanly into $TARGET_ROOT/var/lib/titanpkg/installed.json"
