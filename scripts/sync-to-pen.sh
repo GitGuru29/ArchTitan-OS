@@ -29,6 +29,7 @@ BINARIES=(
     "titan-quicksettings"
     "titan-qs-start"
     "titan-bar-daemon"
+    "titan-browser-launch"
     "titan-cycle-power"
     "titan-workspace-hud"
     "titan-adaptive-wallpaper"
@@ -266,6 +267,13 @@ EOF
     if [ -f "$REPO_DIR/airootfs/home/archtitan/.config/fish/config.fish" ]; then
         sudo mkdir -p "$TARGET_USER_HOME/.config/fish"
         sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/fish/config.fish" "$TARGET_USER_HOME/.config/fish/config.fish" 2>/dev/null || true
+    fi
+    if [ -f "$REPO_DIR/airootfs/home/archtitan/.config/kitty/kitty.conf" ]; then
+        sudo mkdir -p "$TARGET_USER_HOME/.config/kitty"
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/kitty/kitty.conf" "$TARGET_USER_HOME/.config/kitty/kitty.conf" 2>/dev/null || true
+    fi
+    if [ -f "$REPO_DIR/airootfs/home/archtitan/.bashrc" ]; then
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.bashrc" "$TARGET_USER_HOME/.bashrc" 2>/dev/null || true
     fi
 
     # Sync Quickshell and Illogical Impulse configs
