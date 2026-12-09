@@ -146,13 +146,20 @@ void WallpaperManager::scanWallpapers() {
     };
 
     QStringList exts = {"*.jpg","*.jpeg","*.png","*.webp"};
-    for (const QString &dir : searchDirs) {
-        QDir d(dir);
-        if (!d.exists()) continue;
-        for (const QString &f : d.entryList(exts, QDir::Files)) {
+    auto collectDir = [&](const QDir &d) {
+        for (const QString &f : d.entryList(exts, QDir::Files, QDir::Name)) {
             const QString fullPath = d.absoluteFilePath(f);
             if (!m_wallpaperList.contains(fullPath))
                 m_wallpaperList.append(fullPath);
+        }
+    };
+    for (const QString &dir : searchDirs) {
+        QDir d(dir);
+        if (!d.exists()) continue;
+        collectDir(d);
+        // Also scan 1 level of pack subdirectories (matches titan-wallpaper-picker -maxdepth 2)
+        for (const QString &sub : d.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+            collectDir(QDir(d.absoluteFilePath(sub)));
         }
     }
     emit wallpaperListChanged();

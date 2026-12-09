@@ -198,9 +198,13 @@ Window {
         id: bgBackdrop
         anchors.fill: parent
         source: root.selectedPath.length > 0 ? ("file://" + root.selectedPath) : (root.currentPath.length > 0 ? ("file://" + root.currentPath) : "")
+        // Downscale ambient backdrop & disable pixmap caching so scrolling through
+        // dozens of 4K tpac wallpapers never balloons RAM/VRAM.
+        sourceSize.width: 960
+        sourceSize.height: 540
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        cache: true
+        cache: false
         opacity: 0.28
         visible: status === Image.Ready
     }

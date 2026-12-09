@@ -131,8 +131,10 @@ ScrollView {
                                     Image {
                                         anchors.fill: parent
                                         source: modelData.wallpaper ? "file://" + modelData.wallpaper : ""
+                                        sourceSize: Qt.size(264, 116)
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
+                                        cache: false
                                         smooth: true
                                         opacity: 0.95
                                     }
@@ -218,63 +220,64 @@ ScrollView {
                 }
             }
 
-            ScrollView {
+            // Virtualized horizontal strip + downscaled sourceSize keeps RAM
+            // usage constant (~2 MB) even with 100+ 4K wallpapers installed via tpac.
+            ListView {
+                id: wallpaperListView
                 Layout.fillWidth: true
                 implicitHeight: 96
-                contentWidth: wallpaperRow.implicitWidth
-                contentHeight: 96
-                ScrollBar.horizontal.policy: ScrollBar.AsNeeded
-                ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+                orientation: ListView.Horizontal
+                spacing: 10
                 clip: true
+                reuseItems: true
+                cacheBuffer: 420
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                RowLayout {
-                    id: wallpaperRow
-                    spacing: 10
+                model: WallpaperManager.wallpaperList
+                delegate: Rectangle {
+                    required property string modelData
+                    width: 130
+                    height: 84
+                    radius: 8
+                    color: globalBg3
+                    clip: true
+                    border.width: WallpaperManager.currentWallpaper === modelData ? 2 : 1
+                    border.color: WallpaperManager.currentWallpaper === modelData
+                                  ? root.accent : globalBorder0
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
 
-                    Repeater {
-                        model: WallpaperManager.wallpaperList
-                        delegate: Rectangle {
-                            width: 130
-                            height: 84
-                            radius: 8
-                            color: globalBg3
-                            clip: true
-                            border.width: WallpaperManager.currentWallpaper === modelData ? 2 : 1
-                            border.color: WallpaperManager.currentWallpaper === modelData
-                                          ? root.accent : globalBorder0
-                            Behavior on border.color { ColorAnimation { duration: 150 } }
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        source: modelData ? ("file://" + modelData) : ""
+                        sourceSize: Qt.size(260, 168)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: false
+                        smooth: true
+                    }
 
-                            Image {
-                                anchors.fill: parent
-                                anchors.margins: 2
-                                source: "file://" + modelData
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                smooth: true
-                            }
+                    // Active check badge
+                    Rectangle {
+                        visible: WallpaperManager.currentWallpaper === modelData
+                        anchors { right: parent.right; top: parent.top; margins: 4 }
+                        width: 16; height: 16; radius: 8
+                        color: root.accent
 
-                            // Active check badge
-                            Rectangle {
-                                visible: WallpaperManager.currentWallpaper === modelData
-                                anchors { right: parent.right; top: parent.top; margins: 4 }
-                                width: 16; height: 16; radius: 8
-                                color: root.accent
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "\uf00c"
-                                    font.pixelSize: 9
-                                    color: "#FFFFFF"
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: WallpaperManager.setCurrentWallpaper(modelData)
-                            }
+                        Text {
+                            anchors.centerIn: parent
+                            text: "\uf00c"
+                            font.pixelSize: 9
+                            color: "#FFFFFF"
                         }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: WallpaperManager.setCurrentWallpaper(modelData)
                     }
                 }
             }

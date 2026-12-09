@@ -25,6 +25,7 @@ DEFAULT_ALLOWED_PREFIXES = (
     "usr/lib/libTitanUI.so/",
     "usr/include/archtitan/",
     "usr/share/archtitan/",
+    "usr/share/backgrounds/archtitan/",
     "usr/share/applications/",
     "usr/share/icons/hicolor/",
     "etc/archtitan/",
