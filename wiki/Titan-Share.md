@@ -1,12 +1,16 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # TitanShare Subsystem (P2P File Transfer)
 
-**TitanShare** is ArchTitan OS's native local-network peer-to-peer file transfer subsystem. Comprising a high-performance **C++ Linux daemon** and a native **Kotlin / Jetpack Compose Android application**, TitanShare enables seamless, high-throughput file exchange over local Wi-Fi / Ethernet using mDNS discovery—eliminating dependencies on cloud servers, external accounts, or USB ADB connections.
+**TitanShare** is ArchTitan OS's native local-network peer-to-peer file transfer subsystem. Comprising a high-performance **C++ Linux daemon** and a native **Kotlin / Jetpack Compose Android application**, TitanShare enables fast local file exchange over Wi-Fi / Ethernet using mDNS discovery — eliminating cloud servers, accounts, or USB ADB cables. It is surfaced directly in **Titan Quick Settings / Control Center** and **ArchTitan Settings**.
 
 ---
 
 ## 1. Storage Configuration & Directory Path Resolution
 
-At runtime, the daemon dynamically resolves its base data directory (`DATA_DIR`) based on the process User ID (UID):
+At runtime, the daemon resolves its base data directory (`DATA_DIR`) based on User ID (UID):
 
 | Runner / Execution Context | Base Data Directory (`DATA_DIR`) | Description |
 | :--- | :--- | :--- |
@@ -16,37 +20,25 @@ At runtime, the daemon dynamically resolves its base data directory (`DATA_DIR`)
 
 ### Directory Layout & File Roles
 
-Within the resolved `DATA_DIR`, TitanShare manages three primary directories and persistent state files:
-
-* **Received Files Directory (`RECEIVED_FILES_DIR`)**:
-  * *Path:* `<DATA_DIR>/received_files` (e.g. `/var/lib/titanshare/received_files` or `~/.local/share/titanshare/received_files`)
-  * *Purpose:* Staging area for files successfully transferred from connected Android devices.
-  * *Security Sanitization:* Filenames undergo automatic path sanitization (slashes and null bytes replaced/removed) to prevent directory traversal attacks.
-* **Send Drop Directory (`SEND_TO_ANDROID_DIR`)**:
-  * *Path:* `<DATA_DIR>/send_to_android` (e.g. `/var/lib/titanshare/send_to_android` or `~/.local/share/titanshare/send_to_android`)
-  * *Purpose:* Staging directory for outgoing files queued to send from Linux to connected Android peers.
-* **Session Persistence File (`SESSION_FILE_PATH`)**:
-  * *Path:* `<DATA_DIR>/last_session.json`
-  * *Purpose:* Persists device pairing history and socket session state across daemon restarts.
+* **Received Files Directory (`RECEIVED_FILES_DIR`)**: `<DATA_DIR>/received_files` — staging area for received files with strict path-traversal sanitization (slashes and null bytes stripped).
+* **Send Drop Directory (`SEND_TO_ANDROID_DIR`)**: `<DATA_DIR>/send_to_android` — staging directory for outgoing files queued for connected Android peers.
+* **Session Persistence File (`SESSION_FILE_PATH`)**: `<DATA_DIR>/last_session.json` — persists device pairing history and socket session state across restarts.
 
 ---
 
 ## 2. Configuration Overrides
 
-System administrators and users can override storage locations via `/etc/titanshare/titanshare.conf`:
+Override storage locations via `/etc/titanshare/titanshare.conf`:
 
 ```ini
 # /etc/titanshare/titanshare.conf
 [daemon]
-# Custom directory for received files
 received_dir = /var/lib/titanshare/received_files
 ```
 
 ---
 
 ## 3. Systemd Sandboxing, Security & IPC Architecture
-
-When executed as a system daemon (`titanshare-daemon.service`), TitanShare operates under strict systemd security sandboxing directives:
 
 ```mermaid
 flowchart TD
@@ -65,7 +57,7 @@ flowchart TD
 
     subgraph IPC["Runtime IPC Layer"]
         PIN_FILE["/run/titanshare/titanshare-pin.json<br>(Pairing PIN JSON)"]
-        GUI["ArchTitan Settings GUI<br>(QFileSystemWatcher)"]
+        GUI["Control Center & ArchTitan Settings<br>(QFileSystemWatcher)"]
     end
 
     SD --> FILE_IO
@@ -76,25 +68,21 @@ flowchart TD
 
 ### Key Security Directives
 
-* **State Directory Management**: `StateDirectory=titanshare` automatically creates `/var/lib/titanshare` with `0755` permissions upon service start. `ReadWritePaths=/var/lib/titanshare` explicitly grants write access.
-* **FileSystem Protection**: `ProtectSystem=strict` mounts `/usr`, `/boot`, and `/etc` as read-only. `ProtectHome=read-only` prevents unauthorized modifications to user home directories.
-* **IPC Runtime Directory**: `RuntimeDirectory=titanshare` provisions a volatile runtime folder at `/run/titanshare/`.
-* **Pairing PIN IPC**: The daemon generates a secure pairing PIN written to `/run/titanshare/titanshare-pin.json`. The ArchTitan Settings GUI (`archtitan-settings`) monitors this file using `QFileSystemWatcher` to present pairing prompts without requiring elevated privileges.
+* **`StateDirectory=titanshare`**: Automatically creates `/var/lib/titanshare` (`0755`) with explicit `ReadWritePaths=/var/lib/titanshare`.
+* **`ProtectSystem=strict` & `ProtectHome=read-only`**: Protects system trees and prevents unauthorized writes to user home directories.
+* **`RuntimeDirectory=titanshare`**: Provisions volatile `/run/titanshare/` for `/run/titanshare/titanshare-pin.json`.
 
 ---
 
 ## 4. Integration with Titan Hardware Manager (`titan-hwm`)
 
-To ensure high-speed file transfers are not interrupted during system resource contention or heavy compiling tasks:
-
-* **Protected Daemon Status**: TitanShare binaries (`titan-share`, `titanshare`) are configured as protected system services under THM.
-* **Resource Guarantee**: Active file transfers are protected from suspension or premature memory reclaim under load.
+* **Protected Daemon Status**: TitanShare binaries (`titan-share`, `titanshare`) are protected under THM so active high-speed LAN transfers are never frozen or disrupted under heavy developer workloads.
 
 ---
 
 ## 5. Subsystem Directory Structure
 
-Source code and assets are organized under `subsystems/titan-share/`:
+Source code and assets live in [`subsystems/titan-share/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-share):
 
 ```
 subsystems/titan-share/

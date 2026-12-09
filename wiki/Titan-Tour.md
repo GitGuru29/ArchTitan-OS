@@ -1,6 +1,10 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Titan Tour v2 (`titan-tour`)
 
-**Titan Tour v2** is ArchTitan OS's first-party, cinematic onboarding and interactive virtual tour application. Built with **C++20, Qt6 Quick, and LayerShellQt**, it welcomes new users upon initial login, introducing the Titan Design Language (TDL), keybindings, pointer hotzones, and the subsystem ecosystem through an interactive **Liquid Glass 3-island Bento stage**.
+**Titan Tour v2** is ArchTitan OS's first-party, cinematic onboarding and interactive virtual tour application. Built with **C++20, Qt6 Quick, and LayerShellQt**, it welcomes new users upon initial login, introducing the **Titan Design Language (TDL)**, keybindings, pointer hotzones, power profile switching, and the ArchTitan ecosystem through an interactive **Liquid Glass 3-island Bento stage**.
 
 ---
 
@@ -16,10 +20,10 @@ graph TD
 
     subgraph Slides["Interactive Stage Modules"]
         S1["SlideWelcome (Design Philosophy & Identity)"]
-        S2["SlideControlCenter (Quick Settings & Waybar Island)"]
+        S2["SlideControlCenter (Control Center, Titan Pulse & Waybar)"]
         S3["SlideHardware (THM v3.11 & System Monitor)"]
-        S4["SlideKeybinds (Hyprland Workspaces & Gestures)"]
-        S5["SlideEcosystem (TitanBrowser, Settings & Sandbox)"]
+        S4["SlideKeybinds (Hyprland Workspaces & Hotzones)"]
+        S5["SlideEcosystem (tpac, ArchTitan Settings, TitanFetch & Sandbox)"]
         S6["SlideLaunch (Finish & Workspace Initialization)"]
     end
 
@@ -36,36 +40,32 @@ graph TD
 ## Interactive Stages & Slides
 
 1. **Welcome Stage (`SlideWelcome.qml`)**:
-   - Introduces ArchTitan's core philosophy: a performance-first, context-aware developer distribution with low idle footprint.
-   - Highlights the signature Catppuccin Mocha / Sapphire Liquid Glass styling.
+   - Introduces ArchTitan's core philosophy and unified **ARCHTITAN OS** Liquid Glass identity.
 
 2. **Control Center & Navigation (`SlideControlCenter.qml`)**:
-   - Walks through **Titan Quick Settings** (<kbd>Super</kbd> + <kbd>N</kbd>) and the modular pill-based Waybar island.
-   - Demonstrates quick toggles for Wi-Fi, Bluetooth, Audio output, and Power Profiles.
+   - Walks through **Titan Quick Settings / Control Center** (<kbd>Super</kbd> + <kbd>N</kbd>), **Titan Pulse**, and the pill-based Waybar panel.
+   - Demonstrates live Wi-Fi, Bluetooth, Audio, and D-Bus Power Profile switching.
 
 3. **Hardware Orchestration (`SlideHardware.qml`)**:
-   - Showcases the **Titan Hardware Manager (THM v3.11)** and real-time telemetry streaming into the **Titan System Monitor** (`titan-sysmon`).
-   - Explains cgroups v2 resource slicing (`archtitan-active.slice` vs. `archtitan-background.slice`).
+   - Showcases the autonomous **Titan Hardware Manager (`titan-hwm`)** and real-time telemetry streaming into **Titan System Monitor** (`titan-sysmon`).
 
 4. **Keybindings & Gestures (`SlideKeybinds.qml`)**:
-   - Interactive cheatsheet for essential Hyprland window tiling, workspace switching (<kbd>Super</kbd> + <kbd>1..9</kbd>), and 1:1 touchpad workspace swiping.
-   - Pointer hotzones navigation (dwelling left-center edge to toggle System Monitor).
+   - Interactive cheatsheet for Hyprland tiling, workspaces (<kbd>Super</kbd> + <kbd>1..9</kbd>), 1:1 touchpad swipes, and pointer hotzone edge dwells.
 
 5. **Subsystem Ecosystem (`SlideEcosystem.qml`)**:
-   - Highlights first-party tooling: **TitanBrowser**, **ArchTitan Settings**, **TitanFetch**, and **Titan Sandbox**.
+   - Highlights first-party tooling: **Titan Package Manager (`tpac` / `tpac-tui`)**, **ArchTitan Settings**, **TitanFetch**, **TitanFocus**, and **Titan Sandbox**.
 
 6. **Launch Stage (`SlideLaunch.qml`)**:
-   - Finalizes user profile configuration, writes the completion sentinel to `~/.config/archtitan/tour_done`, and transitions directly into the interactive Hyprland desktop.
+   - Writes the completion sentinel to `~/.config/archtitan/tour_done` and transitions directly into the Hyprland desktop.
 
 ---
 
 ## First-Run Trigger & Persistence
 
-- **Autostart Trigger**: Configured in `/etc/skel/.config/hypr/hyprland.lua`. On initial user login, if `~/.config/archtitan/tour_done` is absent, `titan-tour` launches automatically.
-- **Manual Launch**: Users can revisit the tour at any time via:
+- **Autostart Trigger**: Configured in `/etc/skel/.config/hypr/hyprland.lua`. On initial login, if `~/.config/archtitan/tour_done` is absent, `titan-tour` launches automatically.
+- **Manual Launch**: Press <kbd>Super</kbd> + <kbd>F1</kbd> or run:
   ```bash
   titan-tour
-  # Or with forced re-run
   titan-tour --force
   ```
 - **CLI Flags**:
@@ -76,6 +76,6 @@ graph TD
 
 ## File & Binary Locations
 
-- **Source Code**: [`subsystems/titan-tour/`](file:///home/msfvenom/custom-os-build/subsystems/titan-tour)
+- **Source Code**: [`subsystems/titan-tour/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-tour)
 - **Binary**: `/usr/local/bin/titan-tour`
 - **Completion Flag**: `~/.config/archtitan/tour_done`
