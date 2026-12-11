@@ -1,18 +1,4 @@
 #!/usr/bin/env bash
-# Start the ArchTitan Quickshell session detached from the launching shell.
-# Hyprland keybind dispatchers kill the process group when the wrapper exits,
-# so a plain `qs ... &` dies almost immediately and never registers globals.
-set -u
-
-QML_CONFIG="${QML_CONFIG:-ii}"
-LOG="${QUICKSHELL_DEBUG_LOG:-${HOME:-/home/archtitan}/.local/state/quickshell-launch.log}"
-
-mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
-
-if pgrep -x qs >/dev/null 2>&1 || pgrep -x quickshell >/dev/null 2>&1; then
-    exit 0
-fi
-
-printf '%s starting Quickshell config=%s\n' "$(date +%H:%M:%S)" "$QML_CONFIG" >> "$LOG" 2>/dev/null || true
-setsid nohup qs -c "$QML_CONFIG" </dev/null >> "$LOG" 2>&1 &
+# Deprecated: Quickshell (qs -c ii) has been replaced by native titan-shell panels.
+# Kept as a no-op to avoid breaking any stale callers.
 exit 0

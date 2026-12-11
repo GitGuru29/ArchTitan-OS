@@ -20,157 +20,56 @@ Rectangle {
 
     width: cardWidth
     height: cardHeight
-    radius: 16
+    radius: 12
     clip: true
 
-    color: isActive ? Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b,
-                              liquidGlass ? 0.14 : 0.24)
-                    : (dropArea.containsDrag ? (liquidGlass ? TitanTheme.accentSofter : TitanTheme.accentSoft)
-                                             : (cardMouse.containsMouse ? (liquidGlass ? TitanTheme.glassCard : TitanTheme.bg3)
-                                                                        : (liquidGlass ? TitanTheme.glassAlt : TitanTheme.bg1)))
-    border.width: isActive || dropArea.containsDrag ? 2 : 1
-    border.color: isActive || dropArea.containsDrag ? TitanTheme.accentEdge : TitanTheme.borderSubtle
+    // Hierarchy: active gets a subtle accent tint; hover gives clear affordance; default is quiet.
+    color: dropArea.containsDrag
+           ? Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.18)
+           : (isActive
+              ? Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.10)
+              : (cardMouse.containsMouse
+                 ? Qt.rgba(TitanTheme.textHigh.r, TitanTheme.textHigh.g, TitanTheme.textHigh.b, 0.09)
+                 : Qt.rgba(TitanTheme.textHigh.r, TitanTheme.textHigh.g, TitanTheme.textHigh.b, 0.045)))
+    border.width: 1
+    border.color: dropArea.containsDrag
+                  ? TitanTheme.accentEdge
+                  : (isActive ? Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.22)
+                              : (cardMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.05)))
 
-    Behavior on color { ColorAnimation { duration: 180 } }
-    Behavior on border.color { ColorAnimation { duration: 180 } }
+    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on border.color { ColorAnimation { duration: 120 } }
 
-    // Liquid-glass body sheen and refraction lip.
-    Rectangle {
-        anchors.fill: parent
-        visible: card.liquidGlass
-        gradient: Gradient {
-            orientation: Gradient.Vertical
-            GradientStop { position: 0.0; color: "#24FFFFFF" }
-            GradientStop { position: 0.45; color: "#05FFFFFF" }
-            GradientStop { position: 1.0; color: "#12000000" }
-        }
-        z: 1
-    }
-
-    Rectangle {
-        anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 1
-        visible: card.liquidGlass
-        color: Qt.rgba(1, 1, 1, 0.38)
-        z: 3
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        radius: card.radius
-        color: "transparent"
-        border.color: Qt.rgba(1, 1, 1, 0.10)
-        border.width: 1
-        visible: card.liquidGlass
-        z: 3
-    }
-
-    Rectangle {
-        id: shortcutPill
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.margins: 10
-        width: shortcutText.implicitWidth + 14
-        height: 22
-        radius: 7
-        color: isActive ? Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.28)
-                        : Qt.rgba(0.05, 0.05, 0.08, card.liquidGlass ? 0.42 : 0.72)
-        border.color: isActive ? TitanTheme.accentEdge : TitanTheme.borderSubtle
-        border.width: 1
-        z: 5
-
-        Text {
-            id: shortcutText
-            anchors.centerIn: parent
-            text: "󰘳 " + (wsId === 10 ? "0" : wsId.toString())
-            font.family: "JetBrainsMono Nerd Font, monospace"
-            font.pixelSize: 11
-            font.bold: true
-            color: isActive ? TitanTheme.accent : TitanTheme.textMid
-        }
-    }
-
-    Rectangle {
-        id: audioPill
-        visible: hasAudio
-        anchors.top: parent.top
-        anchors.right: countPill.visible ? countPill.left : parent.right
-        anchors.margins: 10
-        anchors.rightMargin: countPill.visible ? 6 : 10
-        width: 26
-        height: 22
-        radius: 7
-        color: Qt.rgba(TitanTheme.success.r, TitanTheme.success.g, TitanTheme.success.b, 0.18)
-        border.color: Qt.rgba(TitanTheme.success.r, TitanTheme.success.g, TitanTheme.success.b, 0.48)
-        border.width: 1
-        z: 6
-
-        Text {
-            anchors.centerIn: parent
-            text: "󰕾"
-            font.pixelSize: 12
-            color: TitanTheme.success
-
-            SequentialAnimation on opacity {
-                running: hasAudio
-                loops: Animation.Infinite
-                NumberAnimation { to: 0.4; duration: 600; easing.type: Easing.InOutQuad }
-                NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutQuad }
-            }
-        }
-    }
-
-    Rectangle {
-        id: countPill
-        visible: winCount >= 3
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.margins: 10
-        width: countText.implicitWidth + 14
-        height: 22
-        radius: 7
-        color: Qt.rgba(0.05, 0.05, 0.08, card.liquidGlass ? 0.46 : 0.78)
-        border.color: TitanTheme.borderSubtle
-        border.width: 1
-        z: 5
-
-        Text {
-            id: countText
-            anchors.centerIn: parent
-            text: winCount + " wins"
-            font.family: "Inter, sans-serif"
-            font.pixelSize: 10
-            font.weight: Font.DemiBold
-            color: TitanTheme.textMid
-        }
-    }
-
+    // Workspace number: strong landmark when empty, quiet backdrop when windows exist.
     Text {
         anchors.centerIn: parent
         text: wsId.toString()
         font.family: "Inter, Noto Sans, sans-serif"
-        font.pixelSize: Math.min(220, cardHeight * 0.46)
-        font.bold: true
+        font.pixelSize: Math.min(140, cardHeight * 0.40)
+        font.weight: Font.DemiBold
         color: isActive ? TitanTheme.accent : TitanTheme.textHigh
-        opacity: winCount === 0 ? 0.82 : 0.14
+        opacity: winCount === 0 ? (isActive ? 0.72 : 0.38) : 0.10
         z: 0
-
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: 120 } }
     }
 
+    // Window tiles (capped to avoid clutter; progressive disclosure).
     Item {
+        id: tilesArea
         anchors.fill: parent
         anchors.margins: 6
         visible: winCount > 0
         z: 2
 
+        readonly property int maxTiles: 8
+
         Repeater {
-            model: windowList
+            model: (windowList || []).slice(0, tilesArea.maxTiles)
             delegate: WindowTile {
-                x: Math.max(4, (modelData.rxN || 0) * parent.width)
-                y: Math.max(4, (modelData.ryN || 0) * parent.height)
-                tileWidth: Math.max(36, (modelData.rwN || 0.25) * parent.width)
-                tileHeight: Math.max(36, (modelData.rhN || 0.25) * parent.height)
+                x: Math.max(2, (modelData.rxN || 0) * tilesArea.width)
+                y: Math.max(2, (modelData.ryN || 0) * tilesArea.height)
+                tileWidth: Math.max(28, (modelData.rwN || 0.25) * tilesArea.width - 2)
+                tileHeight: Math.max(24, (modelData.rhN || 0.25) * tilesArea.height - 2)
                 windowAddress: modelData.address
                 appClass: modelData.class
                 windowTitle: modelData.title
@@ -178,6 +77,55 @@ Rectangle {
                 thumbnailSource: modelData.thumbnail || ""
                 isFocused: modelData.isFocused || false
             }
+        }
+
+        // Overflow indicator when a workspace is crowded.
+        Rectangle {
+            visible: (windowList || []).length > tilesArea.maxTiles
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 4
+            radius: 8
+            height: 20
+            width: overflowLabel.implicitWidth + 12
+            color: Qt.rgba(0, 0, 0, 0.45)
+            border.color: Qt.rgba(1, 1, 1, 0.08)
+            border.width: 1
+            z: 20
+
+            Text {
+                id: overflowLabel
+                anchors.centerIn: parent
+                text: "+" + ((windowList || []).length - tilesArea.maxTiles)
+                font.family: "Inter, sans-serif"
+                font.pixelSize: 10
+                font.weight: Font.DemiBold
+                color: TitanTheme.textMid
+            }
+        }
+    }
+
+
+
+    Rectangle {
+        id: audioPill
+        visible: hasAudio
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 8
+        width: 20
+        height: 20
+        radius: 6
+        color: Qt.rgba(TitanTheme.success.r, TitanTheme.success.g, TitanTheme.success.b, 0.18)
+        border.color: Qt.rgba(TitanTheme.success.r, TitanTheme.success.g, TitanTheme.success.b, 0.35)
+        border.width: 1
+        z: 6
+
+        Text {
+            anchors.centerIn: parent
+            text: "󰕾"
+            font.pixelSize: 10
+            color: TitanTheme.success
         }
     }
 
@@ -191,38 +139,14 @@ Rectangle {
         }
     }
 
-    Rectangle {
-        id: dropHint
-        anchors.centerIn: parent
-        width: 124
-        height: 28
-        radius: 14
-        color: card.liquidGlass ? TitanTheme.glassCard : TitanTheme.bg1
-        border.color: TitanTheme.accentEdge
-        border.width: 1
-        visible: dropArea.containsDrag
-        z: 30
-
-        Text {
-            anchors.centerIn: parent
-            text: "Move here"
-            font.family: "Inter, sans-serif"
-            font.pixelSize: 11
-            font.weight: Font.DemiBold
-            color: TitanTheme.accent
-        }
-    }
-
     MouseArea {
         id: cardMouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton
         onClicked: {
-            if (!hudRoot.isDragging) {
-                hyprland.switchToWorkspace(wsId);
-                hudRoot.closeHud();
-            }
+            hudRoot.switchWorkspace(wsId);
         }
     }
 }

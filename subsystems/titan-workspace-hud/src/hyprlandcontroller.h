@@ -17,6 +17,8 @@ public:
     QVariantList workspaces() const { return m_workspaces; }
 
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE void captureNow();
+    Q_INVOKABLE void setOverviewOpen(bool open);
     Q_INVOKABLE void switchToWorkspace(int wsId);
     Q_INVOKABLE void focusWindow(const QString &address);
     Q_INVOKABLE void closeWindow(const QString &address);
@@ -30,9 +32,10 @@ signals:
 private:
     QByteArray queryHyprland(const QString &cmd);
     void dispatchHyprland(const QString &cmd);
-    void captureActiveThumbnails(const QList<QJsonObject> &activeClients);
+    void captureActiveThumbnails(const QList<QJsonObject> &activeClients, bool force = false);
     void updateThumbnails();
 
+    bool m_overviewOpen = false;
     int m_activeWorkspace = 1;
     QVariantList m_workspaces;
 };

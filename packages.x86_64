@@ -141,6 +141,10 @@ jemalloc
 # wlr-layer-shell for overlay apps
 layer-shell-qt
 
+# ── Browser ───────────────────────────────────────────────────────────
+# Lightweight browser (netsurf); titan-browser-launch can also use others if installed.
+netsurf
+
 # ── Developer Tools & Runtimes ────────────────────────────────────────────────
 git
 neovim

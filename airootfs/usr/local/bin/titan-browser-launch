@@ -16,7 +16,7 @@ launch_bin() {
     fi
 }
 
-for candidate in titan-browser titanbrowser firefox firefox-developer-edition chromium brave google-chrome-stable zen-browser librewolf vivaldi-stable floorp; do
+for candidate in titan-browser titanbrowser netsurf-gtk3 netsurf firefox firefox-developer-edition chromium brave google-chrome-stable zen-browser librewolf vivaldi-stable floorp; do
     if command -v "$candidate" >/dev/null 2>&1; then
         launch_bin "$candidate" "$@"
     fi
