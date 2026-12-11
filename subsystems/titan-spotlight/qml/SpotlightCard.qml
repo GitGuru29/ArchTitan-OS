@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Effects
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * SpotlightCard — ArchTitan Liquid Glass Command Surface.
