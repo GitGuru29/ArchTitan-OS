@@ -34,12 +34,37 @@ Item {
         border.color: "transparent"
         clip: true
 
-        // Real thumbnail when available (clean, no extra chrome).
+        property int liveTick: 0
+        Timer {
+            interval: 2000
+            running: windowTile.visible && (appClass !== "" || windowTitle !== "")
+            repeat: true
+            onTriggered: windowTile.liveTick++
+        }
+        readonly property string liveSource: (appClass !== "" || windowTitle !== "")
+            ? ("image://toplevel/" + encodeURIComponent(appClass) + "|" + encodeURIComponent(windowTitle) + "|" + encodeURIComponent(windowAddress) + "?t=" + liveTick)
+            : ""
+
+        // Live toplevel preview (Wayland capture) preferred; falls back to grim thumbnail.
+        Image {
+            id: livePreview
+            anchors.fill: parent
+            anchors.margins: 1
+            visible: status === Image.Ready
+            source: windowTile.liveSource
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            sourceSize: Qt.size(Math.max(64, tileWidth), Math.max(64, tileHeight))
+            smooth: true
+            cache: false
+            opacity: 0.95
+        }
+
         Image {
             id: winThumbnail
             anchors.fill: parent
             anchors.margins: 1
-            visible: thumbnailSource !== "" && status === Image.Ready
+            visible: !livePreview.visible && thumbnailSource !== "" && status === Image.Ready
             source: thumbnailSource !== "" ? thumbnailSource : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
@@ -49,19 +74,19 @@ Item {
             opacity: 0.95
         }
 
-        // Subtle interaction tint over thumbnail (like ii overview).
+        // Subtle interaction tint over preview (like ii overview).
         Rectangle {
             anchors.fill: parent
-            visible: winThumbnail.visible
+            visible: livePreview.visible || winThumbnail.visible
             color: dragArea.pressed
                    ? Qt.rgba(0, 0, 0, 0.18)
                    : (dragArea.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
         }
 
-        // Fallback when no thumbnail: centered app icon only (clean, no fake UI lines).
+        // Fallback when no preview: centered app icon only.
         Item {
             anchors.fill: parent
-            visible: !winThumbnail.visible
+            visible: !livePreview.visible && !winThumbnail.visible
 
             Image {
                 id: appIcon

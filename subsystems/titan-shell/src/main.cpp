@@ -17,6 +17,7 @@
 #include "shellipc.h"
 #include "shellcontroller.h"
 #include "appiconprovider.h"
+#include "toplevelcapture.h"
 
 // Controllers from subsystems
 #include "spotlightcontroller.h"
@@ -281,6 +282,7 @@ int main(int argc, char *argv[])
     if (QDir(airootQml).exists()) engine.addImportPath(airootQml);
 
     engine.addImageProvider(QStringLiteral("icon"), new AppIconProvider());
+    engine.addImageProvider(QStringLiteral("toplevel"), new ToplevelImageProvider());
 
     // Expose the embedded media-island singletons under the ArchTitan.Media module
     // so the media HUD QML (import ArchTitan.Media 1.0) works inside titan-shell.
