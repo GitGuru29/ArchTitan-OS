@@ -3,6 +3,8 @@
 #include <QObject>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QLocalSocket>
+#include <QTimer>
 
 class HyprlandController : public QObject
 {
@@ -34,8 +36,13 @@ private:
     void dispatchHyprland(const QString &cmd);
     void captureActiveThumbnails(const QList<QJsonObject> &activeClients, bool force = false);
     void updateThumbnails();
+    void connectEventSocket();
+    void handleHyprEvent(const QString &line);
 
     bool m_overviewOpen = false;
     int m_activeWorkspace = 1;
     QVariantList m_workspaces;
+    QLocalSocket *m_eventSocket = nullptr;
+    QTimer m_refreshDebounce;
+    QByteArray m_eventBuffer;
 };
