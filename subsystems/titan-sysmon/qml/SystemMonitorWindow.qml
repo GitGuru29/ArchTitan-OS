@@ -294,7 +294,7 @@ Window {
                         Layout.alignment: Qt.AlignVCenter
                         implicitWidth: govText.implicitWidth + 14
                         implicitHeight: 22
-                        radius: 11
+                        radius: 12
                         color: TitanTheme.alphaColor(badgeAccent, 0.16)
                         border.width: 1
                         border.color: TitanTheme.alphaColor(badgeAccent, 0.38)
@@ -320,7 +320,7 @@ Window {
                     // Close Button
                     Rectangle {
                         Layout.alignment: Qt.AlignVCenter
-                        width: 26; height: 26; radius: 13
+                        width: 28; height: 28; radius: 8
                         color: closeArea.containsMouse
                                ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
                                : TitanTheme.alphaColor(TitanTheme.textHigh, 0.05)
@@ -349,7 +349,7 @@ Window {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 112
-                    radius: 14
+                    radius: 12
                     color: root.liquidGlass
                            ? (TitanTheme.isDark
                               ? TitanTheme.alphaColor(TitanTheme.crust, Math.max(0.24, root.glassAlpha * 0.52))
@@ -433,7 +433,7 @@ Window {
                     id: tabBar
                     Layout.fillWidth: true
                     implicitHeight: 34
-                    radius: 10
+                    radius: 8
                     color: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.36 : 0.08)
                     border.width: 1
                     border.color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.08 : 0.14)
@@ -447,7 +447,7 @@ Window {
                         x: 3 + root.activeTab * tabBar.segW
                         width: tabBar.segW
                         height: parent.height - 6
-                        radius: 7
+                        radius: 6
                         color: TitanTheme.isDark
                                ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
                                : TitanTheme.alphaColor(TitanTheme.surface0, 0.92)
@@ -659,7 +659,7 @@ Window {
                                 Rectangle {
                                     implicitWidth: memPresLbl.implicitWidth + 12
                                     implicitHeight: 19
-                                    radius: 6
+                                    radius: 8
                                     color: TitanTheme.alphaColor(root.pressureColor(sysmon.pressureLevel), 0.16)
                                     border.width: 1
                                     border.color: TitanTheme.alphaColor(root.pressureColor(sysmon.pressureLevel), 0.36)
@@ -908,7 +908,7 @@ Window {
                                         Rectangle {
                                             implicitWidth: vendTxt.implicitWidth + 10
                                             implicitHeight: 18
-                                            radius: 5
+                                            radius: 6
                                             color: TitanTheme.alphaColor(TitanTheme.info, 0.14)
                                             Text {
                                                 id: vendTxt
@@ -971,7 +971,7 @@ Window {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 1
                                         implicitHeight: 62
-                                        radius: 10
+                                        radius: 8
                                         color: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.34 : 0.06)
                                         border.width: 1
                                         border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.08)
@@ -1178,7 +1178,7 @@ Window {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 1
                                         implicitHeight: 62
-                                        radius: 10
+                                        radius: 8
                                         color: TitanTheme.alphaColor(root.pressureColor(modelData.level), 0.12)
                                         border.width: 1
                                         border.color: TitanTheme.alphaColor(root.pressureColor(modelData.level), 0.32)
