@@ -66,6 +66,15 @@ void ShellController::setMediaHudActive(bool active)
     }
 }
 
+void ShellController::setMediaIslandActive(bool active)
+{
+    if (m_mediaIslandActive != active) {
+        m_mediaIslandActive = active;
+        emit mediaIslandActiveChanged();
+        if (!active) trimMemory();
+    }
+}
+
 void ShellController::toggleSpotlight()
 {
     if (!m_spotlightActive) {
@@ -252,6 +261,22 @@ void ShellController::hideMediaHud()
     }
 }
 
+void ShellController::showMediaIsland()
+{
+    if (!m_mediaIslandActive) {
+        setMediaIslandActive(true);
+    } else {
+        emit reqMediaIslandShow();
+    }
+}
+
+void ShellController::hideMediaIsland()
+{
+    if (m_mediaIslandActive) {
+        emit reqMediaIslandHide();
+    }
+}
+
 void ShellController::registerSpotlightWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
@@ -364,7 +389,23 @@ void ShellController::registerMediaHudWindow(QObject *obj)
     if (!window) return;
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
-        // Match the standalone titan-media-hud placement: centered near the top bar.
+        // Full media controls panel (Super+M) — centered near top bar.
+        layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop));
+        layer->setLayer(LayerShellQt::Window::LayerOverlay);
+        layer->setMargins(QMargins(0, 46, 0, 0));
+        layer->setExclusiveZone(0);
+        layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
+        layer->setScope(QStringLiteral("titan-media-controls"));
+    }
+}
+
+void ShellController::registerMediaIslandWindow(QObject *obj)
+{
+    auto *window = qobject_cast<QQuickWindow *>(obj);
+    if (!window) return;
+    auto *layer = LayerShellQt::Window::get(window);
+    if (layer) {
+        // Compact auto-popup island (track-change) — centered near top bar.
         layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop));
         layer->setLayer(LayerShellQt::Window::LayerOverlay);
         layer->setMargins(QMargins(0, 42, 0, 0));

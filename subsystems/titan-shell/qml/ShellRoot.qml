@@ -299,16 +299,15 @@ QtObject {
         }
     }
 
-    // ── 6. Media HUD (native, replaces Quickshell media controls) ─────────────
+    // ── 6. Media Controls panel (Super+M, ii-style) ──────────────────────────
     property Instantiator mediaInst: Instantiator {
         active: shell.mediaHudActive
         model: 1
-        delegate: Qt.createComponent("qrc:/mediahud/qml/MediaIsland.qml")
+        delegate: Qt.createComponent("qrc:/mediahud/qml/MediaControls.qml")
 
         onObjectAdded: (index, item) => {
             shell.registerMediaHudWindow(item)
-            // The island controller drives visibility/state; request open.
-            if (typeof Island !== "undefined") Island.toggle()
+            item.openPanel()
         }
     }
 
@@ -316,31 +315,75 @@ QtObject {
         target: shell
         function onReqMediaHudToggle() {
             const w = root.mediaInst.object
-            if (w && typeof Island !== "undefined") Island.toggle()
+            if (w) w.togglePanel()
         }
         function onReqMediaHudShow() {
             const w = root.mediaInst.object
-            if (w && typeof Island !== "undefined" && !Island.isVisible) Island.toggle()
+            if (w) w.openPanel()
         }
         function onReqMediaHudHide() {
             const w = root.mediaInst.object
-            if (w && typeof Island !== "undefined" && Island.isVisible) Island.dismiss()
+            if (w) w.closePanel()
         }
     }
 
     property Connections mediaVis: Connections {
-        target: (typeof Island !== "undefined") ? Island : null
+        target: root.mediaInst.object
         ignoreUnknownSignals: true
-        function onStateChanged() {
-            if (typeof Island !== "undefined" && Island.isHidden) root.mediaUnload.restart()
+        function onVisibleChanged() {
+            const w = root.mediaInst.object
+            if (w && !w.visible) root.mediaUnload.restart()
         }
     }
 
     property Timer mediaUnload: Timer {
+        interval: 500
+        onTriggered: {
+            const w = root.mediaInst.object
+            if (w && !w.visible) {
+                shell.mediaHudActive = false
+                shell.trimMemory()
+            }
+        }
+    }
+
+    // ── 7. Media Island auto-popup (track change, compact) ────────────────────
+    property Instantiator mediaIslandInst: Instantiator {
+        active: shell.mediaIslandActive
+        model: 1
+        delegate: Qt.createComponent("qrc:/mediahud/qml/MediaIsland.qml")
+
+        onObjectAdded: (index, item) => {
+            shell.registerMediaIslandWindow(item)
+            if (typeof Island !== "undefined") Island.toggle()
+        }
+    }
+
+    property Connections mediaIslandReq: Connections {
+        target: shell
+        function onReqMediaIslandShow() {
+            const w = root.mediaIslandInst.object
+            if (w && typeof Island !== "undefined" && !Island.isVisible) Island.toggle()
+        }
+        function onReqMediaIslandHide() {
+            const w = root.mediaIslandInst.object
+            if (w && typeof Island !== "undefined" && Island.isVisible) Island.dismiss()
+        }
+    }
+
+    property Connections mediaIslandVis: Connections {
+        target: (typeof Island !== "undefined") ? Island : null
+        ignoreUnknownSignals: true
+        function onStateChanged() {
+            if (typeof Island !== "undefined" && Island.isHidden) root.mediaIslandUnload.restart()
+        }
+    }
+
+    property Timer mediaIslandUnload: Timer {
         interval: 800
         onTriggered: {
             if (typeof Island !== "undefined" && Island.isHidden) {
-                shell.mediaHudActive = false
+                shell.mediaIslandActive = false
                 shell.trimMemory()
             }
         }
