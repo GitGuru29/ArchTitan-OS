@@ -47,6 +47,7 @@
     <!-- Media HUD -->
     <qresource prefix="/mediahud">
         <file alias="qml/MediaIsland.qml">../titan-media-hud/qml/MediaIsland.qml</file>
+        <file alias="qml/MediaControls.qml">../titan-media-hud/qml/MediaControls.qml</file>
         <file alias="qml/CompactView.qml">../titan-media-hud/qml/CompactView.qml</file>
         <file alias="qml/ExpandedView.qml">../titan-media-hud/qml/ExpandedView.qml</file>
         <file alias="qml/AlbumArt.qml">../titan-media-hud/qml/AlbumArt.qml</file>
