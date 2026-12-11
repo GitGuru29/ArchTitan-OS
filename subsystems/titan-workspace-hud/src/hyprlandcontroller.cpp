@@ -17,7 +17,57 @@
 HyprlandController::HyprlandController(QObject *parent)
     : QObject(parent)
 {
+    m_refreshDebounce.setSingleShot(true);
+    m_refreshDebounce.setInterval(180);
+    connect(&m_refreshDebounce, &QTimer::timeout, this, [this]() {
+        if (!m_overviewOpen) refresh();
+    });
+    connectEventSocket();
     refresh();
+}
+
+void HyprlandController::connectEventSocket()
+{
+    QString instanceSig = qEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE");
+    QString runtimeDir = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (instanceSig.isEmpty() || runtimeDir.isEmpty()) return;
+    QString sockPath = runtimeDir + "/hypr/" + instanceSig + "/.socket2.sock";
+
+    if (m_eventSocket) {
+        m_eventSocket->deleteLater();
+        m_eventSocket = nullptr;
+    }
+    m_eventSocket = new QLocalSocket(this);
+    connect(m_eventSocket, &QLocalSocket::readyRead, this, [this]() {
+        m_eventBuffer += m_eventSocket->readAll();
+        while (true) {
+            int nl = m_eventBuffer.indexOf('\n');
+            if (nl < 0) break;
+            QString line = QString::fromUtf8(m_eventBuffer.left(nl)).trimmed();
+            m_eventBuffer.remove(0, nl + 1);
+            if (!line.isEmpty()) handleHyprEvent(line);
+        }
+    });
+    connect(m_eventSocket, &QLocalSocket::disconnected, this, [this]() {
+        QTimer::singleShot(1000, this, [this]() { connectEventSocket(); });
+    });
+    m_eventSocket->connectToServer(sockPath);
+}
+
+void HyprlandController::handleHyprEvent(const QString &line)
+{
+    // Refresh/capture on events that change what the overview should show.
+    const QString ev = line.section(">>", 0, 0);
+    if (ev == "workspace" || ev == "workspacev2"
+        || ev == "openwindow" || ev == "closewindow"
+        || ev == "movewindow" || ev == "movewindowv2"
+        || ev == "activewindow" || ev == "activewindowv2"
+        || ev == "focusedmon" ) {
+        // When leaving a workspace, capture current visible state before model changes settle.
+        if (!m_overviewOpen) {
+            m_refreshDebounce.start();
+        }
+    }
 }
 
 QByteArray HyprlandController::queryHyprland(const QString &cmd)
