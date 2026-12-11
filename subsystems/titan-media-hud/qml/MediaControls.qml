@@ -248,7 +248,41 @@ Window {
                     }
                 }
 
-                Item { Layout.preferredHeight: 8 }
+                Item { Layout.preferredHeight: 6 }
+
+                // Subtle animated visualizer (gives "live" feedback when playing).
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 18
+                    opacity: (Mpris && Mpris.isPlaying) ? 0.85 : 0.20
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
+
+                    Row {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        spacing: 3
+                        Repeater {
+                            model: 32
+                            delegate: Rectangle {
+                                width: 3
+                                radius: 1.5
+                                height: 3
+                                color: root.accent
+
+                                SequentialAnimation on height {
+                                    running: root.visible
+                                    loops: Animation.Infinite
+                                    NumberAnimation { to: (Mpris && Mpris.isPlaying) ? (4 + ((index * 7) % 12)) : (2 + (index % 2)); duration: 220 + (index % 7) * 35; easing.type: Easing.InOutSine }
+                                    NumberAnimation { to: (Mpris && Mpris.isPlaying) ? (3 + ((index * 3) % 7))  : 2; duration: 200 + (index % 5) * 40; easing.type: Easing.InOutSine }
+                                    NumberAnimation { to: (Mpris && Mpris.isPlaying) ? (5 + ((index * 5) % 11)) : (2 + ((index+1) % 2)); duration: 240 + (index % 6) * 30; easing.type: Easing.InOutSine }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Item { Layout.preferredHeight: 6 }
 
                 // Transport controls (grouped, consistent size, clear primary action)
                 RowLayout {
