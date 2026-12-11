@@ -239,7 +239,7 @@ Window {
                 // ── 1. Compact Header ────────────────────────────────────────
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 8
 
                     // Live pulse dot
                     Rectangle {
@@ -363,8 +363,8 @@ Window {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 6
-                        anchors.rightMargin: 6
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
                         spacing: 0
 
                         // CPU Ring
@@ -462,7 +462,7 @@ Window {
 
                     Row {
                         anchors.fill: parent
-                        anchors.margins: 3
+                        anchors.margins: 4
 
                         Repeater {
                             model: [
@@ -527,14 +527,14 @@ Window {
                     x: 14
                     y: 2
                     width: flick.width - 28
-                    spacing: 10
+                    spacing: 8
 
                     // ╔═══════════════════════════════════════════════════════╗
                     // ║  TAB 0: OVERVIEW (CPU, Memory, Storage+Net, THM Bar)  ║
                     // ╚═══════════════════════════════════════════════════════╝
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: 8
                         visible: root.activeTab === 0
 
                         // ── Processor Live Card ──────────────────────────────
@@ -566,7 +566,7 @@ Window {
                             // Heat-colored per-core equalizer
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 5
+                                spacing: 4
 
                                 RowLayout {
                                     Layout.fillWidth: true
@@ -590,7 +590,7 @@ Window {
                                     id: coreRow
                                     Layout.fillWidth: true
                                     height: 28
-                                    spacing: 3
+                                    spacing: 4
                                     readonly property int n: sysmon.cpuCoreUsage.length
 
                                     Repeater {
@@ -687,7 +687,7 @@ Window {
                         // ── 2-Column Compact Bento: Storage + Network ────────
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 10
+                            spacing: 8
 
                             // Storage Mini Card
                             Section {
@@ -795,7 +795,7 @@ Window {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                spacing: 8
                                 visible: sysmon.thmAvailable
 
                                 Repeater {
@@ -815,7 +815,7 @@ Window {
 
                                         Row {
                                             anchors.centerIn: parent
-                                            spacing: 5
+                                            spacing: 4
                                             Text {
                                                 text: modelData.k
                                                 color: TitanTheme.textMid
@@ -856,7 +856,7 @@ Window {
                     // ╚═══════════════════════════════════════════════════════╝
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: 8
                         visible: root.activeTab === 1
 
                         // ── Graphics (GPU) ───────────────────────────────────
@@ -961,7 +961,7 @@ Window {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 10
+                                spacing: 8
 
                                 Repeater {
                                     model: [
@@ -1108,7 +1108,7 @@ Window {
                     // ╚═══════════════════════════════════════════════════════╝
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: 8
                         visible: root.activeTab === 2
 
                         // Offline State
@@ -1255,9 +1255,9 @@ Window {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    spacing: 6
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    spacing: 8
                                     Text {
                                         text: "Last"
                                         color: TitanTheme.textLow
