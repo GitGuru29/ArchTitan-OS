@@ -479,7 +479,7 @@ Window {
                                     text: modelData.label
                                     color: root.activeTab === index ? TitanTheme.textHigh : TitanTheme.textMid
                                     font.family: TitanTheme.fontFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: root.activeTab === index ? TitanTheme.weightSemiBold : TitanTheme.weightMedium
                                 }
 
@@ -714,7 +714,7 @@ Window {
                                     text: sysmon.diskFreeGb.toFixed(0) + " GB free"
                                     color: TitanTheme.textHigh
                                     font.family: TitanTheme.monoFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: TitanTheme.weightSemiBold
                                 }
 
@@ -754,7 +754,7 @@ Window {
                                         text: "↓"
                                         color: TitanTheme.info
                                         font.family: TitanTheme.monoFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: 10
                                         font.weight: TitanTheme.weightBold
                                     }
                                     Text {
@@ -770,7 +770,7 @@ Window {
                                         text: "↑"
                                         color: TitanTheme.peach
                                         font.family: TitanTheme.monoFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: 10
                                         font.weight: TitanTheme.weightBold
                                     }
                                     Text {
@@ -840,7 +840,7 @@ Window {
                                 text: "titan-hwm.service inactive · Click to inspect"
                                 color: TitanTheme.textLow
                                 font.family: TitanTheme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                             }
 
                             MouseArea {
@@ -875,7 +875,7 @@ Window {
                                 text: "No active GPU utilization or DRM sensors detected."
                                 color: TitanTheme.textLow
                                 font.family: TitanTheme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                             }
@@ -903,7 +903,7 @@ Window {
                                             text: model.temp + "°C"
                                             color: root.tempColor(model.temp)
                                             font.family: TitanTheme.monoFamily
-                                            font.pixelSize: 11
+                                            font.pixelSize: 10
                                             font.weight: TitanTheme.weightSemiBold
                                         }
                                         Rectangle {
@@ -1007,14 +1007,14 @@ Window {
                                     text: "Cooling Fan"
                                     color: TitanTheme.textMid
                                     font.family: TitanTheme.fontFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                 }
                                 Item { Layout.fillWidth: true }
                                 Text {
                                     text: sysmon.fanRpm + " RPM"
                                     color: TitanTheme.textHigh
                                     font.family: TitanTheme.monoFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: TitanTheme.weightSemiBold
                                 }
                             }
@@ -1088,7 +1088,7 @@ Window {
                                     text: "↓ Down  " + sysmon.netDownText
                                     color: TitanTheme.info
                                     font.family: TitanTheme.monoFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: TitanTheme.weightSemiBold
                                 }
                                 Item { Layout.fillWidth: true }
@@ -1096,7 +1096,7 @@ Window {
                                     text: "↑ Up  " + sysmon.netUpText
                                     color: TitanTheme.peach
                                     font.family: TitanTheme.monoFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: TitanTheme.weightSemiBold
                                 }
                             }
@@ -1132,7 +1132,7 @@ Window {
                                 text: "Start titan-hwm.service to monitor live CPU, Memory, and I/O pressure planes along with active workloads."
                                 color: TitanTheme.textMid
                                 font.family: TitanTheme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                             }
@@ -1201,7 +1201,7 @@ Window {
                                                 text: modelData.level
                                                 color: root.pressureColor(modelData.level)
                                                 font.family: TitanTheme.monoFamily
-                                                font.pixelSize: 11
+                                                font.pixelSize: 10
                                                 font.weight: TitanTheme.weightBold
                                             }
                                             Text {
@@ -1292,7 +1292,7 @@ Window {
                                 text: "System is quiet — no active workload groups right now."
                                 color: TitanTheme.textLow
                                 font.family: TitanTheme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                                 wrapMode: Text.WordWrap
                             }
 
