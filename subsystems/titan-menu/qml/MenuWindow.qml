@@ -3,6 +3,7 @@ import QtQuick.Window
 import QtQuick.Effects
 import ArchTitan.TitanUI
 import "components"
+import "qrc:/ui"
 
 /**
  * titan-menu — ArchTitan system menu & command palette.
@@ -111,62 +112,14 @@ Window {
         // Swallow clicks so they do not reach the scrim underneath.
         MouseArea { anchors.fill: parent }
 
-        Rectangle {
+        PanelSurface {
             id: cardBody
             width: parent.width
             height: header.height + contentArea.height + footer.height + 2 * TitanTheme.space2
-            radius: 26
-            border.width: 1.5
-            border.color: Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.42)
-
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: TitanTheme.isDark
-                           ? Qt.rgba(TitanTheme.surface1.r, TitanTheme.surface1.g, TitanTheme.surface1.b, Math.min(0.95, 0.32 * TitanTheme.glassFactor))
-                           : Qt.rgba(1, 1, 1, Math.min(0.98, 0.88 * TitanTheme.glassFactor))
-                }
-                GradientStop {
-                    position: 1.0
-                    color: TitanTheme.isDark
-                           ? Qt.rgba(TitanTheme.surface0.r, TitanTheme.surface0.g, TitanTheme.surface0.b, Math.min(0.90, 0.18 * TitanTheme.glassFactor))
-                           : Qt.rgba(1, 1, 1, Math.min(0.95, 0.74 * TitanTheme.glassFactor))
-                }
-            }
-
-            // 3D Glass Specular Sheen (Curved top-light wash)
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: Math.min(parent.height * 0.45, 190)
-                radius: cardBody.radius
-                z: 0
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.12) }
-                    GradientStop { position: 0.40; color: Qt.rgba(1, 1, 1, 0.03) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-
-            // Top Specular Horizon Glint
-            Rectangle {
-                anchors.top: parent.top
-                anchors.topMargin: 1
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width - 48
-                height: 1.5
-                radius: 1
-                z: 1
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.2; color: Qt.rgba(1, 1, 1, 0.20) }
-                    GradientStop { position: 0.5; color: Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.55) }
-                    GradientStop { position: 0.8; color: Qt.rgba(1, 1, 1, 0.20) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
+            radius: 20
+            accentBorder: true
+            tint: TitanTheme.bg0
+            fillAlpha: TitanTheme.isDark ? 0.94 : 0.96
 
             layer.enabled: true
             layer.effect: MultiEffect {
