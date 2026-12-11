@@ -97,15 +97,15 @@ QtObject {
     readonly property color textSecondary: isDark ? "#C4B5FD" : "#4338CA"
     readonly property color textMuted:     isDark ? "#94A3B8" : "#64748B"
 
-    readonly property int sizeDisplay: 17
+    readonly property int sizeDisplay: 16
     readonly property int sizeTitle:   14
     readonly property int sizeHeading: 13
     readonly property int sizeBody:    12
     readonly property int sizeSmall:   11
-    readonly property int sizeCaption: 10
+    readonly property int sizeCaption: 8
 
     // ── Consistent Architectural Radii ──────────────────────────────────────
-    readonly property int radiusPanel: 22
+    readonly property int radiusPanel: 20
     readonly property int radiusCard:  16
     readonly property int radiusTile:  15
     readonly property int radiusSmall: 10
