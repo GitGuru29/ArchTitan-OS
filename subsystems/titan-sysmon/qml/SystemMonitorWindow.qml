@@ -5,6 +5,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Effects
 import ArchTitan.TitanUI
 import "components"
+import "qrc:/ui"
 
 /**
  * titan-sysmon — ArchTitan Liquid Glass System Monitor Sidebar.
@@ -107,7 +108,7 @@ Window {
         // Solid-mode drop shadow host (disabled in Liquid Glass so Hyprland ignore_alpha blur stays razor-clean)
         Rectangle {
             anchors.fill: parent
-            radius: 18
+            radius: 20
             visible: !root.liquidGlass
             color: TitanTheme.isDark
                    ? TitanTheme.alphaColor(TitanTheme.crust, 0.96)
@@ -128,7 +129,7 @@ Window {
         Rectangle {
             id: glassCard
             anchors.fill: parent
-            radius: 18
+            radius: 20
             clip: true
             color: "transparent"
 
