@@ -204,17 +204,8 @@ int main(int argc, char *argv[])
     MediaIslandController mediaIslandCtrl;
     AudioProfileController audioProfileCtrl;
 
-    // Auto-popup the compact island on track changes (respects controller's setting).
-    // Super+M toggles the full media controls panel (mediaHudActive).
-    QObject::connect(&mprisCtrl, &MprisController::trackChanged,
-                     &shell, [&shell, &mediaIslandCtrl]() {
-        if (!mediaIslandCtrl.autoPopupEnabled()) return;
-        if (!shell.mediaIslandActive()) {
-            shell.setMediaIslandActive(true); // ShellRoot.onObjectAdded opens island popup
-        } else {
-            mediaIslandCtrl.autoPopup();
-        }
-    });
+    // Track-change auto-popup intentionally disabled (Super+M panel is the only media UI).
+    Q_UNUSED(mediaIslandCtrl)
 
     QObject::connect(&systemCtrl, &SystemController::statsChanged, &ccCtrl, [&systemCtrl, &ccCtrl]() {
         ccCtrl.recordHostStats(systemCtrl.cpuUsage(), systemCtrl.ramUsage());
