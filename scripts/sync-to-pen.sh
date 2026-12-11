@@ -98,11 +98,11 @@ echo "[*] Super+M  -> Host Quickshell media controls"
 echo "[*] Super+Tab -> Host Quickshell overview (Image 2)"
 
 echo ""
-echo "[1b/3] Installing Quickshell runtime libraries & QML modules..."
+echo "[1b/3] Installing QML modules (TitanUI / optional Quickshell runtime)..."
 if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/Quickshell" ]; then
     sudo mkdir -p "$PEN_ROOT/usr/lib/qt6/qml"
     sudo cp -rP "$REPO_DIR/airootfs/usr/lib/qt6/qml/Quickshell" "$PEN_ROOT/usr/lib/qt6/qml/"
-    echo "  -> Installed Quickshell QML modules"
+    echo "  -> Installed Quickshell QML modules (legacy/optional)"
 fi
 # Native media HUD / workspace overview import ArchTitan.TitanUI at runtime.
 if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/ArchTitan" ]; then
@@ -141,6 +141,19 @@ if [ -d "$REPO_DIR/airootfs/usr/share/fonts/TTF/illogical-impulse-google-sans-fl
     sudo mkdir -p "$PEN_ROOT/usr/share/fonts/TTF"
     sudo cp -r "$REPO_DIR/airootfs/usr/share/fonts/TTF/illogical-impulse-google-sans-flex" "$PEN_ROOT/usr/share/fonts/TTF/"
 fi
+
+echo ""
+echo "[1c/3] Syncing Hyprland config (native titan-shell, no quickshell)..."
+sudo mkdir -p "$PEN_ROOT/etc/skel/.config/hypr"
+sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.conf" "$PEN_ROOT/etc/skel/.config/hypr/hyprland.conf"
+sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua"  "$PEN_ROOT/etc/skel/.config/hypr/hyprland.lua"
+for home in "$PEN_ROOT/home/archtitan" "$PEN_ROOT/home/"*; do
+  if [ -f "$home/.config/hypr/hyprland.conf" ]; then
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.conf" "$home/.config/hypr/hyprland.conf"
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua"  "$home/.config/hypr/hyprland.lua"
+    echo "  -> Updated $home hypr config"
+  fi
+done
 
 echo ""
 echo "[2/3] Installing systemd user services to $PEN_ROOT/etc/systemd/user/..."

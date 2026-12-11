@@ -243,21 +243,35 @@ QtObject {
         }
     }
 
-    // ── 5. Workspace HUD (Legacy disabled in favor of Quickshell Overview) ─────
+    // ── 5. Workspace HUD (native, replaces Quickshell overview) ───────────────
     property Instantiator wsInst: Instantiator {
-        active: false
-        model: 0
+        active: shell.workspaceHudActive
+        model: 1
+        delegate: Qt.createComponent("qrc:/workspacehud/qml/WorkspaceHudWindow.qml")
+
+        onObjectAdded: (index, item) => {
+            shell.registerWorkspaceHudWindow(item)
+            // Refresh workspace/window state before showing.
+            if (typeof hyprland !== "undefined") hyprland.refresh()
+            item.openHud()
+        }
     }
 
     property Connections wsReq: Connections {
         target: shell
         function onReqWorkspaceHudToggle() {
             const w = root.wsInst.object
-            if (w) w.toggleHud()
+            if (w) {
+                if (typeof hyprland !== "undefined" && !w.visible) hyprland.refresh()
+                w.toggleHud()
+            }
         }
         function onReqWorkspaceHudShow() {
             const w = root.wsInst.object
-            if (w) w.openHud()
+            if (w) {
+                if (typeof hyprland !== "undefined") hyprland.refresh()
+                w.openHud()
+            }
         }
         function onReqWorkspaceHudHide() {
             const w = root.wsInst.object
@@ -280,6 +294,53 @@ QtObject {
             const w = root.wsInst.object
             if (w && !w.visible) {
                 shell.workspaceHudActive = false
+                shell.trimMemory()
+            }
+        }
+    }
+
+    // ── 6. Media HUD (native, replaces Quickshell media controls) ─────────────
+    property Instantiator mediaInst: Instantiator {
+        active: shell.mediaHudActive
+        model: 1
+        delegate: Qt.createComponent("qrc:/mediahud/qml/MediaIsland.qml")
+
+        onObjectAdded: (index, item) => {
+            shell.registerMediaHudWindow(item)
+            // The island controller drives visibility/state; request open.
+            if (typeof Island !== "undefined") Island.toggle()
+        }
+    }
+
+    property Connections mediaReq: Connections {
+        target: shell
+        function onReqMediaHudToggle() {
+            const w = root.mediaInst.object
+            if (w && typeof Island !== "undefined") Island.toggle()
+        }
+        function onReqMediaHudShow() {
+            const w = root.mediaInst.object
+            if (w && typeof Island !== "undefined" && !Island.isVisible) Island.toggle()
+        }
+        function onReqMediaHudHide() {
+            const w = root.mediaInst.object
+            if (w && typeof Island !== "undefined" && Island.isVisible) Island.dismiss()
+        }
+    }
+
+    property Connections mediaVis: Connections {
+        target: (typeof Island !== "undefined") ? Island : null
+        ignoreUnknownSignals: true
+        function onStateChanged() {
+            if (typeof Island !== "undefined" && Island.isHidden) root.mediaUnload.restart()
+        }
+    }
+
+    property Timer mediaUnload: Timer {
+        interval: 800
+        onTriggered: {
+            if (typeof Island !== "undefined" && Island.isHidden) {
+                shell.mediaHudActive = false
                 shell.trimMemory()
             }
         }

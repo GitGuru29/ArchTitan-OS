@@ -57,6 +57,15 @@ void ShellController::setWorkspaceHudActive(bool active)
     }
 }
 
+void ShellController::setMediaHudActive(bool active)
+{
+    if (m_mediaHudActive != active) {
+        m_mediaHudActive = active;
+        emit mediaHudActiveChanged();
+        if (!active) trimMemory();
+    }
+}
+
 void ShellController::toggleSpotlight()
 {
     if (!m_spotlightActive) {
@@ -195,17 +204,52 @@ void ShellController::hideMenu()
 
 void ShellController::toggleWorkspaceHud()
 {
-    QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("workspacesToggle")});
+    if (!m_workspaceHudActive) {
+        setWorkspaceHudActive(true);
+    } else {
+        emit reqWorkspaceHudToggle();
+    }
 }
 
 void ShellController::showWorkspaceHud()
 {
-    QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("open")});
+    if (!m_workspaceHudActive) {
+        setWorkspaceHudActive(true);
+    } else {
+        emit reqWorkspaceHudShow();
+    }
 }
 
 void ShellController::hideWorkspaceHud()
 {
-    QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("close")});
+    if (m_workspaceHudActive) {
+        emit reqWorkspaceHudHide();
+    }
+}
+
+void ShellController::toggleMediaHud()
+{
+    if (!m_mediaHudActive) {
+        setMediaHudActive(true);
+    } else {
+        emit reqMediaHudToggle();
+    }
+}
+
+void ShellController::showMediaHud()
+{
+    if (!m_mediaHudActive) {
+        setMediaHudActive(true);
+    } else {
+        emit reqMediaHudShow();
+    }
+}
+
+void ShellController::hideMediaHud()
+{
+    if (m_mediaHudActive) {
+        emit reqMediaHudHide();
+    }
 }
 
 void ShellController::registerSpotlightWindow(QObject *obj)
@@ -311,5 +355,21 @@ void ShellController::registerWorkspaceHudWindow(QObject *obj)
         layer->setExclusiveZone(0);
         layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
         layer->setScope(QStringLiteral("titan-workspace-hud"));
+    }
+}
+
+void ShellController::registerMediaHudWindow(QObject *obj)
+{
+    auto *window = qobject_cast<QQuickWindow *>(obj);
+    if (!window) return;
+    auto *layer = LayerShellQt::Window::get(window);
+    if (layer) {
+        // Match the standalone titan-media-hud placement: centered near the top bar.
+        layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop));
+        layer->setLayer(LayerShellQt::Window::LayerOverlay);
+        layer->setMargins(QMargins(0, 42, 0, 0));
+        layer->setExclusiveZone(0);
+        layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
+        layer->setScope(QStringLiteral("titan-media-island"));
     }
 }

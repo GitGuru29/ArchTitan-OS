@@ -55,7 +55,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
     hl.exec_cmd("systemctl --user restart xdg-desktop-portal-hyprland 2>/dev/null || true")
-    hl.exec_cmd("titan-qs-start")
+    -- titan-qs-start removed: native titan-shell panels handle overview/media
     hl.exec_cmd("titan-shell --daemon")
     hl.exec_cmd("titan-focus --daemon")
     hl.exec_cmd("bash -c 'sleep 1 && waybar'")
@@ -101,7 +101,7 @@ end
 superBind(mainMod .. " + Space", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Super+Space: Titan Spotlight (only binding)
 -- Suppress Quickshell's bare-Super release toggle, otherwise the overview
 -- opened here is closed again as soon as Super is released.
-hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:searchToggleReleaseInterrupt"), { description = "Shell: Keep overview open on Super release" })
+hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd("titan-shell --workspace-hud"), { description = "Shell: Toggle workspace overview (native titan-shell)" })
 -- Route through the wrapper: it starts Quickshell if needed and falls back to
 -- its IPC handler when a global shortcut handler is unavailable.
 superBind(mainMod .. " + Tab", hl.dsp.exec_cmd("titan-workspace-hud --toggle"), { description = "Shell: Toggle overview" })
@@ -204,7 +204,7 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- Touchpad gestures (imported from host Arch/Hyprland setup, native engine).
 -- 3-finger swipe -> move window, 3-finger pinch -> fullscreen.
 -- 4-finger horizontal -> workspace prev/next (native 1:1 slide animation).
--- 4-finger up/down -> toggle quickshell overview.
+-- 4-finger up/down -> toggle native titan-shell workspace overview.
 --
 -- workspace_swipe_use_r is kept: by default Hyprland resolves the neighbour
 -- with "m+1"/"m-1" (open workspaces only, wrapping). Off an EMPTY workspace
@@ -218,14 +218,14 @@ hl.gesture({
     fingers = 4,
     direction = "up",
     action = function()
-        hl.dispatch(hl.dsp.global("quickshell:overviewWorkspacesToggle"))
+        hl.dispatch(hl.dsp.exec_cmd("titan-shell --workspace-hud"))
     end
 })
 hl.gesture({
     fingers = 4,
     direction = "down",
     action = function()
-        hl.dispatch(hl.dsp.global("quickshell:overviewWorkspacesToggle"))
+        hl.dispatch(hl.dsp.exec_cmd("titan-shell --workspace-hud"))
     end
 })
 
@@ -470,18 +470,10 @@ hl.layer_rule({ match = { namespace = "^swayosd$" }, blur = true, ignore_alpha =
 hl.layer_rule({ name = "titan-zone-osd", match = { namespace = "^titan-zone-osd$" }, no_anim = true })
 
 -- Quickshell Layer Rules (Matched to Host OS)
-hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur_popups = true })
-hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur = true })
-hl.layer_rule({ match = { namespace = "quickshell:.*" }, ignore_alpha = 0.79 })
-hl.layer_rule({ match = { namespace = "quickshell:background" }, blur = false })
-hl.layer_rule({ match = { namespace = "quickshell:bar" }, animation = "slide" })
-hl.layer_rule({ match = { namespace = "quickshell:overview" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "quickshell:mediaControls" }, ignore_alpha = 1 })
-hl.layer_rule({ match = { namespace = "quickshell:popup" }, ignore_alpha = 1 })
 
 -- Host Quickshell Media Controls -- SUPER+M toggle
 -- Same release guard for the media chord.
-hl.bind(mainMod .. " + M", hl.dsp.global("quickshell:searchToggleReleaseInterrupt"), { description = "Shell: Keep media controls clean on Super release" })
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("titan-shell --media-toggle"), { description = "Shell: Toggle media HUD (native titan-shell)" })
 -- Same wrapper approach for media controls (IPC-first, global fallback).
 superBind(mainMod .. " + M", hl.dsp.exec_cmd("titan-media-hud --toggle"), { description = "Shell: Toggle media controls" })
 -- Media keys & shortcuts (Matched to Host OS)

@@ -33,6 +33,8 @@
 #include "nightlightcontroller.h"
 #include "notificationserver.h"
 #include "mpriscontroller.h"
+#include "mediaislandcontroller.h"
+#include "audioprofilecontroller.h"
 
 int main(int argc, char *argv[])
 {
@@ -51,6 +53,9 @@ int main(int argc, char *argv[])
                       << "  -m, --sysmon          Toggle system monitor sidebar\n"
                       << "  -u, --menu            Toggle application menu\n"
                       << "  -w, --workspace-hud   Toggle overview (workspace switcher)\n"
+                      << "      --media-toggle    Toggle media island HUD\n"
+                      << "      --media-show      Show media island HUD\n"
+                      << "      --media-hide      Hide media island HUD\n"
                       << "  -h, --help            Displays help on commandline options\n";
             return 0;
         } else if (arg == QStringLiteral("--spotlight") || arg == QStringLiteral("-s") || arg == QStringLiteral("--toggle-spotlight")) {
@@ -101,20 +106,34 @@ int main(int argc, char *argv[])
         } else if (arg == QStringLiteral("--workspace-hud") || arg == QStringLiteral("-w") ||
                    arg == QStringLiteral("--toggle-workspace-hud") ||
                    arg == QStringLiteral("--toggle-overview") || arg == QStringLiteral("--overview")) {
-            QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("workspacesToggle")});
-            return 0;
+            if (ShellIpc::sendCommand(QStringLiteral("workspace-hud-toggle"))) return 0;
+            break;
         } else if (arg == QStringLiteral("--show-workspace-hud")) {
-            QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("open")});
-            return 0;
+            if (ShellIpc::sendCommand(QStringLiteral("workspace-hud-show"))) return 0;
+            break;
         } else if (arg == QStringLiteral("--hide-workspace-hud")) {
-            QProcess::startDetached(QStringLiteral("qs"), {QStringLiteral("-c"), QStringLiteral("ii"), QStringLiteral("ipc"), QStringLiteral("call"), QStringLiteral("search"), QStringLiteral("close")});
-            return 0;
+            if (ShellIpc::sendCommand(QStringLiteral("workspace-hud-hide"))) return 0;
+            break;
+        } else if (arg == QStringLiteral("--media-toggle") || arg == QStringLiteral("--media") || arg == QStringLiteral("--media-hud")) {
+            if (ShellIpc::sendCommand(QStringLiteral("media-toggle"))) return 0;
+            break;
+        } else if (arg == QStringLiteral("--media-show")) {
+            if (ShellIpc::sendCommand(QStringLiteral("media-show"))) return 0;
+            break;
+        } else if (arg == QStringLiteral("--media-hide") || arg == QStringLiteral("--media-dismiss")) {
+            if (ShellIpc::sendCommand(QStringLiteral("media-hide"))) return 0;
+            break;
         }
     }
 
-    // Set performance and memory tuning environment
+    // Performance and memory tuning.
+    // - basic render loop: lower idle GPU/CPU wakeups for overlay-style windows.
+    // - MALLOC_ARENA_MAX: cap glibc arenas to prevent RSS bloat in multi-threaded Qt apps.
     qputenv("QSG_RENDER_LOOP", "basic");
     qputenv("QML_DISABLE_DISK_CACHE", "1");
+    if (qEnvironmentVariableIsEmpty("MALLOC_ARENA_MAX")) {
+        qputenv("MALLOC_ARENA_MAX", "2");
+    }
     if (qgetenv("QT_QPA_PLATFORM").isEmpty()) {
         qputenv("QT_QPA_PLATFORM", "wayland;xcb");
     }
@@ -139,6 +158,9 @@ int main(int argc, char *argv[])
     QCommandLineOption sysmonOpt(QStringList() << QStringLiteral("m") << QStringLiteral("sysmon"), QStringLiteral("Toggle system monitor sidebar"));
     QCommandLineOption menuOpt(QStringList() << QStringLiteral("u") << QStringLiteral("menu"), QStringLiteral("Toggle menu"));
     QCommandLineOption wsOpt(QStringList() << QStringLiteral("w") << QStringLiteral("workspace-hud"), QStringLiteral("Toggle workspace HUD"));
+    QCommandLineOption mediaOpt(QStringList() << QStringLiteral("media-toggle") << QStringLiteral("media") << QStringLiteral("media-hud"), QStringLiteral("Toggle media island HUD"));
+    QCommandLineOption mediaShowOpt(QStringList() << QStringLiteral("media-show"), QStringLiteral("Show media island HUD"));
+    QCommandLineOption mediaHideOpt(QStringList() << QStringLiteral("media-hide"), QStringLiteral("Hide media island HUD"));
     QCommandLineOption clipOpt(QStringList() << QStringLiteral("c") << QStringLiteral("clipboard"), QStringLiteral("Open spotlight in clipboard mode"));
     QCommandLineOption notifOpt(QStringList() << QStringLiteral("n") << QStringLiteral("notifications"), QStringLiteral("Open quick settings notifications"));
 
@@ -148,6 +170,9 @@ int main(int argc, char *argv[])
     parser.addOption(sysmonOpt);
     parser.addOption(menuOpt);
     parser.addOption(wsOpt);
+    parser.addOption(mediaOpt);
+    parser.addOption(mediaShowOpt);
+    parser.addOption(mediaHideOpt);
     parser.addOption(clipOpt);
     parser.addOption(notifOpt);
     parser.process(app);
@@ -175,6 +200,19 @@ int main(int argc, char *argv[])
     NightLightController nightLightCtrl;
     NotificationServer notifServer;
     MprisController mprisCtrl;
+    MediaIslandController mediaIslandCtrl;
+    AudioProfileController audioProfileCtrl;
+
+    // Auto-popup the media island on track changes (respects controller's setting).
+    QObject::connect(&mprisCtrl, &MprisController::trackChanged,
+                     &shell, [&shell, &mediaIslandCtrl]() {
+        if (!mediaIslandCtrl.autoPopupEnabled()) return;
+        if (!shell.mediaHudActive()) {
+            shell.setMediaHudActive(true); // ShellRoot.onObjectAdded toggles Island open
+        } else {
+            mediaIslandCtrl.autoPopup();
+        }
+    });
 
     QObject::connect(&systemCtrl, &SystemController::statsChanged, &ccCtrl, [&systemCtrl, &ccCtrl]() {
         ccCtrl.recordHostStats(systemCtrl.cpuUsage(), systemCtrl.ramUsage());
@@ -223,6 +261,10 @@ int main(int argc, char *argv[])
     });
     QObject::connect(&ipc, &ShellIpc::workspaceHudHideRequested, &shell, &ShellController::hideWorkspaceHud);
 
+    QObject::connect(&ipc, &ShellIpc::mediaHudToggleRequested, &shell, &ShellController::toggleMediaHud);
+    QObject::connect(&ipc, &ShellIpc::mediaHudShowRequested,   &shell, &ShellController::showMediaHud);
+    QObject::connect(&ipc, &ShellIpc::mediaHudHideRequested,   &shell, &ShellController::hideMediaHud);
+
     QQmlApplicationEngine engine;
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
     engine.addImportPath(QStringLiteral("/usr/local/lib/qt6/qml"));
@@ -231,6 +273,7 @@ int main(int argc, char *argv[])
     engine.addImportPath(QStringLiteral("qrc:/sysmon/qml"));
     engine.addImportPath(QStringLiteral("qrc:/menu/qml"));
     engine.addImportPath(QStringLiteral("qrc:/workspacehud/qml"));
+    engine.addImportPath(QStringLiteral("qrc:/mediahud/qml"));
 
     const QString devQml = QDir::currentPath() + QStringLiteral("/titan-ui/build/qml");
     if (QDir(devQml).exists()) engine.addImportPath(devQml);
@@ -238,6 +281,16 @@ int main(int argc, char *argv[])
     if (QDir(airootQml).exists()) engine.addImportPath(airootQml);
 
     engine.addImageProvider(QStringLiteral("icon"), new AppIconProvider());
+
+    // Expose the embedded media-island singletons under the ArchTitan.Media module
+    // so the media HUD QML (import ArchTitan.Media 1.0) works inside titan-shell.
+    // We reuse the existing quicksettings MprisController to avoid a second MPRIS
+    // D-Bus watcher (saves memory and prevents duplicate players).
+    qmlRegisterUncreatableType<MediaIslandController>("ArchTitan.Media", 1, 0, "MediaIslandController",
+                                                      QStringLiteral("Use the Island singleton"));
+    qmlRegisterSingletonInstance<MprisController>("ArchTitan.Media", 1, 0, "Mpris", &mprisCtrl);
+    qmlRegisterSingletonInstance<MediaIslandController>("ArchTitan.Media", 1, 0, "Island", &mediaIslandCtrl);
+    qmlRegisterSingletonInstance<AudioProfileController>("ArchTitan.Media", 1, 0, "AudioProfile", &audioProfileCtrl);
 
     auto *ctx = engine.rootContext();
     ctx->setContextProperty(QStringLiteral("shell"),          &shell);
@@ -257,6 +310,8 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("mprisCtrl"),       &mprisCtrl);
     ctx->setContextProperty(QStringLiteral("notifServer"),     &notifServer);
     ctx->setContextProperty(QStringLiteral("notifModel"),      notifServer.model());
+    ctx->setContextProperty(QStringLiteral("mediaIsland"),     &mediaIslandCtrl);
+    ctx->setContextProperty(QStringLiteral("audioProfile"),    &audioProfileCtrl);
 
     // Mirror Settings > Appearance > Glassmorphism into QML
     auto *appearance = QQmlPropertyMap::create(&app);
@@ -292,6 +347,9 @@ int main(int argc, char *argv[])
     else if (parser.isSet(sysmonOpt)) shell.toggleSysmon();
     else if (parser.isSet(menuOpt)) shell.toggleMenu();
     else if (parser.isSet(wsOpt)) shell.toggleWorkspaceHud();
+    else if (parser.isSet(mediaOpt)) shell.toggleMediaHud();
+    else if (parser.isSet(mediaShowOpt)) shell.showMediaHud();
+    else if (parser.isSet(mediaHideOpt)) shell.hideMediaHud();
 
     malloc_trim(0);
     return app.exec();

@@ -45,6 +45,10 @@ set(SHELL_SOURCES
 
     # Workspace HUD
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-workspace-hud/src/hyprlandcontroller.cpp
+
+    # Media HUD (embedded; reuse quicksettings MprisController, no duplicate IPC)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-media-hud/src/mediaislandcontroller.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-media-hud/src/audioprofilecontroller.cpp
 )
 
 set(SHELL_HEADERS
@@ -77,6 +81,9 @@ set(SHELL_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-menu/src/fuzzy.hpp
 
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-workspace-hud/src/hyprlandcontroller.h
+
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-media-hud/src/mediaislandcontroller.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-media-hud/src/audioprofilecontroller.h
 )
 
 add_executable(titan-shell
@@ -92,6 +99,7 @@ target_include_directories(titan-shell PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-menu/src
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-workspace-hud/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-media-hud/src
 )
 
 target_link_libraries(titan-shell PRIVATE

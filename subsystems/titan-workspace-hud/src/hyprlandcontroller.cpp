@@ -104,6 +104,71 @@ QString HyprlandController::resolveIcon(const QString &appClass)
     return "image://icon/" + appClass;
 }
 
+void HyprlandController::setOverviewOpen(bool open)
+{
+    m_overviewOpen = open;
+    if (!open) {
+        refresh();
+    }
+}
+
+void HyprlandController::captureNow()
+{
+    // Synchronous capture of the currently visible workspace BEFORE overlay shows.
+    QByteArray monData = queryHyprland("j/monitors");
+    QByteArray clientData = queryHyprland("j/clients");
+    int activeWs = 1;
+    if (!monData.isEmpty()) {
+        QJsonDocument doc = QJsonDocument::fromJson(monData);
+        if (doc.isArray()) {
+            for (const QJsonValue &v : doc.array()) {
+                QJsonObject m = v.toObject();
+                if (m.value("focused").toBool()) {
+                    activeWs = m.value("activeWorkspace").toObject().value("id").toInt(1);
+                    break;
+                }
+            }
+        }
+    }
+    QList<QJsonObject> activeClients;
+    if (!clientData.isEmpty()) {
+        QJsonDocument doc = QJsonDocument::fromJson(clientData);
+        if (doc.isArray()) {
+            for (const QJsonValue &v : doc.array()) {
+                QJsonObject c = v.toObject();
+                int ws = c.value("workspace").toObject().value("id").toInt(-1);
+                if (ws == activeWs) activeClients.append(c);
+            }
+        }
+    }
+
+    QString grimBin = QStandardPaths::findExecutable("grim");
+    if (grimBin.isEmpty()) {
+        refresh();
+        return;
+    }
+    QString thumbDir = "/tmp/titan-thumbs";
+    QDir().mkpath(thumbDir);
+    for (const QJsonObject &c : activeClients) {
+        QString address = c.value("address").toString();
+        if (address.isEmpty()) continue;
+        QString cleanAddress = address;
+        cleanAddress.remove("0x");
+        QString thumbPath = QString("%1/%2.png").arg(thumbDir, cleanAddress);
+        QJsonArray atArr = c.value("at").toArray();
+        QJsonArray szArr = c.value("size").toArray();
+        int wx = atArr.size() >= 2 ? atArr.at(0).toInt(0) : 0;
+        int wy = atArr.size() >= 2 ? atArr.at(1).toInt(0) : 0;
+        int ww = szArr.size() >= 2 ? szArr.at(0).toInt(0) : 0;
+        int wh = szArr.size() >= 2 ? szArr.at(1).toInt(0) : 0;
+        if (ww > 50 && wh > 50) {
+            QString geom = QString("%1,%2 %3x%4").arg(wx).arg(wy).arg(ww).arg(wh);
+            QProcess::execute(grimBin, QStringList{"-g", geom, thumbPath});
+        }
+    }
+    refresh();
+}
+
 void HyprlandController::refresh()
 {
     QByteArray monData = queryHyprland("j/monitors");
@@ -238,7 +303,8 @@ void HyprlandController::refresh()
             QString thumbDir = "/tmp/titan-thumbs";
             QString thumbPath = QString("%1/%2.png").arg(thumbDir, cleanAddress);
             if (QFile::exists(thumbPath)) {
-                winObj["thumbnail"] = "file://" + thumbPath;
+                QFileInfo fi(thumbPath);
+                winObj["thumbnail"] = "file://" + thumbPath + "?v=" + QString::number(fi.lastModified().toMSecsSinceEpoch());
             } else {
                 winObj["thumbnail"] = "";
             }
@@ -269,11 +335,13 @@ void HyprlandController::refresh()
     }
 }
 
-void HyprlandController::captureActiveThumbnails(const QList<QJsonObject> &activeClients)
+void HyprlandController::captureActiveThumbnails(const QList<QJsonObject> &activeClients, bool force)
 {
+    if (m_overviewOpen && !force) return;
     static qint64 lastCaptureMs = 0;
     qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
-    if (nowMs - lastCaptureMs < 1200) {
+    // Throttle to avoid hammering grim, but keep it responsive.
+    if (!force && (nowMs - lastCaptureMs < 400)) {
         return;
     }
     lastCaptureMs = nowMs;
@@ -325,7 +393,8 @@ void HyprlandController::updateThumbnails()
             cleanAddress.remove("0x");
             QString thumbPath = QString("%1/%2.png").arg(thumbDir, cleanAddress);
             if (QFile::exists(thumbPath)) {
-                QString uri = "file://" + thumbPath;
+                QFileInfo fi(thumbPath);
+                QString uri = "file://" + thumbPath + "?v=" + QString::number(fi.lastModified().toMSecsSinceEpoch());
                 if (winObj.value("thumbnail").toString() != uri) {
                     winObj["thumbnail"] = uri;
                     winList[j] = winObj;

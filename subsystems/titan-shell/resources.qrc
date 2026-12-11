@@ -44,6 +44,16 @@
         <file alias="qml/WindowTile.qml">../titan-workspace-hud/qml/WindowTile.qml</file>
     </qresource>
 
+    <!-- Media HUD -->
+    <qresource prefix="/mediahud">
+        <file alias="qml/MediaIsland.qml">../titan-media-hud/qml/MediaIsland.qml</file>
+        <file alias="qml/CompactView.qml">../titan-media-hud/qml/CompactView.qml</file>
+        <file alias="qml/ExpandedView.qml">../titan-media-hud/qml/ExpandedView.qml</file>
+        <file alias="qml/AlbumArt.qml">../titan-media-hud/qml/AlbumArt.qml</file>
+        <file alias="qml/ProgressViz.qml">../titan-media-hud/qml/ProgressViz.qml</file>
+        <file alias="qml/TransportButton.qml">../titan-media-hud/qml/TransportButton.qml</file>
+    </qresource>
+
     <!-- Quick Settings (ArchTitan Control Center) -->
     <qresource prefix="/quicksettings">
         <file alias="qml/QuickSettingsWindow.qml">../titan-quicksettings/qml/QuickSettingsWindow.qml</file>

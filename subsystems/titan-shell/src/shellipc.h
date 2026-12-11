@@ -44,6 +44,11 @@ signals:
     void workspaceHudShowRequested();
     void workspaceHudHideRequested();
 
+    // Media HUD
+    void mediaHudToggleRequested();
+    void mediaHudShowRequested();
+    void mediaHudHideRequested();
+
 private slots:
     void handleNewConnection();
 
