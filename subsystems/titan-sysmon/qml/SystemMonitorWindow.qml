@@ -5,6 +5,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Effects
 import ArchTitan.TitanUI
 import "components"
+import "qrc:/ui"
 
 /**
  * titan-sysmon — ArchTitan Liquid Glass System Monitor Sidebar.
@@ -107,7 +108,7 @@ Window {
         // Solid-mode drop shadow host (disabled in Liquid Glass so Hyprland ignore_alpha blur stays razor-clean)
         Rectangle {
             anchors.fill: parent
-            radius: 18
+            radius: 20
             visible: !root.liquidGlass
             color: TitanTheme.isDark
                    ? TitanTheme.alphaColor(TitanTheme.crust, 0.96)
@@ -128,7 +129,7 @@ Window {
         Rectangle {
             id: glassCard
             anchors.fill: parent
-            radius: 18
+            radius: 20
             clip: true
             color: "transparent"
 
@@ -238,7 +239,7 @@ Window {
                 // ── 1. Compact Header ────────────────────────────────────────
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 8
 
                     // Live pulse dot
                     Rectangle {
@@ -294,7 +295,7 @@ Window {
                         Layout.alignment: Qt.AlignVCenter
                         implicitWidth: govText.implicitWidth + 14
                         implicitHeight: 22
-                        radius: 11
+                        radius: 12
                         color: TitanTheme.alphaColor(badgeAccent, 0.16)
                         border.width: 1
                         border.color: TitanTheme.alphaColor(badgeAccent, 0.38)
@@ -320,7 +321,7 @@ Window {
                     // Close Button
                     Rectangle {
                         Layout.alignment: Qt.AlignVCenter
-                        width: 26; height: 26; radius: 13
+                        width: 28; height: 28; radius: 8
                         color: closeArea.containsMouse
                                ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
                                : TitanTheme.alphaColor(TitanTheme.textHigh, 0.05)
@@ -349,7 +350,7 @@ Window {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 112
-                    radius: 14
+                    radius: 12
                     color: root.liquidGlass
                            ? (TitanTheme.isDark
                               ? TitanTheme.alphaColor(TitanTheme.crust, Math.max(0.24, root.glassAlpha * 0.52))
@@ -362,8 +363,8 @@ Window {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 6
-                        anchors.rightMargin: 6
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
                         spacing: 0
 
                         // CPU Ring
@@ -433,7 +434,7 @@ Window {
                     id: tabBar
                     Layout.fillWidth: true
                     implicitHeight: 34
-                    radius: 10
+                    radius: 8
                     color: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.36 : 0.08)
                     border.width: 1
                     border.color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.08 : 0.14)
@@ -447,7 +448,7 @@ Window {
                         x: 3 + root.activeTab * tabBar.segW
                         width: tabBar.segW
                         height: parent.height - 6
-                        radius: 7
+                        radius: 6
                         color: TitanTheme.isDark
                                ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
                                : TitanTheme.alphaColor(TitanTheme.surface0, 0.92)
@@ -461,7 +462,7 @@ Window {
 
                     Row {
                         anchors.fill: parent
-                        anchors.margins: 3
+                        anchors.margins: 4
 
                         Repeater {
                             model: [
@@ -478,7 +479,7 @@ Window {
                                     text: modelData.label
                                     color: root.activeTab === index ? TitanTheme.textHigh : TitanTheme.textMid
                                     font.family: TitanTheme.fontFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: root.activeTab === index ? TitanTheme.weightSemiBold : TitanTheme.weightMedium
                                 }
 
@@ -526,14 +527,14 @@ Window {
                     x: 14
                     y: 2
                     width: flick.width - 28
-                    spacing: 10
+                    spacing: 8
 
                     // ╔═══════════════════════════════════════════════════════╗
                     // ║  TAB 0: OVERVIEW (CPU, Memory, Storage+Net, THM Bar)  ║
                     // ╚═══════════════════════════════════════════════════════╝
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: 8
                         visible: root.activeTab === 0
 
                         // ── Processor Live Card ──────────────────────────────
@@ -565,7 +566,7 @@ Window {
                             // Heat-colored per-core equalizer
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 5
+                                spacing: 4
 
                                 RowLayout {
                                     Layout.fillWidth: true
@@ -589,7 +590,7 @@ Window {
                                     id: coreRow
                                     Layout.fillWidth: true
                                     height: 28
-                                    spacing: 3
+                                    spacing: 4
                                     readonly property int n: sysmon.cpuCoreUsage.length
 
                                     Repeater {
@@ -659,7 +660,7 @@ Window {
                                 Rectangle {
                                     implicitWidth: memPresLbl.implicitWidth + 12
                                     implicitHeight: 19
-                                    radius: 6
+                                    radius: 8
                                     color: TitanTheme.alphaColor(root.pressureColor(sysmon.pressureLevel), 0.16)
                                     border.width: 1
                                     border.color: TitanTheme.alphaColor(root.pressureColor(sysmon.pressureLevel), 0.36)
@@ -686,7 +687,7 @@ Window {
                         // ── 2-Column Compact Bento: Storage + Network ────────
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 10
+                            spacing: 8
 
                             // Storage Mini Card
                             Section {
@@ -713,7 +714,7 @@ Window {
                                     text: sysmon.diskFreeGb.toFixed(0) + " GB free"
                                     color: TitanTheme.textHigh
                                     font.family: TitanTheme.monoFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: TitanTheme.weightSemiBold
                                 }
 
@@ -753,7 +754,7 @@ Window {
                                         text: "↓"
                                         color: TitanTheme.info
                                         font.family: TitanTheme.monoFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: 10
                                         font.weight: TitanTheme.weightBold
                                     }
                                     Text {
@@ -769,7 +770,7 @@ Window {
                                         text: "↑"
                                         color: TitanTheme.peach
                                         font.family: TitanTheme.monoFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: 10
                                         font.weight: TitanTheme.weightBold
                                     }
                                     Text {
@@ -794,7 +795,7 @@ Window {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                spacing: 8
                                 visible: sysmon.thmAvailable
 
                                 Repeater {
@@ -814,7 +815,7 @@ Window {
 
                                         Row {
                                             anchors.centerIn: parent
-                                            spacing: 5
+                                            spacing: 4
                                             Text {
                                                 text: modelData.k
                                                 color: TitanTheme.textMid
@@ -839,7 +840,7 @@ Window {
                                 text: "titan-hwm.service inactive · Click to inspect"
                                 color: TitanTheme.textLow
                                 font.family: TitanTheme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                             }
 
                             MouseArea {
@@ -855,7 +856,7 @@ Window {
                     // ╚═══════════════════════════════════════════════════════╝
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: 8
                         visible: root.activeTab === 1
 
                         // ── Graphics (GPU) ───────────────────────────────────
@@ -874,7 +875,7 @@ Window {
                                 text: "No active GPU utilization or DRM sensors detected."
                                 color: TitanTheme.textLow
                                 font.family: TitanTheme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                             }
@@ -902,13 +903,13 @@ Window {
                                             text: model.temp + "°C"
                                             color: root.tempColor(model.temp)
                                             font.family: TitanTheme.monoFamily
-                                            font.pixelSize: 11
+                                            font.pixelSize: 10
                                             font.weight: TitanTheme.weightSemiBold
                                         }
                                         Rectangle {
                                             implicitWidth: vendTxt.implicitWidth + 10
                                             implicitHeight: 18
-                                            radius: 5
+                                            radius: 6
                                             color: TitanTheme.alphaColor(TitanTheme.info, 0.14)
                                             Text {
                                                 id: vendTxt
@@ -960,7 +961,7 @@ Window {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 10
+                                spacing: 8
 
                                 Repeater {
                                     model: [
@@ -971,7 +972,7 @@ Window {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 1
                                         implicitHeight: 62
-                                        radius: 10
+                                        radius: 8
                                         color: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.34 : 0.06)
                                         border.width: 1
                                         border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.08)
@@ -1006,14 +1007,14 @@ Window {
                                     text: "Cooling Fan"
                                     color: TitanTheme.textMid
                                     font.family: TitanTheme.fontFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                 }
                                 Item { Layout.fillWidth: true }
                                 Text {
                                     text: sysmon.fanRpm + " RPM"
                                     color: TitanTheme.textHigh
                                     font.family: TitanTheme.monoFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: TitanTheme.weightSemiBold
                                 }
                             }
@@ -1087,7 +1088,7 @@ Window {
                                     text: "↓ Down  " + sysmon.netDownText
                                     color: TitanTheme.info
                                     font.family: TitanTheme.monoFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: TitanTheme.weightSemiBold
                                 }
                                 Item { Layout.fillWidth: true }
@@ -1095,7 +1096,7 @@ Window {
                                     text: "↑ Up  " + sysmon.netUpText
                                     color: TitanTheme.peach
                                     font.family: TitanTheme.monoFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: TitanTheme.weightSemiBold
                                 }
                             }
@@ -1107,7 +1108,7 @@ Window {
                     // ╚═══════════════════════════════════════════════════════╝
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: 8
                         visible: root.activeTab === 2
 
                         // Offline State
@@ -1131,7 +1132,7 @@ Window {
                                 text: "Start titan-hwm.service to monitor live CPU, Memory, and I/O pressure planes along with active workloads."
                                 color: TitanTheme.textMid
                                 font.family: TitanTheme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                             }
@@ -1178,7 +1179,7 @@ Window {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 1
                                         implicitHeight: 62
-                                        radius: 10
+                                        radius: 8
                                         color: TitanTheme.alphaColor(root.pressureColor(modelData.level), 0.12)
                                         border.width: 1
                                         border.color: TitanTheme.alphaColor(root.pressureColor(modelData.level), 0.32)
@@ -1200,7 +1201,7 @@ Window {
                                                 text: modelData.level
                                                 color: root.pressureColor(modelData.level)
                                                 font.family: TitanTheme.monoFamily
-                                                font.pixelSize: 11
+                                                font.pixelSize: 10
                                                 font.weight: TitanTheme.weightBold
                                             }
                                             Text {
@@ -1254,9 +1255,9 @@ Window {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    spacing: 6
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    spacing: 8
                                     Text {
                                         text: "Last"
                                         color: TitanTheme.textLow
@@ -1291,7 +1292,7 @@ Window {
                                 text: "System is quiet — no active workload groups right now."
                                 color: TitanTheme.textLow
                                 font.family: TitanTheme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                                 wrapMode: Text.WordWrap
                             }
 

@@ -267,6 +267,7 @@ int main(int argc, char *argv[])
     engine.addImportPath(QStringLiteral("qrc:/menu/qml"));
     engine.addImportPath(QStringLiteral("qrc:/workspacehud/qml"));
     engine.addImportPath(QStringLiteral("qrc:/mediahud/qml"));
+    engine.addImportPath(QStringLiteral("qrc:/"));
 
     const QString devQml = QDir::currentPath() + QStringLiteral("/titan-ui/build/qml");
     if (QDir(devQml).exists()) engine.addImportPath(devQml);
