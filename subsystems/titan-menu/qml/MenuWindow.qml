@@ -544,13 +544,12 @@ Window {
                     }
                 }
 
-                Text {
+                EmptyState {
                     anchors.centerIn: parent
                     visible: menu.entries.length === 0
-                    text: "No matches for \u201C" + menu.query + "\u201D"
-                    color: TitanTheme.textLow
-                    font.family: TitanTheme.fontFamily
-                    font.pixelSize: TitanTheme.sizeBody
+                    icon: ""
+                    title: "No matches"
+                    hint: menu.query !== "" ? "No results for \u201C" + menu.query + "\u201D" : ""
                 }
             }
 

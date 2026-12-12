@@ -14,14 +14,14 @@ Rectangle {
     border.color: accentBorder ? Tokens.borderPanel : Tokens.borderCard
     clip: true
 
-    // Ambient top tint (matches QS glass feel, subtle)
+    // Ambient top tint (matches QS glass feel)
     Rectangle {
         anchors.fill: parent
         radius: root.radius
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Tokens.bgPanelTopTint }
-            GradientStop { position: 0.55; color: "transparent" }
-            GradientStop { position: 1.0; color: "transparent" }
+            GradientStop { position: 0.0;  color: Tokens.bgPanelTopTint }
+            GradientStop { position: 0.38; color: "transparent" }
+            GradientStop { position: 1.0;  color: Tokens.alpha(Tokens.accentDeep, Tokens.isDark ? 0.10 : 0.03) }
         }
     }
 
