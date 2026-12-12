@@ -325,37 +325,14 @@ Item {
                 }
 
                 // Clean Empty State
-                Column {
+                EmptyState {
                     anchors.centerIn: parent
-                    spacing: 8
                     visible: !splitBody.hasResults
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: spotlight.isClipboardMode ? "󰅍" : "󰍉"
-                        font.family: TitanTheme.monoFamily
-                        font.pixelSize: 28
-                        color: TitanTheme.textLow
-                    }
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: spotlight.isClipboardMode ? "Clipboard is Empty" : "No Results Found"
-                        font.family: TitanTheme.fontFamily
-                        font.pixelSize: TitanTheme.sizeBody
-                        font.weight: TitanTheme.weightSemiBold
-                        color: TitanTheme.textHigh
-                    }
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: spotlight.isClipboardMode
-                              ? "Copy anything to see it here"
-                              : "Try an app, file (~/), math (255 to hex), or >cmd"
-                        font.family: TitanTheme.fontFamily
-                        font.pixelSize: TitanTheme.sizeCaption
-                        color: TitanTheme.textLow
-                    }
+                    icon: spotlight.isClipboardMode ? "󰅍" : "󰍉"
+                    title: spotlight.isClipboardMode ? "Clipboard is Empty" : "No Results Found"
+                    hint: spotlight.isClipboardMode
+                          ? "Copy anything to see it here"
+                          : "Try an app, file (~/), math (255 to hex), or >cmd"
                 }
             }
 
