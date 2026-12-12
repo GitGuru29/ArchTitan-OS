@@ -12,7 +12,7 @@
 
 Welcome to the **ArchTitan OS** documentation. This wiki covers everything from building the live ISO and managing ArchTitan packages with `tpac` to configuring the custom daemons, first-party applications, and Wayland LayerShell desktop interfaces that power ArchTitan OS.
 
-> **Project status:** Active production development. Core ISO build pipeline, **Titan Package Manager (`tpac` / `tpac-tui`)**, **THM daemon (v3.11)**, **Titan Sandbox & 4-Layer AUR Shield**, **TitanFetch**, **ArchTitan Settings**, **Titan Quick Settings / Control Center (with Titan Pulse)**, **Titan Menu**, **Titan Spotlight**, **Titan System Monitor**, **Titan Media HUD**, **Titan Tour v2**, **Titan Hotzones**, **Titan Wallpaper Picker & TAW**, **TitanFocus**, and the **"Rise, Titan."** Plymouth boot ceremony are shipped in the production ISO. Legacy Qt6 WebEngine TitanBrowser has been archived at tag `archive/titan-browser` while the next-generation browser is under development.
+> **Project status:** Active production development. Core ISO build pipeline, **TDL 3.0 Unified UI** (Obsidian-Indigo Liquid Glass across native Qt6 apps + GTK3/GTK4/Qt6/Qt5 default apps), **native C++20 Titan Package Manager (`tpac` / `tpac-tui` + wallpaper packs)**, **THM daemon (v3.11)**, **Titan Sandbox & 4-Layer AUR Shield**, **TitanFetch**, **ArchTitan Settings**, **Titan Quick Settings / Control Center (with Titan Pulse)**, **Titan Menu**, **Titan Spotlight**, **Titan System Monitor**, **Titan Media HUD**, **Titan Tour v2**, **Titan Hotzones**, **Titan Wallpaper Picker & TAW**, **TitanFocus**, and the **"Rise, Titan."** Plymouth boot ceremony are shipped in the production ISO. Legacy Qt6 WebEngine TitanBrowser has been archived at tag `archive/titan-browser` while the next-generation browser is under development.
 
 ---
 
@@ -58,10 +58,10 @@ The project was originally developed as **TitanArch**, an advanced Final Year Pr
 ## Core Philosophy
 
 1. **Wayland native** — Hyprland compositor with native Wayland LayerShell surfaces; zero legacy X11 session dependencies.
-2. **Dual-layer updates (`pacman` + `tpac`)** — Arch base packages updated via `pacman` and ArchTitan first-party packages updated atomically via signed `.tpkg` archives in `tpac` (`update` runs both).
-3. **Autonomous resource awareness** — Titan Hardware Manager (`titan-hwm`) runs in the background to keep interactive desktop workflows responsive under heavy developer load.
-4. **First-party desktop stack** — Native C++/Qt6 desktop suite (Control Center / Quick Settings, ArchTitan Settings, Menu, Spotlight, System Monitor, Media HUD, Hotzones, Wallpaper Picker, TAW, TitanFocus, TitanFetch).
-5. **Cinematic polish & aesthetic cohesion** — Unified **Titan Design Language (TDL)**, Catppuccin Mocha palette, custom Plymouth "Rise, Titan." boot ceremony, and Obsidian Liquid Glass surfaces.
+2. **Dual-layer updates (`pacman` + native C++20 `tpac`)** — Arch base packages updated via `pacman` and ArchTitan first-party packages & wallpaper packs updated atomically via signed `.tpkg` archives in `tpac` (`update` runs both; zero Python runtime dependencies).
+3. **Autonomous resource awareness (< 1 GB idle RAM)** — Titan Hardware Manager (`titan-hwm`) keeps interactive desktop workflows responsive under heavy developer load while C++ precomputed theme tokens and compositor blur keep idle desktop RAM lean.
+4. **First-party desktop stack** — Native C++/Qt6 desktop suite hosted in the unified `titan-shell` daemon (Control Center / Quick Settings, Menu, Spotlight, System Monitor, Media HUD, Workspace HUD) alongside ArchTitan Settings, Hotzones, Wallpaper Picker, TAW, TitanFocus, and TitanFetch.
+5. **TDL 3.0 unified visual identity** — Single **Obsidian-Indigo Liquid Glass** + **Electric Violet (`#8555F5`)** / **Laser Cyan (`#00D2FF`)** design system (`ArchTitan.TitanUI` + `titan-theme`) unifying every native Qt6 app, Hyprland overlay, GTK3 (`adw-gtk-theme`), GTK4/Libadwaita, Qt6 (`qt6ct`), and Qt5 (`qt5ct`) application, plus the custom Plymouth "Rise, Titan." boot ceremony.
 6. **Developer ready** — Fish + Starship default shell (with clean `chsh` Bash support in Kitty), Docker, Rust/Go/Node toolchains, and Android tooling hooks out of the box.
 
 ---
