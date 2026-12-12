@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 Window {
     id: root

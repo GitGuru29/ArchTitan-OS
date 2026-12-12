@@ -1,5 +1,6 @@
 import QtQuick
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * SpotlightResultRow — ArchTitan Liquid Glass result row with glowing beacon bar

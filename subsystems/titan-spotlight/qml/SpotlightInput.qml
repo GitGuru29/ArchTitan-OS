@@ -1,5 +1,6 @@
 import QtQuick
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * SpotlightInput — Clean, unboxed macOS Spotlight / Raycast search bar (56px).
