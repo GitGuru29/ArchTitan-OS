@@ -1,5 +1,6 @@
 import QtQuick
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * Sparkline — Smooth quadratic-bezier telemetry sparkline with subtle mid-gridline,
