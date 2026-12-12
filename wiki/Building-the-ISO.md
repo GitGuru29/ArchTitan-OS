@@ -1,6 +1,10 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Building the ISO
 
-ArchTitan is built with the official Arch Linux `archiso` tooling. You need a running Arch Linux (or Arch-based) host with sufficient disk space and network access.
+ArchTitan OS is built with the official Arch Linux `archiso` tooling. You need a running Arch Linux (or Arch-based) host with sufficient disk space and network access.
 
 ---
 
@@ -9,14 +13,15 @@ ArchTitan is built with the official Arch Linux `archiso` tooling. You need a ru
 ### Required packages
 
 ```bash
-sudo pacman -S archiso git base-devel cmake qt6-base qt6-webengine
+sudo pacman -S archiso git base-devel cmake qt6-base qt6-declarative qt6-wayland python
 ```
 
 | Package | Why |
 | :--- | :--- |
 | `archiso` | ISO generation (`mkarchiso`) |
-| `base-devel` | Compiles THM, TitanFetch, TitanBrowser, Settings during build |
-| `cmake` + `qt6-base` + `qt6-webengine` | Build dependencies for TitanFetch, TitanBrowser, and ArchTitan Settings |
+| `base-devel` + `cmake` | Compiles native C++/Qt6 ArchTitan apps and subsystems |
+| `qt6-base`, `qt6-declarative`, `qt6-wayland` | Build dependencies for `titan-ui`, `titan-quicksettings`, `titan-sysmon`, `titanfetch`, and `archtitan-settings` |
+| `python` | Used by `tpac` (`titanpkg`) staging/seeding scripts and UI consistency checks |
 
 ### Hardware recommendations
 
@@ -24,21 +29,28 @@ sudo pacman -S archiso git base-devel cmake qt6-base qt6-webengine
 | :--- | :--- | :--- |
 | Free disk | 15 GB | 30 GB+ |
 | RAM | 4 GB | 8 GB+ |
-| CPU | 2 cores | 4+ cores (SquashFS zstd compression is limited to 2 CPUs to prevent memory exhaustion) |
+| CPU | 2 cores | 4+ cores |
 
 ---
 
 ## Clone & Prepare
 
 ```bash
-git clone https://github.com/GitGuru29/archtitan-os.git
-cd archtitan-os
+# Clone with public submodules (including subsystems/titan-pm)
+git clone --recurse-submodules https://github.com/GitGuru29/ArchTitan-OS.git
+cd ArchTitan-OS
 ```
 
 Clean previous artifacts before a fresh build:
 
 ```bash
 sudo rm -rf tmp-work out
+```
+
+Optionally refresh staged `tpac` (`titanpkg`) files from `subsystems/titan-pm/`:
+
+```bash
+./scripts/install-titan-pm.sh
 ```
 
 ---
@@ -74,28 +86,26 @@ The date comes from `profiledef.sh` → `iso_version`.
 flowchart TD
     A[mkarchiso starts] --> B[pacstrap packages.x86_64]
     B --> C[Copy airootfs overlay]
-    C --> D[Compile titan-hwm-daemon (THM v3) + titan-hwm]
-    C --> E[Compile titanfetch via CMake/Qt6]
-    C --> F[Compile titanbrowser & archtitan-settings]
-    C --> G[Compile titan-media-hud overlay]
-    C --> H[Install systemd units & sandbox policies]
-    D --> I[Apply profiledef.sh permissions]
-    E --> I
-    F --> I
-    G --> I
-    H --> I
-    I --> J[mkinitcpio for live image]
-    J --> K[SquashFS compress airootfs - zstd 2 CPU limit]
-    K --> L[Assemble EFI + GRUB boot structure & fonts]
-    L --> M[Write ISO to out/]
+    C --> D[Install Titan binaries, LayerShell overlays & TitanUI]
+    C --> E[Stage tpac / titanpkg CLI, TUI & repo configs]
+    C --> F[Install systemd units, polkit rules & sandbox policies]
+    C --> G[Seed local tpac DB via scripts/seed-titan-pm-db.sh]
+    D --> H[Apply profiledef.sh permissions]
+    E --> H
+    F --> H
+    G --> H
+    H --> I[mkinitcpio for live image]
+    I --> J[SquashFS compress airootfs with zstd]
+    J --> K[Assemble EFI + GRUB boot structure & fonts]
+    K --> L[Write ISO to out/]
 ```
 
 ### What `profiledef.sh` controls
 
 - **ISO identity** — name, label, publisher, version string
 - **Boot mode** — UEFI via GRUB (`bootmodes=('uefi.grub')`)
-- **Compression** — SquashFS with zstd, limited CPU thread budget to prevent build OOM
-- **File permissions** — shadow files, sandbox log dirs, executable permissions for binaries (`titan-hwm-daemon`, `titan-media-hud`, etc.) and systemd units
+- **Compression** — SquashFS with zstd
+- **File permissions** — shadow files, sandbox log dirs, executable permissions for all binaries (`titan-quicksettings`, `titan-sysmon`, `titan-media-hud`, `titan-browser-launch`, `tpac`, `tpac-tui`, etc.) and systemd units
 
 ---
 
@@ -103,39 +113,41 @@ flowchart TD
 
 During development you can rebuild individual applications and services without running a full ISO build cycle:
 
-### Titan Hardware Manager (`titan-hwm`)
+### Titan Design Language (`titan-ui`)
 ```bash
-# Option A: Build and install via root script
-./install.sh
+cd titan-ui
+./build.sh
+```
 
-# Option B: Manual CMake build
-cd titan-hwm-v3
+### Titan Quick Settings / Control Center (`titan-quicksettings`)
+```bash
+cd subsystems/titan-quicksettings
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-sudo cp build/titan-hwm-daemon /usr/local/bin/titan-hwm-daemon
+sudo cmake --install build
+```
+
+### Titan System Monitor (`titan-sysmon`)
+```bash
+cd subsystems/titan-sysmon
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+sudo cmake --install build
 ```
 
 ### TitanFetch (`titanfetch`)
 ```bash
 cd titanfetch-src
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
+cmake --build build -j$(nproc)
 sudo cp build/titanfetch /usr/bin/titanfetch
-```
-
-### TitanBrowser (`titanbrowser`)
-```bash
-cd titan-browser-source
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-sudo cp build/titanbrowser /usr/local/bin/titanbrowser
 ```
 
 ### ArchTitan Settings (`archtitan-settings`)
 ```bash
 cd archtitan-settings
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
+cmake --build build -j$(nproc)
 sudo cp build/archtitan-settings /usr/local/bin/archtitan-settings
 ```
 
@@ -143,8 +155,19 @@ sudo cp build/archtitan-settings /usr/local/bin/archtitan-settings
 ```bash
 cd subsystems/titan-media-hud
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
+cmake --build build -j$(nproc)
 sudo cp build/titan-media-hud /usr/local/bin/titan-media-hud
+```
+
+### Titan Package Manager (`tpac` / `tpac-tui`)
+```bash
+./scripts/install-titan-pm.sh
+```
+
+### Titan Hardware Manager (`titan-hwm` — Authorized Maintainers)
+```bash
+git submodule update --init titan-hwm-v3
+./install.sh
 ```
 
 ---
@@ -176,13 +199,11 @@ sudo umount /mnt
 
 ## Quick VM Smoke Test
 
-After building:
-
 ```bash
 ./run-vm.sh
 ```
 
-`run-vm.sh` automatically detects the latest built ISO in `out/` or `Downloads/`. Requires `qemu-system-x86_64` and `edk2-ovmf`. See [Installation Guide → QEMU](Installation-Guide#qemu-kvm).
+`run-vm.sh` automatically detects the latest built ISO in `out/` or `Downloads/`. Requires `qemu-system-x86_64` and `edk2-ovmf`. See [Installation Guide → QEMU](Installation-Guide#qemukvm-recommended-for-development).
 
 ---
 
@@ -190,9 +211,9 @@ After building:
 
 | Symptom | Likely cause | Fix |
 | :--- | :--- | :--- |
-| `pacstrap` mirror errors | Stale mirror list | Edit `pacman.conf` or run reflector on host |
-| Qt6 / WebEngine not found | Missing dev packages | `sudo pacman -S qt6-base qt6-webengine cmake` |
+| `pacstrap` mirror errors | Stale mirror list | Edit `pacman.conf` or run `reflector` on host |
+| Qt6 / LayerShell headers not found | Missing Qt6 dev packages | `sudo pacman -S qt6-base qt6-declarative qt6-wayland layer-shell-qt cmake` |
 | Permission denied on `out/` | Previous root-owned files | `sudo rm -rf out tmp-work` |
-| SquashFS OOM | Low RAM during compression | Ensure `profiledef.sh` zstd options limit CPU threads or add swap |
+| SquashFS OOM | Low RAM during compression | Limit `-processors` in `profiledef.sh` or enable swap |
 
-More details: [Troubleshooting → Build Issues](Troubleshooting#build-issues).
+More details: [Troubleshooting → ISO Build Failures](Troubleshooting#iso-build-failures).

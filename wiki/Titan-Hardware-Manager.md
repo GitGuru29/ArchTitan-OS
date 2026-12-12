@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Titan Hardware Manager (`titan-hwm`)
 
 The **Titan Hardware Manager (`titan-hwm`)** is ArchTitan OS's autonomous background resource management service. Written in C++, THM monitors CPU, memory, I/O, and thermal load to keep interactive desktop sessions smooth while heavy developer workloads (compilers, editors, containers, and local services) run in the background.
@@ -65,4 +69,4 @@ ctest --test-dir build --output-on-failure
 
 ## License
 
-Unlike general ArchTitan OS project files (which are licensed under the [Apache License 2.0](https://github.com/GitGuru29/archtitan-os/blob/main/LICENSE)), the **Titan Hardware Manager (THM)** source code, internal architecture documentation, and future development in `titan-hwm-v3/` are **Proprietary — All Rights Reserved** (Copyright © Siluna Dangalla / `@GitGuru29`). No open-source license or patent license is granted for the private THM codebase.
+Unlike general ArchTitan OS project files (which are licensed under the [Apache License 2.0](https://github.com/GitGuru29/ArchTitan-OS/blob/main/LICENSE)), the **Titan Hardware Manager (THM)** source code, internal architecture documentation, and future development in `titan-hwm-v3/` are **Proprietary — All Rights Reserved** (Copyright © Siluna Dangalla / `@GitGuru29`). No open-source license or patent license is granted for the private THM codebase.

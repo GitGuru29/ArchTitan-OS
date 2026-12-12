@@ -226,6 +226,8 @@ collect_snapshot() {
   capture rfkill rfkill list
   capture pacman_q timeout 30 pacman -Q
   capture pacman_qe timeout 30 pacman -Qe
+  capture_sh titanpkg_q 'if command -v titanpkg >/dev/null 2>&1; then timeout 10 titanpkg -Q; else echo "titanpkg not installed"; fi'
+  capture_sh titanpkg_doctor 'if command -v titanpkg >/dev/null 2>&1; then timeout 15 titanpkg doctor; else echo "titanpkg not installed"; fi'
 
   # Audio / compositor / THM (the usual suspects for this class of bug).
   # Every probe is time-boxed: if Hyprland or PipeWire is wedged (the bug we

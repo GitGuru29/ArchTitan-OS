@@ -29,6 +29,7 @@ BINARIES=(
     "titan-quicksettings"
     "titan-qs-start"
     "titan-bar-daemon"
+    "titan-browser-launch"
     "titan-cycle-power"
     "titan-workspace-hud"
     "titan-adaptive-wallpaper"
@@ -97,11 +98,11 @@ echo "[*] Super+M  -> Host Quickshell media controls"
 echo "[*] Super+Tab -> Host Quickshell overview (Image 2)"
 
 echo ""
-echo "[1b/3] Installing Quickshell runtime libraries & QML modules..."
+echo "[1b/3] Installing QML modules (TitanUI / optional Quickshell runtime)..."
 if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/Quickshell" ]; then
     sudo mkdir -p "$PEN_ROOT/usr/lib/qt6/qml"
     sudo cp -rP "$REPO_DIR/airootfs/usr/lib/qt6/qml/Quickshell" "$PEN_ROOT/usr/lib/qt6/qml/"
-    echo "  -> Installed Quickshell QML modules"
+    echo "  -> Installed Quickshell QML modules (legacy/optional)"
 fi
 # Native media HUD / workspace overview import ArchTitan.TitanUI at runtime.
 if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/ArchTitan" ]; then
@@ -142,6 +143,19 @@ if [ -d "$REPO_DIR/airootfs/usr/share/fonts/TTF/illogical-impulse-google-sans-fl
 fi
 
 echo ""
+echo "[1c/3] Syncing Hyprland config (native titan-shell, no quickshell)..."
+sudo mkdir -p "$PEN_ROOT/etc/skel/.config/hypr"
+sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.conf" "$PEN_ROOT/etc/skel/.config/hypr/hyprland.conf"
+sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua"  "$PEN_ROOT/etc/skel/.config/hypr/hyprland.lua"
+for home in "$PEN_ROOT/home/archtitan" "$PEN_ROOT/home/"*; do
+  if [ -f "$home/.config/hypr/hyprland.conf" ]; then
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.conf" "$home/.config/hypr/hyprland.conf"
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua"  "$home/.config/hypr/hyprland.lua"
+    echo "  -> Updated $home hypr config"
+  fi
+done
+
+echo ""
 echo "[2/3] Installing systemd user services to $PEN_ROOT/etc/systemd/user/..."
 sudo mkdir -p "$PEN_ROOT/etc/systemd/user"
 sudo cp -f "$REPO_DIR/airootfs/etc/systemd/user/titan-adaptive-wallpaper.service" "$PEN_ROOT/etc/systemd/user/"
@@ -171,6 +185,45 @@ if [ -f "$PEN_ROOT/usr/lib/systemd/system/power-profiles-daemon.service" ]; then
     sudo ln -sfn /usr/lib/systemd/system/power-profiles-daemon.service \
         "$PEN_ROOT/etc/systemd/system/graphical.target.wants/power-profiles-daemon.service"
     echo "  -> Enabled power-profiles-daemon.service in graphical.target.wants"
+fi
+
+# Sync Titan Package Manager (titanpkg / tpac)
+if [ -d "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" ]; then
+    sudo mkdir -p \
+        "$PEN_ROOT/usr/local/lib/titanpkg" \
+        "$PEN_ROOT/etc/titanpkg/repos.d" \
+        "$PEN_ROOT/var/lib/titanpkg" \
+        "$PEN_ROOT/var/cache/titanpkg" \
+        "$PEN_ROOT/usr/share/bash-completion/completions" \
+        "$PEN_ROOT/usr/share/fish/vendor_completions.d" \
+        "$PEN_ROOT/usr/share/zsh/site-functions" \
+        "$PEN_ROOT/usr/local/share/man/man1"
+    sudo rm -rf "$PEN_ROOT/usr/local/lib/titanpkg/titanpkg"
+    sudo cp -R "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" "$PEN_ROOT/usr/local/lib/titanpkg/"
+    sudo install -m 0755 "$REPO_DIR/airootfs/usr/local/bin/titanpkg" "$PEN_ROOT/usr/local/bin/titanpkg"
+    sudo ln -sfn titanpkg "$PEN_ROOT/usr/local/bin/tpac"
+    sudo install -m 0755 "$REPO_DIR/airootfs/usr/local/bin/tpac-tui" "$PEN_ROOT/usr/local/bin/tpac-tui"
+    sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/applications/titanpkg-tui.desktop" \
+        "$PEN_ROOT/usr/share/applications/titanpkg-tui.desktop"
+    # Preserve user edits to /etc/titanpkg configs if already present
+    [ -f "$PEN_ROOT/etc/titanpkg/titanpkg.json" ] || \
+        sudo install -m 0644 "$REPO_DIR/airootfs/etc/titanpkg/titanpkg.json" "$PEN_ROOT/etc/titanpkg/titanpkg.json"
+    [ -f "$PEN_ROOT/etc/titanpkg/repos.d/archtitan.json" ] || \
+        sudo install -m 0644 "$REPO_DIR/airootfs/etc/titanpkg/repos.d/archtitan.json" "$PEN_ROOT/etc/titanpkg/repos.d/archtitan.json"
+    sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/bash-completion/completions/titanpkg" \
+        "$PEN_ROOT/usr/share/bash-completion/completions/titanpkg"
+    sudo ln -sfn titanpkg "$PEN_ROOT/usr/share/bash-completion/completions/tpac"
+    sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/fish/vendor_completions.d/titanpkg.fish" \
+        "$PEN_ROOT/usr/share/fish/vendor_completions.d/titanpkg.fish"
+    sudo ln -sfn titanpkg.fish "$PEN_ROOT/usr/share/fish/vendor_completions.d/tpac.fish"
+    sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/zsh/site-functions/_titanpkg" \
+        "$PEN_ROOT/usr/share/zsh/site-functions/_titanpkg"
+    sudo install -m 0644 "$REPO_DIR/airootfs/usr/local/share/man/man1/titanpkg.1" \
+        "$PEN_ROOT/usr/local/share/man/man1/titanpkg.1"
+    sudo ln -sfn titanpkg.1 "$PEN_ROOT/usr/local/share/man/man1/tpac.1"
+    sudo install -Dm644 "$REPO_DIR/airootfs/usr/lib/tmpfiles.d/titanpkg.conf" \
+        "$PEN_ROOT/usr/lib/tmpfiles.d/titanpkg.conf"
+    echo "  -> Synced titanpkg / tpac runtime, configs, completions & manpage"
 fi
 
 # Sync updated Plymouth boot logos
@@ -223,6 +276,17 @@ EOF
         sudo mkdir -p "$TARGET_USER_HOME/.config/waybar"
         sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/waybar/"* "$TARGET_USER_HOME/.config/waybar/" 2>/dev/null || true
         echo "  -> Synced Waybar config & music-aurora CSS to user"
+    fi
+    if [ -f "$REPO_DIR/airootfs/home/archtitan/.config/fish/config.fish" ]; then
+        sudo mkdir -p "$TARGET_USER_HOME/.config/fish"
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/fish/config.fish" "$TARGET_USER_HOME/.config/fish/config.fish" 2>/dev/null || true
+    fi
+    if [ -f "$REPO_DIR/airootfs/home/archtitan/.config/kitty/kitty.conf" ]; then
+        sudo mkdir -p "$TARGET_USER_HOME/.config/kitty"
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.config/kitty/kitty.conf" "$TARGET_USER_HOME/.config/kitty/kitty.conf" 2>/dev/null || true
+    fi
+    if [ -f "$REPO_DIR/airootfs/home/archtitan/.bashrc" ]; then
+        sudo cp -f "$REPO_DIR/airootfs/home/archtitan/.bashrc" "$TARGET_USER_HOME/.bashrc" 2>/dev/null || true
     fi
 
     # Sync Quickshell and Illogical Impulse configs

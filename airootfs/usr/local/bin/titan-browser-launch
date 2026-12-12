@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# titan-browser-launch — ArchTitan OS smart web browser launcher
+# Prefers first-party Titan Browser once installed; falls back cleanly to any
+# installed system browser or xdg-open instead of failing silently.
+set -euo pipefail
+
+HOOK="$(command -v titan-exec-hook 2>/dev/null || true)"
+
+launch_bin() {
+    local bin="$1"
+    shift
+    if [[ -n "$HOOK" ]]; then
+        exec "$HOOK" "$bin" "$@"
+    else
+        exec "$bin" "$@"
+    fi
+}
+
+for candidate in titan-browser titanbrowser netsurf-gtk3 netsurf firefox firefox-developer-edition chromium brave google-chrome-stable zen-browser librewolf vivaldi-stable floorp; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        launch_bin "$candidate" "$@"
+    fi
+done
+
+if command -v xdg-open >/dev/null 2>&1; then
+    exec xdg-open "${1:-https://duckduckgo.com}"
+fi
+
+notify-send -a "ArchTitan OS" -i "web-browser" "No Web Browser Installed" \
+    "Install Titan Browser via tpac or a browser via pacman (e.g. sudo pacman -S firefox)." \
+    -t 4000 2>/dev/null || true
+exit 1

@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Titan Hotzones & Zone OSD
 
 **Titan Hotzones** (`titan-hotzones`) is an intelligent pointer dwell-gesture daemon and Wayland LayerShell on-screen display (`titan-zone-osd`) designed for ArchTitan OS. It allows users to trigger system menus, monitor panels, and workspace actions simply by resting their mouse cursor at screen edges or corners.
@@ -47,14 +51,12 @@ graph TD
 
 The subsystem consists of two lightweight C++/Qt6 binaries:
 
-1. **`titan-hotzones`** — The background daemon that samples cursor positions, enforces dwell timings, tracks exclusion boxes, and dispatches configured shell commands.
-2. **`titan-zone-osd`** — A full-screen, click-through (`LayerShellQt`) Wayland overlay that provides real-time visual feedback: an expanding ring that fills over the dwell period and zone pills.
+1. **`titan-hotzones`** — Background daemon that samples cursor positions, enforces dwell timings, tracks exclusion boxes, and dispatches configured commands.
+2. **`titan-zone-osd`** — Full-screen, click-through (`LayerShellQt`) Wayland overlay providing real-time visual feedback with an expanding radial dwell ring.
 
 ---
 
 ## 7 Screen Dwell Zones
-
-Hotzones divides the monitor perimeter into 7 precision trigger zones:
 
 ```
                        TOP EDGE
@@ -70,21 +72,18 @@ Hotzones divides the monitor perimeter into 7 precision trigger zones:
 | Zone Identifier | Location | Default Geometry | Default Action |
 | :--- | :--- | :--- | :--- |
 | **`top_left` (`TL`)** | Top-Left Corner | `32x32 px` square | Open **Titan Menu** (`titan-menu --toggle`) |
-| **`top_right` (`TR`)** | Top-Right Corner | `32x32 px` square | Open **Titan Quick Settings** (`titan-quicksettings --toggle`) |
+| **`top_right` (`TR`)** | Top-Right Corner | `32x32 px` square | Open **Titan Quick Settings / Control Center** (`titan-quicksettings --toggle`) |
 | **`left_centre` (`LC`)** | Left Edge Midpoint | `8x160 px` vertical pill | Toggle **Titan System Monitor** (`titan-sysmon --toggle`) |
-| **`right_centre` (`RC`)** | Right Edge Midpoint | `8x160 px` vertical pill | Open **Spotlight / Media HUD** (`titan-media-hud --toggle`) |
+| **`right_centre` (`RC`)** | Right Edge Midpoint | `8x160 px` vertical pill | Toggle **Titan Media HUD** (`titan-media-hud --toggle`) |
 | **`bottom_left` (`BL`)** | Bottom-Left Corner | `32x32 px` square | Switch to Workspace 1 |
-| **`bottom_centre` (`BC`)**| Bottom Edge Midpoint | `160x8 px` horizontal pill| Toggle **Titan Workspace HUD** (`titan-workspace-hud --toggle`) |
-| **`bottom_right` (`BR`)**| Bottom-Right Corner| `32x32 px` square | Toggle Scratchpad / Special Workspace |
+| **`bottom_centre` (`BC`)** | Bottom Edge Midpoint | `160x8 px` horizontal pill | Toggle **Titan Workspace HUD** (`titan-workspace-hud --toggle`) |
+| **`bottom_right` (`BR`)** | Bottom-Right Corner | `32x32 px` square | Toggle Scratchpad / Special Workspace |
 
-> [!NOTE]
-> The **top-centre** zone is deliberately omitted from the hotzone schema because Waybar occupies the top screen edge.
+> **Note:** The **top-centre** zone is intentionally omitted because Waybar occupies the top screen edge.
 
 ---
 
 ## Activation State Machine & Hysteresis
-
-To prevent false triggers when moving the mouse across the screen at normal working speeds, `titan-hotzones` enforces a strict 4-stage state machine:
 
 ```
  IDLE --pointer enters zone--> ARMED --dwell_ms elapsed--> FIRE
@@ -94,32 +93,25 @@ To prevent false triggers when moving the mouse across the screen at normal work
    +-- pointer leaves exclusion box (then cooldown_ms) -------+
 ```
 
-1. **Idle**: The cursor is elsewhere on the desktop. Polling runs at low power (~5 Hz).
-2. **Armed**: The cursor enters a hotzone bounding box. Polling accelerates to 30 Hz. The dwell timer starts (default: `250 ms`), and the daemon signals `titan-zone-osd` to begin drawing the filling arc ring.
-3. **Fire**: If the cursor remains in the zone for the full `dwell_ms` duration, the configured action is executed via `fork`/`exec`.
-4. **Locked & Exclusion Box**: Once fired, the zone locks. To re-arm, the cursor must travel inwards past the **exclusion box** (e.g., 60 px into the screen). This "paper trail" rule guarantees that resting the mouse at the screen edge fires an action exactly once, without rapid re-triggering.
-5. **Cooldown**: After leaving the exclusion box, an optional `cooldown_ms` (default: `300 ms`) prevents accidental double triggers.
+1. **Idle**: Polling runs at low power (~5 Hz).
+2. **Armed**: Polling accelerates to 30 Hz, the dwell timer starts (`250 ms` default), and `titan-zone-osd` renders the filling radial ring.
+3. **Fire**: After `dwell_ms` elapses, the configured command executes.
+4. **Locked & Exclusion Box**: Cursor must travel past the exclusion box (`60 px` inward) to re-arm, preventing repeat triggers when resting at an edge.
+5. **Cooldown**: Optional `cooldown_ms` (`350 ms` default) avoids accidental double triggers.
 
 ---
 
-## Hyprland IPC Architecture
+## Hyprland IPC & Fullscreen Inhibition
 
-Because Wayland compositors do not expose global pointer coordinates to unprivileged clients, `titan-hotzones` interfaces directly with Hyprland's UNIX sockets:
-
-- **Command Socket (`.socket.sock`)**: Polled via raw UNIX socket connections with `j/cursorpos` queries to fetch live `(x, y)` coordinates without spawning `hyprctl` child processes.
-- **Event Socket (`.socket2.sock`)**: Subscribes to compositor events (`workspace>>`, `activespecial>>`, `focusedmon>>`) to automatically adapt when monitors are plugged/unplugged or when fullscreen windows request inhibition.
-- **Inhibition Awareness**: If a fullscreen window is active (`fullscreen = true`) or the focused window matches `ignore_classes` (e.g. games, VMs, video players), hotzones automatically suspend.
+- **Command Socket (`.socket.sock`)**: Direct `j/cursorpos` queries with zero `hyprctl` subprocess spawns.
+- **Event Socket (`.socket2.sock`)**: Subscribes to `workspace>>`, `activespecial>>`, and `focusedmon>>` for hotplug and fullscreen awareness.
+- **Inhibition**: Automatically suspends when a fullscreen app is active or focused window class matches `ignore_classes` (games, VMs, video players).
 
 ---
 
 ## Configuration (`hotzones.toml`)
 
-The configuration is read from:
-1. `$TITAN_HOTZONES_CONFIG` (if exported)
-2. `/etc/archtitan/hotzones.toml` (system default)
-3. `~/.config/archtitan/hotzones.toml` (user override)
-
-### Sample Configuration
+Resolved in order: `$TITAN_HOTZONES_CONFIG` → `/etc/archtitan/hotzones.toml` → `~/.config/archtitan/hotzones.toml`.
 
 ```toml
 [general]
@@ -144,7 +136,7 @@ label = "System Monitor"
 [zones.top_right]
 enabled = true
 command = "titan-quicksettings --toggle"
-label = "Quick Settings"
+label = "Control Center"
 
 [zones.bottom_centre]
 enabled = true
@@ -154,20 +146,13 @@ label = "Workspaces"
 
 ---
 
-## Testing & Diagnostic Commands
-
-The `titan-hotzones` binary includes built-in diagnostic and probe flags:
+## Diagnostic Commands & Source
 
 ```bash
-# Print active configuration and calculated bounding boxes
-titan-hotzones --check
-
-# Probe connected monitors and report current cursor coordinates & active zone hit
-titan-hotzones --zones
-
-# Test whether an arbitrary (x, y) coordinate falls within a zone
-titan-hotzones --zones --at 0,540
-
-# Run daemon verbosely in foreground (shows socket events, dwell progress, and state transitions)
-titan-hotzones --verbose
+titan-hotzones --check              # Print active config and bounding boxes
+titan-hotzones --zones              # Probe monitors and active zone hit
+titan-hotzones --zones --at 0,540   # Test an arbitrary (x, y) coordinate
+titan-hotzones --verbose            # Run daemon verbosely in foreground
 ```
+
+Source code: [`subsystems/titan-hotzones/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-hotzones)

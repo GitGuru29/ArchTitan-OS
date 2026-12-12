@@ -1,9 +1,13 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # ArchTitan Boot Ceremony & Splash
 
-ArchTitan OS provides a custom, two-tier Plymouth boot experience engineered for high-impact initial impressions and instant daily boot times:
+ArchTitan OS provides a custom, two-tier Plymouth boot experience featuring the **ARCHTITAN OS** emblem, engineered for high-impact initial impressions and instant daily boot times:
 
 1. **"Rise, Titan." First-Boot Ceremony (`archtitan-rise`)** — An exclusive, cinematic one-shot boot ceremony that plays on the user's very first boot following installation.
-2. **Daily Boot Splash (`archtitan`)** — A lightweight, minimalist ArchTitan logo splash featuring an ambient glow and zero delay (`ShowDelay=0`) for daily startups into SDDM and Hyprland.
+2. **Daily Boot Splash (`archtitan`)** — A lightweight, minimalist **ARCHTITAN OS** logo splash featuring an ambient glow and zero delay (`ShowDelay=0`) for daily startups into SDDM and Hyprland.
 
 ---
 
@@ -19,7 +23,7 @@ sequenceDiagram
     participant SDDM as SDDM Display Manager
 
     Kernel->>Plymouth: Start bootsplash (DRM KMS)
-    Plymouth->>Plymouth: Phase 0: ArchTitan Logo Intro (70f)
+    Plymouth->>Plymouth: Phase 0: ARCHTITAN OS Logo Intro (70f)
     Plymouth->>Plymouth: Phase 1: 10 Chromatic Dots Rise (24f)
     Plymouth->>Plymouth: Phase 2: Curl into Chromatic Circle (24f)
     Plymouth->>Plymouth: Phase 3: Smooth 360° Eased Orbit (60f)
@@ -33,7 +37,8 @@ sequenceDiagram
 
 ### Visual Architecture & Motion Design
 
-- **Chromatic Glowing Particle Orbs**: Rather than generic flat dots, the ceremony utilizes 10 bespoke high-precision glowing orbs (`dot_c0.png` through `dot_c9.png`) calibrated to match the exact hex palette and luminance of each corresponding letter:
+- **Updated Flagship Emblem**: Renders the unified one-word **ARCHTITAN OS** transparent high-resolution emblem (`logo.png`) on the opening intro and daily boot splash.
+- **Chromatic Glowing Particle Orbs**: Utilizes 10 bespoke glowing orbs (`dot_c0.png` through `dot_c9.png`) calibrated to the exact hex palette and luminance of each corresponding letter:
   - **Dot 0 ('R')**: Titanium Ice White (`#F5F7FF`)
   - **Dot 1 ('i')**: Laser Cyan (`#00D2FF` / ArchTitan Accent)
   - **Dot 2 ('s')**: Precision Sapphire (`#0284C7` / Accent 2)
@@ -44,10 +49,10 @@ sequenceDiagram
   - **Dot 7 ('t')**: Precision Sapphire (`#0284C7`)
   - **Dot 8 ('a')**: Lavender (`#9C8CFF`)
   - **Dot 9 ('n')**: Titanium Ice White (`#F5F7FF`)
-- **True Typographic Baseline Alignment**: Uses an internal canvas baseline mapping table (`ink_bottom[0..9]`) to ensure all lowercase letters, capitals, and punctuation align flat on a single typographic baseline (`slot_y`) with uniform scaling (`ink_w * scale`).
-- **Precision Fall Physics**: Eliminates cartoon bouncing ball arcs in favor of a smooth cubic ease-out descent (`ease_out(lt)`) with a seamless cross-fade from glowing particle orb into the letterform during the landing window.
-- **Clean Floating Geometry**: The circular orbit is completely decoupled from artificial horizon lines, providing a clean, floating aesthetic against the radial dark violet/blue background.
-- **Interactive Skip**: Clicking the mouse or pressing any keyboard key triggers an immediate 20-frame smooth fade-out directly to SDDM.
+- **True Typographic Baseline Alignment**: Uses an internal canvas baseline mapping table (`ink_bottom[0..9]`) so lowercase letters, capitals, and punctuation align flat on a single typographic baseline (`slot_y`) with uniform scaling (`ink_w * scale`).
+- **Precision Fall Physics**: Smooth cubic ease-out descent (`ease_out(lt)`) with a seamless cross-fade from glowing particle orb into the letterform during the landing window.
+- **Clean Floating Geometry**: The circular orbit floats cleanly against the radial dark violet/blue backdrop.
+- **Interactive Skip**: Clicking the mouse or pressing any key triggers an immediate 20-frame smooth fade-out directly to SDDM.
 
 ---
 
@@ -105,7 +110,7 @@ graph TD
 On all daily boots, ArchTitan uses the standard `archtitan` theme:
 - Located at `/usr/share/plymouth/themes/archtitan/`.
 - Configured with `ShowDelay=0` and `DeviceTimeout=5` in `/etc/plymouth/plymouthd.conf`.
-- Displays the ArchTitan emblem with an illuminated laser-cyan ambient glow and a minimal progress indicator.
+- Displays the **ARCHTITAN OS** emblem with an illuminated laser-cyan ambient glow and a minimal progress indicator.
 - Automatically transitions into SDDM and the Hyprland desktop environment.
 
 ---
@@ -115,8 +120,8 @@ On all daily boots, ArchTitan uses the standard `archtitan` theme:
 | Component | Path | Description |
 | :--- | :--- | :--- |
 | **Rise Theme Script** | `/usr/share/plymouth/themes/archtitan-rise/archtitan-rise.script` | Plymouth script governing animation timeline and canvas math |
-| **Rise Assets** | `/usr/share/plymouth/themes/archtitan-rise/assets/` | Glyphs (`glyph_c0..c9`), chromatic dots (`dot_c0..c9`), and background |
-| **Daily Theme** | `/usr/share/plymouth/themes/archtitan/archtitan.plymouth` | Daily logo bootsplash definition |
+| **Rise Assets** | `/usr/share/plymouth/themes/archtitan-rise/assets/` | Flagship `logo.png`, glyphs (`glyph_c0..c9`), chromatic dots (`dot_c0..c9`), and background |
+| **Daily Theme** | `/usr/share/plymouth/themes/archtitan/archtitan.plymouth` | Daily logo bootsplash definition (`logo.png`) |
 | **Firstboot Marker** | `/var/lib/archtitan/firstboot_done` | One-shot state sentinel |
 | **Wait Gate Helper** | `/usr/local/bin/archtitan-wait-rise` | `ExecStartPre` gating script for `plymouth-quit.service` |
 | **Theme Switcher** | `/usr/local/bin/archtitan-firstboot-plymouth` | Service script managing daily theme reversion |

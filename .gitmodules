@@ -2,3 +2,7 @@
 	path = titan-hwm-v3
 	url = git@github.com:GitGuru29/titan-HM-private.git
 	branch = main
+[submodule "subsystems/titan-pm"]
+	path = subsystems/titan-pm
+	url = https://github.com/GitGuru29/Titan-pm.git
+	branch = main

@@ -1,30 +1,33 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Titan Media HUD
 
-**Titan Media HUD** (`titan-media-hud`) is ArchTitan OS's desktop media control, hardware telemetry, and session management overlay system. Designed in Qt/QML, it brings a modern "Dynamic Island" style interactive overlay to the Wayland desktop, seamlessly integrated with the top Waybar status panel.
+**Titan Media HUD** (`titan-media-hud`) is ArchTitan OS's desktop media control, hardware telemetry, and session overlay system. Built in Qt6/QML using the Titan Design Language (TDL), it brings a modern "Dynamic Island" style interactive overlay to the Wayland desktop, seamlessly integrated with the top Waybar status panel.
 
 ---
 
 ## System Overview
 
-Titan Media HUD consists of four interconnected system services and overlays:
+Titan Media HUD consists of interconnected overlays and telemetry providers:
 
 1. **Titan Media HUD Overlay (`titan-media-hud`)**:
-   - Dynamic Island style expandable QML widget.
-   - Provides media playback controls (play/pause, skip, album art, volume slider) via MPRIS D-Bus interfaces.
-   - Features a vertical auto-scrolling carousel to display system alerts, audio tracks, and active THM workload notifications.
+   - Dynamic Island style expandable QML widget toggled on <kbd>Super</kbd> + <kbd>M</kbd> or by clicking the Waybar center capsule.
+   - Provides MPRIS D-Bus playback controls (play/pause, skip, album art, seeker, volume slider).
+   - Displays live audio tracks, active power profile status, and system context alerts.
 
 2. **Waybar Center Module Capsule**:
-   - Click-to-expand trigger embedded in the center of the Waybar top panel.
-   - Clicking expands the Dynamic Island HUD directly below the top bar.
+   - Click-to-expand trigger embedded in the center of the Waybar top panel with live track title and reactive aurora styling when media is playing.
 
 3. **Titan Hardware GPU Telemetry (`titan-hud-gpu`)**:
-   - Specialized telemetry collector for GPU VRAM usage, core clocks, temperature, and active render tasks.
+   - Telemetry collector for GPU VRAM usage, core clocks, temperature, and utilization.
 
 4. **Titan Context Telemetry (`titan-hud-context`)**:
-   - Gathers current workspace focus, active window title, and active THM profile state for display inside the HUD.
+   - Gathers workspace focus, active window title, and THM state for display inside the HUD.
 
 5. **Titan Power Menu (`titan-powermenu`)**:
-   - Custom QML/Qt session manager dialog offering Lock, Logout, Suspend, Reboot, and Shutdown actions.
+   - Custom Qt6/QML glass session dialog offering Lock, Logout, Suspend, Reboot, and Shutdown actions (<kbd>Super</kbd> + <kbd>Escape</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd>).
 
 ---
 
@@ -37,7 +40,7 @@ flowchart TD
     end
 
     subgraph Signals["System Data Sources"]
-        MPRIS["MPRIS D-Bus (Spotify, mpv, browser)"]
+        MPRIS["MPRIS D-Bus (Spotify, mpv, browsers)"]
         THM_ST["/run/archtitan/thm-state.json"]
         GPU_MON["titan-hud-gpu (sysfs / nvidia-smi / amdgpu)"]
         CTX_MON["titan-hud-context"]
@@ -61,7 +64,7 @@ flowchart TD
 
 ## Subsystem Source & Layout
 
-Located at [`subsystems/titan-media-hud/`](file:///home/msfvenom/custom-os-build/subsystems/titan-media-hud/):
+Located at [`subsystems/titan-media-hud/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-media-hud):
 
 ```
 subsystems/titan-media-hud/
@@ -84,17 +87,15 @@ subsystems/titan-media-hud/
 | `titan-media-hud` | Core QML Dynamic Island overlay daemon | `/usr/local/bin/titan-media-hud` |
 | `titan-hud-gpu` | GPU telemetry gathering script | `/usr/local/bin/titan-hud-gpu` |
 | `titan-hud-context` | System context & THM state reader | `/usr/local/bin/titan-hud-context` |
-| `titan-powermenu` | Session power menu launcher | `/usr/local/bin/titan-powermenu` |
+| `titan-powermenu` | Session power menu overlay | `/usr/local/bin/titan-powermenu` |
 
 ---
 
 ## Building & Installing
 
-To compile and test Titan Media HUD locally:
-
 ```bash
 cd subsystems/titan-media-hud
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
+cmake --build build -j$(nproc)
 sudo cp build/titan-media-hud /usr/local/bin/titan-media-hud
 ```

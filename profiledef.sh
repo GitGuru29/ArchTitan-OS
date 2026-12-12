@@ -28,8 +28,7 @@ file_permissions=(
   ["/usr/local/bin/titan-bar-media"]="0:0:755"
   ["/usr/local/bin/titan-bar-next"]="0:0:755"
   ["/usr/local/bin/titan-bar-prev"]="0:0:755"
-  ["/usr/local/bin/titanbrowser"]="0:0:755"
-  ["/usr/local/bin/titan-browser"]="0:0:755"
+  ["/usr/local/bin/titan-browser-launch"]="0:0:755"
   # TITAN AI (subsystems/titan-ai)
   ["/usr/local/bin/titan-ai"]="0:0:755"
   ["/usr/local/bin/titan-ai-kitty"]="0:0:755"
@@ -114,7 +113,6 @@ file_permissions=(
   ["/home/archtitan"]="1000:1000:700"
   ["/usr/local/bin/titanfetch"]="0:0:755"
   ["/usr/bin/titanfetch"]="0:0:755"
-  ["/usr/bin/titanbrowser"]="0:0:755"
   ["/usr/bin/archtitan-settings"]="0:0:755"
   ["/usr/bin/titan-media-hud"]="0:0:755"
   ["/usr/bin/titan-hud-context"]="0:0:755"
@@ -137,6 +135,14 @@ file_permissions=(
   ["/usr/share/grub/themes/archtitan"]="0:0:755"
   # Polkit power rules
   ["/usr/share/polkit-1/rules.d/50-archtitan-power.rules"]="0:0:644"
+  # Titan Package Manager (titanpkg / tpac — subsystems/titan-pm)
+  ["/usr/local/bin/titanpkg"]="0:0:755"
+  ["/usr/local/bin/tpac"]="0:0:755"
+  ["/usr/local/bin/tpac-tui"]="0:0:755"
+  ["/etc/titanpkg"]="0:0:755"
+  ["/etc/titanpkg/titanpkg.json"]="0:0:644"
+  ["/etc/titanpkg/repos.d"]="0:0:755"
+  ["/etc/titanpkg/repos.d/archtitan.json"]="0:0:644"
 )
 
 # Register THM binary permissions only when staged from the private titan-hwm-v3 submodule

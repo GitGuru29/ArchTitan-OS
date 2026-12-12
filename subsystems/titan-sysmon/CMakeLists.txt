@@ -7,7 +7,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml DBus)
 find_package(LayerShellQt REQUIRED)
 
 set(SOURCES
@@ -40,6 +40,7 @@ target_link_libraries(titan-sysmon PRIVATE
     Qt6::Gui
     Qt6::Quick
     Qt6::Qml
+    Qt6::DBus
     LayerShellQt::Interface
 )
 

@@ -1,40 +1,52 @@
-#  ArchTitan OS
+<div align="center">
+
+<img src="assets/logo.png" alt="ArchTitan OS Logo" width="240" />
+
+# ArchTitan OS
+
+*Rise, Titan. — High-Performance Wayland Linux Distribution*
 
 [![Arch Linux](https://img.shields.io/badge/Base-Arch%20Linux-1793D1?logo=arch-linux&logoColor=white)](https://archlinux.org/)
 [![Compositor](https://img.shields.io/badge/Compositor-Hyprland%20(Wayland)-00C8FF?logo=wayland&logoColor=white)](https://hyprland.org/)
 [![UI Framework](https://img.shields.io/badge/GUI-Qt6%20%2F%20QML-41CD52?logo=qt&logoColor=white)](https://www.qt.io/)
+[![Package Manager](https://img.shields.io/badge/Ecosystem%20PM-tpac%20%2F%20titanpkg-0284C7)](https://github.com/GitGuru29/Titan-pm)
 [![Theme](https://img.shields.io/badge/Theme-Catppuccin%20Mocha-cba6f7)](https://github.com/catppuccin/catppuccin)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![THM License](https://img.shields.io/badge/THM_License-Proprietary-red.svg)](#license)
 
-ArchTitan is a custom, high-performance Linux distribution built on top of Arch Linux. Designed around the modern Wayland ecosystem, it offers a deeply integrated, aesthetically pleasing, and resource-efficient environment tailored for power users, developers, and enthusiasts.
+</div>
 
 ---
 
-##  Core Philosophy
-
-ArchTitan embraces the Unix philosophy while providing a cohesive, pre-configured premium experience out of the box.
-
-- **Wayland Native:** Powered by the **Hyprland** dynamic tiling window manager with fluid animations, 1:1 touchpad relative workspace gestures, pointer hotzones, and responsive window rules.
-- **Resource Aware:** Features the **Titan Hardware Manager (THM)** — an autonomous background resource manager for desktop responsiveness — and **Titan System Monitor (`titan-sysmon`)** for live telemetry streaming.
-- **Aesthetic First:** Deeply integrated **Catppuccin Mocha** dark theme and unified **Titan Design Language (TDL)** across all UI elements, terminals, browsers, overlays, and custom tools.
-- **Privacy & Security Focused:** Process sandboxing via Linux namespaces & seccomp-bpf, plus native ad & tracker blocking in Titan Browser.
-- **System Safety:** Automated BTRFS pre-transaction snapshots before `pacman` updates with bootable subvolume rollback entries in GRUB, alongside **ArchTitan Guard** display manager integrity protection.
-- **Developer Ready:** Ships with modern CLI utilities, an optimized `fish` + `starship` shell experience, PipeWire audio, and Qt6 development toolchains.
+ArchTitan OS is a custom, high-performance Linux distribution built on top of Arch Linux. Designed around the modern Wayland ecosystem, it offers a deeply integrated, aesthetically cohesive, and resource-efficient desktop tailored for power users, developers, and enthusiasts.
 
 ---
 
-##  Design System (Titan Design Language)
+## Core Philosophy
 
-Every surface shares a single design system — the **Titan Design Language (TDL)** — living in [`titan-ui/`](titan-ui/README.md): Catppuccin Mocha surfaces, Samsung One UI 9.0 geometry, a wallpaper-adaptive accent, and a full component set (`TitanButton`, `TitanCard`, `TitanToggleTile`, `TitanSpinner`, `TitanEmptyState`, `TitanErrorState`, …).
+ArchTitan embraces the Unix philosophy while providing a cohesive, pre-configured flagship experience out of the box:
+
+- **Wayland Native:** Powered by the **Hyprland** dynamic tiling window manager with fluid animations, 1:1 touchpad relative workspace gestures, pointer hotzones, and native Qt6 LayerShell surfaces.
+- **Dual-Layer Package Management:** Standard Arch Linux packages managed by `pacman`, paired with the first-party **Titan Package Manager (`tpac` / `titanpkg` + `tpac-tui`)** for signed, atomic OTA updates across all ArchTitan OS apps and daemons — unified under a single `update` command.
+- **Resource Aware:** Features the **Titan Hardware Manager (THM)** — an autonomous background resource manager for desktop responsiveness — alongside **Titan System Monitor (`titan-sysmon`)** for live telemetry and **Titan Pulse** inside the Control Center.
+- **Aesthetic First:** Deeply integrated **Catppuccin Mocha** dark theme and unified **Titan Design Language (TDL)** across every UI surface, terminal, overlay, and custom tool.
+- **Privacy & Security Focused:** Hardened process sandboxing via Linux namespaces, Landlock LSM & seccomp-BPF (`titan-sandboxd`), plus a 4-layer AUR supply-chain malware shield (`titan-aur-scan` & `titan-aur-build`).
+- **System Safety:** Automated BTRFS pre-transaction snapshots before `pacman` updates with bootable rollback entries in GRUB, alongside **ArchTitan Guard** display manager integrity protection.
+- **Developer Ready:** Ships with modern CLI utilities, an optimized `fish` + `starship` default shell (with seamless `chsh` Bash switching inside Kitty), PipeWire audio, and Qt6 development toolchains.
+
+---
+
+## Design System (Titan Design Language)
+
+Every surface shares a single design system — the **Titan Design Language (TDL)** — living in [`titan-ui/`](titan-ui/README.md): Catppuccin Mocha surfaces, One UI-inspired geometry, a wallpaper-adaptive accent, and a full component set (`TitanButton`, `TitanCard`, `TitanToggleTile`, `TitanSpinner`, `TitanEmptyState`, `TitanErrorState`, …).
 
 - **One source of truth:** QML apps import `ArchTitan.TitanUI`; Qt Widgets apps use the header-only `TitanPalette.h`. Hardcoded colour literals are disallowed outside the token set.
-- **Enforced in CI:** palette lint, C++/QML token parity, config-tree drift and WCAG 2.1 contrast checks — plus a self-test proving each guard fails on drift — run on every change (`.github/workflows/ui-consistency.yml`).
+- **Enforced in CI:** palette lint, C++/QML token parity, config-tree drift, and WCAG 2.1 contrast checks — plus a self-test proving each guard fails on drift — run on every change (`.github/workflows/ui-consistency.yml`).
 - **Preview:** `cd titan-ui && ./build.sh && QML_IMPORT_PATH=build/qml ./build/titan-ui-gallery`.
 
 ---
 
-##  System Architecture
+## System Architecture
 
 ArchTitan bridges the gap between the modern Wayland compositor, custom middleware, and low-level Linux kernel subsystems:
 
@@ -44,30 +56,30 @@ graph TD
         H[Hyprland Compositor<br>IPC context stream]
         W[Waybar Status Panel]
         MH[Titan Media HUD<br>Dynamic Island Overlay]
-        QS[Titan Quick Settings<br>Slide-in Control Drawer]
+        QS[Titan Quick Settings<br>Control Center & Titan Pulse]
         SM[Titan System Monitor<br>LayerShell Telemetry HUD]
         HZ[Titan Hotzones & Zone OSD<br>Edge Dwell Gestures]
-        R[Rofi App Launcher]
-        K[Kitty Terminal]
+        SP[Titan Spotlight & Menu<br>Launcher & Command Palette]
+        K[Kitty Terminal<br>Fish / Bash + Starship]
     end
 
     subgraph "Core ArchTitan Applications & Tooling"
-        TB[Titan Browser<br>Qt6 WebEngine + Adblock]
+        TPAC[Titan Package Manager<br>tpac / titanpkg + tpac-tui]
         TS_APP[ArchTitan Settings<br>Unified Qt6 Control Center]
         TF[TitanFetch<br>Glassmorphic Technical HUD]
         TDL[Titan Design System<br>ArchTitan.TitanUI / Qt6]
-        TSD[Titan Sandbox<br>Namespace Isolation]
-        THM[Titan Hardware Manager<br>Workload-Aware Orchestration]
+        TSD[Titan Sandbox<br>Namespaces + Landlock + Seccomp]
+        THM[Titan Hardware Manager<br>Autonomous Resource Orchestration]
         BTRFS[BTRFS Snapshot Hook<br>Pacman Pre-Update Safety]
         GUARD[ArchTitan Guard<br>Integrity & DM Enforcer]
     end
 
     subgraph "Kernel & System Subsystems"
         CG[cgroups v2 & Scheduler<br>CPU + Memory planes]
-        SEC[seccomp-bpf & Namespaces]
-        PM[Power Management / ACPI]
+        SEC[seccomp-bpf, Landlock & Namespaces]
+        PM[Power Profiles Daemon / ACPI]
         PW[PipeWire Audio / WirePlumber]
-        NM[NetworkManager & Wi-Fi]
+        NM[NetworkManager & BlueZ]
         DB[D-Bus IPC Bus]
     end
 
@@ -77,234 +89,213 @@ graph TD
     H --- QS
     H --- SM
     H --- HZ
-    H --- R
+    H --- SP
     H --- K
     H -.->|Workspace / window context| THM
     HZ -.->|Edge Dwell Toggle| SM
-    
+
     %% Tooling Interactions
-    TB -.->|MPRIS Metadata| MH
     MH -.->|D-Bus Control| PW
     QS -.->|D-Bus Control| NM
     QS -.->|D-Bus Control| PW
+    QS -.->|PowerProfiles D-Bus| PM
+    SM -.->|PowerProfiles D-Bus| PM
     TS_APP -.->|Configures| NM
     TS_APP -.->|Manages Profiles| PM
     TSD ==>|Enforces Policies| SEC
     TF -.->|Reads Telemetry| CG
-    SM -.->|Live Telemetry Socket| THM
+    SM -.->|Live Telemetry| THM
     THM ==>|Enforces Resource Limits| CG
     THM -.->|Coordinates| DB
-    THM -.->|Controls Governor| PM
+    TPAC -.->|Atomic Signed Updates| TDL
     BTRFS -.->|Creates Snapshots| CG
     GUARD -.->|Locks Greeter/DM| DB
 ```
 
+---
 
-ArchTitan provides a suite of native C++ and Qt6 applications built specifically for the OS:
+## First-Party Applications & Subsystems
 
-### 1.  Titan Hardware Manager (`titan-hwm`)
+ArchTitan provides a suite of native C++/Qt6 applications and system utilities built specifically for the OS:
+
+### 1. Titan Package Manager (`tpac` / `titanpkg` & `tpac-tui`)
+* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-pm/` ([GitGuru29/Titan-pm](https://github.com/GitGuru29/Titan-pm))
+* Pacman-inspired, zero-dependency package manager dedicated to the ArchTitan OS ecosystem (22 signed `.tpkg` manifests covering all first-party apps, shells, themes, and tools):
+  - **CLI (`tpac` / `titanpkg`):** Familiar pacman flags (`tpac -Sy`, `tpac -Syu`, `tpac -Ss`, `tpac -S <pkg>`, `tpac -R <pkg>`, `tpac -Qi`, `tpac -Qk`, `tpac verify`).
+  - **Terminal UI (`tpac-tui` / `tpac tui`):** Built-in zero-dependency `curses` interactive package manager with live search, category/state filters, batch install/upgrade/remove, and a desktop entry.
+  - **Unified OS Updates:** The shell `update` command runs `sudo pacman -Syu` followed automatically by `sudo tpac -Syu` (or run `tupdate` for ArchTitan ecosystem updates only).
+  - **Security:** GPG-verified signed repository indexes hosted on GitHub Pages (`https://GitGuru29.github.io/Titan-pm`), allowed-prefix sandboxing, and protected core package guards.
+
+### 2. Titan Hardware Manager (`titan-hwm`)
 * **Lead:** `@GitGuru29` | **Location:** `titan-hwm-v3/` (private submodule) & `subsystems/titan-hwm/`
 * Autonomous C++ background resource management daemon (`titan-hwm.service`) designed to preserve interactive desktop responsiveness under heavy developer workloads across CPU, memory, and I/O contention.
 * Integrates with the Wayland/Hyprland desktop session, Waybar status indicators, and **Titan System Monitor (`titan-sysmon`)** via live telemetry at `/run/archtitan/thm-state.json`, with operator inspection through `titan-hwm status` and `titan-hwm metrics`.
-* **Access & Licensing:** Source code, internal architecture documentation, and benchmark suites are maintained in a private Git submodule (`titan-hwm-v3/`) under **Proprietary — All Rights Reserved** terms. Authorized maintainers can initialize it with `git submodule update --init titan-hwm-v3`. See [subsystems/titan-hwm/README.md](subsystems/titan-hwm/README.md) and the [Titan Hardware Manager Wiki](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Hardware-Manager) for user-facing usage.
+* **Access & Licensing:** Source code, internal architecture documentation, and benchmark suites are maintained in a private Git submodule (`titan-hwm-v3/`) under **Proprietary — All Rights Reserved** terms. Authorized maintainers can initialize it with `git submodule update --init titan-hwm-v3`. See [subsystems/titan-hwm/README.md](subsystems/titan-hwm/README.md) and the [Titan Hardware Manager Wiki](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Hardware-Manager) for user-facing usage.
 
-### 2.  ArchTitan Settings (`archtitan-settings`)
+### 3. Titan Quick Settings / Control Center (`titan-quicksettings`)
+* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-quicksettings/`
+* Redesigned Liquid Glass **Control Center** sliding open on <kbd>Super</kbd> + <kbd>N</kbd>:
+  - **Titan Identity Header:** Displays the ArchTitan OS mark, active user profile, live clock/date, notifications button, and Settings shortcut.
+  - **Quick Toggle Grid:** Wi-Fi (NetworkManager), Bluetooth (BlueZ), **Power Profile** (live async D-Bus sync with `power-profiles-daemon` + instant rollback on failure), Titan Share, Dark Mode, Firewall, Do Not Disturb, and Airplane Mode.
+  - **Titan Pulse:** Real-time waveform telemetry card with live CPU, RAM, GPU, Power gauges, and inline Power Profile selector (`Power Saver` / `Balanced` / `Performance`).
+  - **Media & Sliders:** Display brightness and PipeWire audio output sliders plus an MPRIS media controller card.
+  - **Titan Share & Calendar Cards:** Inline nearby device discovery card and interactive monthly calendar with per-day event management.
+
+### 4. ArchTitan Settings (`archtitan-settings`)
 * **Lead:** `@GitGuru29` | **Location:** `archtitan-settings/`
-* Unified C++/Qt system control center featuring:
-  - **Appearance:** Theme toggle, Catppuccin Mocha presets, panel opacity, icon sets.
-  - **Display:** Brightness, Night Light (`wlsunset`), resolution, and scaling.
-  - **Audio:** Output/input volume, live PipeWire audio profile controls.
-  - **Power Management:** Universal stateful power profile cycling (**Power Saver** ➔ **Balanced** ➔ **Performance** via `Super + P` / `Fn + P`).
+* Unified C++/Qt6 system control center featuring:
+  - **Appearance:** Theme presets, Catppuccin Mocha palette controls, Titan Adaptive Wallpaper controls, panel opacity, and icon sets.
+  - **Display:** Brightness, Night Light (`wlsunset` / `hyprsunset`), resolution, and scaling.
+  - **Audio:** Output/input volume and live PipeWire audio profile controls.
+  - **Power Management:** Live D-Bus power profile sync (`org.freedesktop.UPower.PowerProfiles` / `net.hadess.PowerProfiles`) and hardware-aware cycling (`Super + P` / `Fn + P` via `titan-cycle-power`).
   - **Network & Security:** NetworkManager Wi-Fi scanner, Titan Sandbox status, screen autolock, and firewall inspection.
 
-### 3.  Titan Browser (`titanbrowser`)
-* **Lead:** `@GitGuru29` | **Location:** `titan-browser-source/`
-* Fast, lightweight first-party web browser built on **Qt6 WebEngine** with native Wayland rendering:
-  - Glassmorphic UI matching the system-wide Catppuccin Mocha aesthetic.
-  - Multi-tab management, smart URL/search bar, default system browser bound to `<kbd>Super</kbd> + <kbd>W</kbd>`.
-  - Built-in network-level & DOM ad-blocker optimized for streaming without player stalls.
-  - Sandboxed launch via `titan-exec-hook` under `/etc/titan-sandbox/policies/browser.toml`.
+### 5. Titan Browser (`titan-browser`) — *Under Modification*
+* **Lead:** `@GitGuru29` | **Status:** 🟡 Under Modification (Next-Generation Build in Development)
+* The legacy Qt6 WebEngine build (`titan-browser-source/`) has been archived permanently under the Git tag [`archive/titan-browser`](https://github.com/GitGuru29/ArchTitan-OS/tree/archive/titan-browser) to make way for the next-generation first-party ArchTitan browser.
+* <kbd>Super</kbd> + <kbd>W</kbd> uses the smart launcher `/usr/local/bin/titan-browser-launch`, which launches `titan-browser` / `titanbrowser` when installed and automatically falls back to your installed browser (Firefox, Chromium, Brave, etc.) via Titan Sandbox.
 
-### 4.  Titan Sandbox (`titan-sandboxd`)
+### 6. Titan Sandbox & AUR Malware Shield (`titan-sandboxd`)
 * **Lead:** `@GitGuru29` | **Location:** `sandbox/` & `subsystems/titan-sandbox/`
-* Fine-grained application isolation engine using Linux user/mount/PID/network namespaces, seccomp-bpf syscall filtering, and capability drops configured via declarative TOML policy files.
+* Fine-grained application isolation engine using Linux user/mount/PID/network namespaces, **Landlock LSM**, hardened `libseccomp` tiers, secret-path masking, and capability drops configured via declarative TOML policies.
+* Includes a **4-layer AUR supply-chain shield** (`titan-aur-scan`, offline sandboxed `titan-aur-build`, pre-install BTRFS snapshots, and automatic runtime quarantine via `titan-exec-hook`).
 
-### 5.  Titan Media HUD (`titan-media-hud`)
-* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-media-hud/`
-* Modern "Dynamic Island" style QML overlay and Waybar center module integration:
-  - Interactive center capsule in Waybar with click-to-expand trigger.
-  - Features MPRIS media playback controls, GPU telemetry (`titan-hud-gpu`), system context (`titan-hud-context`), and custom power menu (`titan-powermenu`).
-
-### 6.  TitanFetch (`titanfetch`)
-* **Lead:** `@GitGuru29` | **Location:** `titanfetch-src/` & `subsystems/titan-fetch/`
-* High-performance C++/Qt6 system information utility:
-  - Terminal CLI mode (`titanfetch`) with sub-millisecond execution.
-  - Interactive **Glassmorphic Technical HUD** (`titanfetch --gui`) featuring real-time per-core CPU load, live RAM/Swap gauges, active THM profile indicator, and quick system actions.
-
-### 7.  BTRFS Automatic Snapshot Hook
-* **Lead:** `@GitGuru29` | **Location:** `airootfs/etc/pacman.d/hooks/` & `airootfs/usr/local/bin/archtitan-btrfs-snapshot`
-* Automated pre-transaction safety hook creating timestamped read-only BTRFS root subvolume snapshots (`/.snapshots/@pre-pacman-YYYYMMDD-HHMMSS`) before `pacman` updates, with automatic 10-snapshot retention rotation and bootable rollback menu entries in GRUB via `grub-btrfs`.
-
-### 8.  Titan System Monitor (`titan-sysmon`)
+### 7. Titan System Monitor (`titan-sysmon`)
 * **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-sysmon/`
-* Hardware-accelerated Wayland LayerShell telemetry dashboard and overlay built in C++20/Qt6:
-  - Streams real-time kernel & hardware metrics directly from THM v3's UNIX telemetry socket and `/run/archtitan/thm-state.json`.
-  - **Refined TDL 2.0 Geometry:** 450px precision bento panel with smooth vertical scrolling (`QQC2.ScrollBar.vertical`), eliminating horizontal card blowout across diverse display aspect ratios.
-  - **GPU-Accelerated Hero Gauges:** Dynamic `TitanArcItem` rings for CPU load, RAM utilization, and system thermals sharing balanced row space without horizontal clipping.
-  - **Comprehensive THM Telemetry:** Displays classified vs. tracked workload counts, active workloads, PSI memory/CPU pressure pills (with amber `MODERATE` and red `CRITICAL` states), process count formatting (`1 proc` / `N procs`), and workspace mappings (`headless` for background daemons, `special` for scratchpads).
-  - **Compositor Integration:** Native Hyprland LayerShell blur styling with `ignore_alpha = 0.05` to eliminate dark shadow halos around transparent window borders.
-  - Toggled instantly via left-center screen hotzone dwell or command-line toggle (`titan-sysmon --toggle`).
+* Hardware-accelerated Wayland LayerShell telemetry dashboard built in C++20/Qt6:
+  - **Zero Idle Overhead:** Pauses 1 Hz polling automatically whenever the drawer is hidden (`setPanelVisible`), waking instantaneously on toggle.
+  - **100% Async GPU & Hardware Telemetry:** Non-blocking async NVIDIA (`nvidia-smi`) and AMD/Intel DRM sysfs polling, plus live D-Bus Power Profile badge synced with Control Center and Waybar.
+  - **Hero Gauges & THM Telemetry:** Dynamic `TitanArcItem` rings for CPU, RAM, and thermals, PSI memory/CPU pressure pills, and live THM workload inspection from `/run/archtitan/thm-state.json`.
+  - Toggled via left-center screen hotzone dwell, <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd>, or `titan-sysmon --toggle`.
 
-### 9.  Titan Hotzones & Zone OSD (`titan-hotzones`)
+### 8. Titan Media HUD (`titan-media-hud`)
+* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-media-hud/`
+* Modern "Dynamic Island" QML overlay and Waybar center capsule integration featuring MPRIS playback controls, album art, GPU telemetry (`titan-hud-gpu`), system context (`titan-hud-context`), and custom power menu (`titan-powermenu`).
+
+### 9. TitanFetch (`titanfetch`)
+* **Lead:** `@GitGuru29` | **Location:** `titanfetch-src/` & `subsystems/titan-fetch/`
+* High-performance C++/Qt6 system information utility with sub-millisecond CLI mode (`titanfetch`) and an interactive **Glassmorphic Technical HUD** (`titanfetch --gui`).
+
+### 10. Titan Hotzones & Zone OSD (`titan-hotzones`)
 * **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-hotzones/`
-* Screen edge and corner cursor dwelling daemon paired with an input-transparent Wayland LayerShell HUD overlay (`titan-zone-osd`):
-  - Tracks pointer dwell across seven screen zones (corners and edge midpoints) without high polling overhead (~30 Hz active, 5 Hz idle).
-  - Built-in dwell timing (250ms default), exclusion box hysteresis ("paper trail" re-arm rule), cooldown limits, and fullscreen window inhibition.
-  - Features a smooth radial progress ring OSD visualizing dwell progress before actions trigger.
-  - Ships configured (`/etc/archtitan/hotzones.toml`) to trigger `titan-sysmon --toggle` on left-center dwell, workspace switching, and corner utilities.
+* Screen edge and corner cursor dwell daemon paired with an input-transparent Wayland LayerShell radial progress ring OSD (`titan-zone-osd`). Configured via `/etc/archtitan/hotzones.toml` with 250 ms dwell, exclusion box hysteresis, and fullscreen inhibition.
 
-### 10.  Titan Quick Settings (`titan-quicksettings`)
-* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-quicksettings/`
-* Modern macOS-inspired **Liquid Glass Control Center** sliding out on `<kbd>Super</kbd> + <kbd>N</kbd>`:
-  - Adheres to the unified Titan Design Language (TDL) with Samsung One UI 9.0 geometry and Catppuccin Mocha glass styling.
-  - Interactive header showing live system uptime (`/proc/uptime`), settings shortcut, and power actions.
-  - Modular quick toggles with live sub-drawers: NetworkManager Wi-Fi picker, BlueZ Bluetooth device switcher, Audio sink selection, Display brightness/scaling, Power Profile cycling, and Do Not Disturb.
-  - Unified MPRIS media player card supporting Spotify, YouTube/Chromium, and MPV with playback controls and track metadata.
+### 11. Titan Menu & Titan Spotlight (`titan-menu` & `titan-spotlight`)
+* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-menu/` & `subsystems/titan-spotlight/`
+* Keyboard-first LayerShell command palette (`Super + K` / `Super + Alt + Space`) and macOS-style instant search, calculator, and clipboard history modal (`Super` tap / `Super + V`).
 
-### 11.  Titan Tour v2 (`titan-tour`)
+### 12. Titan Tour v2 (`titan-tour`)
 * **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-tour/`
-* Cinematic, interactive first-run onboarding tour utilizing Wayland **LayerShell overlay** mode:
-  - High-impact Liquid Glass 3-island Bento stage with smooth transitions.
-  - Interactive ZoneOSD dwell pods demonstrating pointer edge navigation.
-  - Real-time technical telemetry card displaying live kernel, CPU, and memory stats.
-  - Guided interactive introduction to ArchTitan keybindings, workspace workflows, and the developer ecosystem.
+* Cinematic first-run onboarding tour in Wayland LayerShell overlay mode featuring a 3-island Liquid Glass Bento stage, live hardware stats, and interactive keybinding/hotzone demos (`Super + F1`).
 
-### 12.  Titan Wallpaper Picker (`titan-wallpaper-picker`)
-* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-wallpaper-picker/`
-* Interactive wallpaper selection utility bound to `<kbd>Super</kbd> + <kbd>\\</kbd>`:
-  - Grid-based visual browser for system and user wallpapers.
-  - Integrates with `titan-wallpaper-restore` to persist chosen wallpapers across sessions and Hyprland reloads.
+### 13. Titan Wallpaper Picker & Adaptive Wallpaper (`titan-wallpaper-picker` & `titan-adaptive-wallpaper`)
+* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-wallpaper-picker/` & `subsystems/titan-adaptive-wallpaper/`
+* Grid-based wallpaper browser (<kbd>Super</kbd> + <kbd>\\</kbd>) paired with OKLab perceptual color-space theme adaptation (`titan-adaptive-wallpaper`) and sub-millisecond SHA-256 caching.
 
-### 13.  ArchTitan Guard (`archtitan-guard`)
-* **Lead:** `@GitGuru29` | **Location:** `subsystems/archtitan-guard/`
-* Hardened display manager and pacman transaction integrity guard:
-  - Intercepts package operations to prevent conflicting display managers or removal of core greeter components (`sddm-rise-theme`).
-  - Ensures seamless SDDM and Hyprland startup across live and installed environments.
+### 14. TitanFocus (`titan-focus`)
+* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-focus/`
+* Advisory-only, pure C++20/Qt6/QML developer attention and ergonomics engine with a 12-rule nudge engine, Wayland idle awareness, and a lazy LayerShell focus pill (<kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd>). Never throttles or signals user processes.
 
-### 14. TITAN Share (`titanshare-daemon`)
-* **Lead:** Teammate | **Location:** `subsystems/titan-share/`
-* Cross-platform peer-to-peer file sharing subsystem comprising a C++ mDNS Linux daemon and Jetpack Compose Android client:
-  - Dynamic path resolution: Root execution (`/var/lib/titanshare`), User (`~/.local/share/titanshare`), Fallback (`/tmp/titanshare`).
-  - Path traversal sanitization for received files and dedicated send staging folder (`send_to_android/`).
-  - Hardened systemd sandboxing (`ProtectSystem=strict`, `StateDirectory=titanshare`) with IPC pairing PIN output at `/run/titanshare/titanshare-pin.json`.
-  - Registered in THM v3.11 `ProtectedRegistry` to prevent freeze or OOM reclaim during active file transfers.
+### 15. BTRFS Snapshot Hook & ArchTitan Guard
+* **Lead:** `@GitGuru29` | **Location:** `airootfs/etc/pacman.d/hooks/` & `subsystems/archtitan-guard/`
+* Automated pre-transaction BTRFS snapshots (`/.snapshots/@pre-pacman-YYYYMMDD-HHMMSS`) with 10-snapshot retention and GRUB rollback entries via `grub-btrfs`, plus hardened SDDM/display-manager transaction integrity protection.
 
-### 15. ArchTitan Boot Ceremony & Splash (`archtitan-rise` & `archtitan`)
-* **Lead:** `@GitGuru29` | **Location:** `airootfs/usr/share/plymouth/themes/` & `airootfs/usr/local/bin/`
-* Cinematic boot experience engineered for high-impact first impressions and rapid daily startups:
-  - **One-Shot First-Boot Ceremony ("Rise, Titan."):** A custom Plymouth ceremony welcoming the user upon initial boot. Displays 10 chromatic glowing orbs calibrated to the exact ArchTitan palette (Titanium Ice White, Laser Cyan `#00D2FF`, Precision Sapphire `#0284C7`, Lavender `#9C8CFF`, and Soft Violet `#BD88FF`) curling into an orbit and descending smoothly onto a true typographic baseline of "Rise, Titan."
-  - **Atomic One-Shot Handover:** Governed by `archtitan-wait-rise` and `archtitan-firstboot-plymouth` to ensure the animation completes in ~5.5s before SDDM login, automatically records `/var/lib/archtitan/firstboot_done`, and permanently switches `plymouthd.conf` to the daily theme so daily boots never repeat the ceremony.
-  - **Daily Boot Splash (`archtitan`):** Clean, ambient ArchTitan insignia splash with zero delay (`ShowDelay=0`) for instant visual feedback on subsequent daily boots.
+### 16. ArchTitan Boot Ceremony & Splash (`archtitan-rise` & `archtitan`)
+* **Lead:** `@GitGuru29` | **Location:** `airootfs/usr/share/plymouth/themes/`
+* One-shot first-boot Plymouth ceremony (**"Rise, Titan."** with 10 chromatic glowing orbs and the new **ARCHTITAN OS** emblem), retiring atomically via `archtitan-wait-rise` and `archtitan-firstboot-plymouth` to the zero-delay daily splash (`archtitan`).
 
-### 16. 🚧 TitanFocus (`titan-focus`) — *Proposed*
-* **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-focus/` *(not yet created)*
-* **Status:** 🚧 Design proposal only — no code implemented. Review the plan before contributing.
-* Developer work optimization engine designed to assist with human-attention and break ergonomics:
-  - Advisory-only by design: observes and suggests, never signals, throttles, or suspends a process.
-  - 12-rule nudge engine (hydration, 20-20-20 eye strain, posture, focus blocks, context-switch thrash, long builds, agent completion, thermal pressure).
-  - Zero-cost presence detection via Wayland `ext-idle-notify-v1` v2 — no camera, no sensors, no polling loop.
-  - Uses local developer-context configuration signals.
-
-### 17. 🚧 Additional Subsystems (In Development)
+### 17. TITAN Share & Group Subsystems
+* **TITAN Share** (`subsystems/titan-share/`): Cross-platform C++ mDNS P2P file sharing daemon + Jetpack Compose Android app, integrated directly into Control Center and Settings.
 * **Auto GPU Switcher** (`subsystems/auto-gpu-switcher/`): Intelligent iGPU/dGPU dynamic switching.
-* **TITAN AI** (`subsystems/titan-ai/`): Unified C++ assistant — ChatGPT, Claude, Gemini and Google Search grounding via `titan-ai` or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> inside Kitty (runtime API keys only).
-* **TITAN Task Manager** (`subsystems/titan-task-manager/`): Advanced scheduling and resource tracking.
+* **TITAN AI** (`subsystems/titan-ai/`): Unified C++ assistant (ChatGPT, Claude, Gemini, Google Search) via `titan-ai` / `ai` or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> inside Kitty.
+* **TITAN Task Manager** (`subsystems/titan-task-manager/`): Advanced scheduling and process manager.
 * **TITAN Mirror** (`subsystems/titan-mirror/`): Wayland-native screen mirroring for mobile devices.
-* **TitanFocus** (`subsystems/titan-focus/`): 🚧 Developer work optimization engine — *proposal only, not yet implemented*.
 
 ---
 
-##  Desktop Environment & Keybindings
+## Desktop Environment & Keybindings
 
-ArchTitan uses an optimized Hyprland desktop with smooth bezier curves, subtle drop shadows, and responsive window grouping.
+ArchTitan uses an optimized Hyprland desktop with smooth bezier curves, subtle shadows, and responsive window grouping. Kitty terminal uses `shell .` so it respects your login shell (`fish` by default; switch freely to `bash` with `chsh -s /bin/bash`).
 
 ```mermaid
 mindmap
-  root((ArchTitan Desktop))
+  root((ArchTitan OS))
     Compositor
       Hyprland (v0.55+ Lua Configuration)
       Aquamarine VM Backend Support
       Overshot & Snappy Animations
       Multi-Workspace 1:1 Gesture Swiping
     HUD & Overlays
-      Dark Pill Waybar Status Panel
-      Titan QuickSettings Control Center
-      Titan Tour v2 Cinematic Onboarding
+      Waybar Status Panel
+      Titan Quick Settings & Titan Pulse
+      Titan Tour v2 Onboarding
       Titan Media HUD Dynamic Island
       Titan System Monitor Overlay
       Titan Zone OSD Hotzones
-      SwayNC / Desktop Notifications
+      TitanFocus Pill
     Launchers & Utilities
-      Rofi App Launcher
-      Titan Wallpaper Picker
-      Cliphist (Clipboard Manager)
+      Titan Spotlight & Titan Menu
+      Titan Package Manager (tpac / tpac-tui)
+      Titan Wallpaper Picker & TAW
       Calamares (launch-installer)
     Core Apps
-      Kitty (Fish + Starship)
-      Titan Browser (WebEngine)
+      Kitty (Fish / Bash + Starship)
+      Smart Browser Launcher (titan-browser-launch)
       ArchTitan Settings (Qt6)
       TitanFetch Glassmorphic HUD
 ```
 
-###  Essential Keybindings
+### Essential Keybindings
 
 | Shortcut | Action | Description |
 | :--- | :--- | :--- |
-| <kbd>Super</kbd> / <kbd>Super</kbd> + <kbd>Space</kbd> | App Launcher | Launches Rofi application menu |
-| <kbd>Super</kbd> + <kbd>F1</kbd> | Virtual Tour | Launches interactive cinematic tour (`titan-tour --force`) |
-| <kbd>Super</kbd> + <kbd>N</kbd> | Quick Settings | Opens Liquid Glass QuickSettings Control Center (`titan-quicksettings`) |
+| <kbd>Super</kbd> *(tap)* / <kbd>Super</kbd> + <kbd>Space</kbd> | Spotlight / Menu | Opens Titan Spotlight / Titan Menu command palette |
+| <kbd>Super</kbd> + <kbd>F1</kbd> | Virtual Tour | Launches interactive onboarding tour (`titan-tour --force`) |
+| <kbd>Super</kbd> + <kbd>N</kbd> | Control Center | Opens Titan Quick Settings & Titan Pulse (`titan-quicksettings --toggle`) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> | System Monitor | Toggles Titan System Monitor sidebar (`titan-sysmon --toggle`) |
 | <kbd>Super</kbd> + <kbd>M</kbd> | Media HUD | Toggles Dynamic Island media overlay (`titan-media-hud --toggle`) |
-| <kbd>Super</kbd> + <kbd>\\</kbd> / <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>\\</kbd> | Wallpaper Picker | Opens grid-based wallpaper selector (`titan-wallpaper-picker`) |
-| <kbd>Super</kbd> + <kbd>Return</kbd> | Terminal | Opens Kitty terminal with Fish shell |
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> *(inside Kitty)* | TITAN AI Search | Opens a new Kitty window with a search prompt (ChatGPT/Claude/Gemini/Google Search via the C++ engine) |
-| <kbd>Super</kbd> + <kbd>W</kbd> | Titan Browser | Launches first-party sandboxed TitanBrowser |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | TitanFocus | Toggles advisory focus pill (`titan-focus --toggle`) |
+| <kbd>Super</kbd> + <kbd>\\</kbd> | Wallpaper Picker | Opens grid-based wallpaper selector (`titan-wallpaper-picker`) |
+| <kbd>Super</kbd> + <kbd>Return</kbd> | Terminal | Opens Kitty terminal (respects user login shell — Fish default / Bash supported) |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> *(in Kitty)* | TITAN AI Search | Launches TITAN AI search prompt inside Kitty |
+| <kbd>Super</kbd> + <kbd>W</kbd> | Web Browser | Launches Titan Browser or installed browser fallback (`titan-browser-launch`) |
 | <kbd>Super</kbd> + <kbd>,</kbd> | ArchTitan Settings | Opens unified System Settings panel |
 | <kbd>Super</kbd> + <kbd>E</kbd> | File Manager | Opens Ranger terminal file manager |
-| <kbd>Super</kbd> + <kbd>P</kbd> / <kbd>Fn</kbd> + <kbd>P</kbd> | Power Profile Toggle | Cycles system power profiles (Power Saver ➔ Balanced ➔ Performance) |
-| <kbd>Super</kbd> + <kbd>V</kbd> | Clipboard History | Opens clipboard history picker (`cliphist` + `rofi`) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> / <kbd>Print</kbd> | Screenshot | Area snip copied to clipboard (`grim` + `slurp`) |
+| <kbd>Super</kbd> + <kbd>P</kbd> / <kbd>Fn</kbd> + <kbd>P</kbd> | Power Profile | Cycles hardware-aware power profiles (`Power Saver` ➔ `Balanced` ➔ `Performance`) |
+| <kbd>Super</kbd> + <kbd>V</kbd> | Clipboard History | Opens clipboard history picker (`titan-spotlight --clipboard`) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> / <kbd>Print</kbd> | Screenshot | Interactive area snip copied to clipboard (`grim` + `slurp`) |
 | <kbd>Ctrl</kbd> + <kbd>Super</kbd> + <kbd>V</kbd> | Volume Mixer | Launches PipeWire volume control (`pavucontrol`) |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Esc</kbd> | Task Manager | Launches terminal task monitor (`btop`) |
-| <kbd>Super</kbd> + <kbd>L</kbd> | Lock Screen | Locks session with Catppuccin glass theme (`hyprlock`) |
+| <kbd>Super</kbd> + <kbd>L</kbd> | Lock Screen | Locks session (`hyprlock`; disabled on live ISO) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Suspend | Suspends system to RAM |
 | <kbd>Super</kbd> + <kbd>Q</kbd> | Close Window | Closes active window |
-| <kbd>Super</kbd> + <kbd>F</kbd> | Fullscreen | Toggles fullscreen mode |
-| <kbd>Super</kbd> + <kbd>D</kbd> | Maximize | Toggles maximized mode with gaps |
+| <kbd>Super</kbd> + <kbd>F</kbd> / <kbd>Super</kbd> + <kbd>D</kbd> | Fullscreen / Maximize | Toggles fullscreen or maximized with gaps |
 | <kbd>Super</kbd> + <kbd>I</kbd> | System Installer | Launches Calamares on live media / Settings on installed OS |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd> | Power Menu | Opens Titan Power Menu overlay |
 
-### 👆 Touchpad Gestures & Pointer Hot-Zones
+### Touchpad Gestures & Pointer Hotzones
 
 | Interaction | Trigger | Action |
 | :--- | :--- | :--- |
-| **Touchpad 3-Finger / 4-Finger Horizontal** | Swipe Left / Right | 1:1 discrete relative workspace stepping (`r+1` / `r-1`) |
-| **Touchpad 3-Finger Down** | Swipe Down | Closes active window |
-| **Touchpad 3-Finger Up** | Swipe Up | Opens App Launcher menu |
-| **Touchpad 4-Finger Up** | Swipe Up | Toggles special scratchpad workspace (`magic`) |
-| **Hotzone Left Edge Midpoint** | Pointer Dwell (250ms) | Toggles Titan System Monitor overlay (`titan-sysmon --toggle`) |
+| **3-Finger Horizontal** | Swipe Left / Right | 1:1 continuous workspace stepping |
+| **3-Finger Down** | Swipe Down | Closes active window |
+| **3-Finger Up** | Swipe Up | Opens App Overview / Launcher |
+| **4-Finger Up** | Swipe Up | Toggles special scratchpad workspace (`magic`) |
+| **4-Finger Down** | Swipe Down | Show Desktop toggle |
+| **Hotzone Left Edge Midpoint** | Pointer Dwell (250 ms) | Toggles Titan System Monitor overlay (`titan-sysmon --toggle`) |
 | **Hotzone OSD Feedback** | Screen Edge / Corner | Displays radial dwell countdown ring before action fires |
 
 ---
 
-##  Building the Live ISO
+## Building the Live ISO
 
 ArchTitan is built using the official Arch Linux `archiso` suite.
 
 ### Prerequisites
 
-An Arch Linux host system with `archiso`, `base-devel`, `cmake`, `qt6-base`, and `qt6-webengine` installed:
+An Arch Linux host system with `archiso`, `base-devel`, `cmake`, and `qt6-base` / `qt6-declarative` installed:
 ```bash
-sudo pacman -S archiso git base-devel cmake qt6-base qt6-webengine
+sudo pacman -S archiso git base-devel cmake qt6-base qt6-declarative qt6-wayland python
 ```
 
 ### Build Workflow
@@ -320,19 +311,19 @@ sequenceDiagram
     M->>P: Pull packages defined in packages.x86_64
     P-->>M: Base rootfs generated
     M->>C: Execute profiledef.sh customizations
-    C->>C: Compile Titan tools (Browser, Settings, THM, Fetch, Media HUD, Sandbox)
-    C->>C: Install Hyprland configs, Waybar, fonts & themes
+    C->>C: Install Titan apps, Wayland overlays, tpac/titanpkg & configs
+    C->>C: Seed local tpac DB & install Hyprland, Waybar, fonts & themes
     C-->>M: airootfs assembled
-    M->>M: SquashFS compression (zstd, 2 CPU limit) & EFI image packing
+    M->>M: SquashFS compression (zstd) & EFI/GRUB image packing
     M-->>U: Output: out/archtitan-YYYY.MM.DD-x86_64.iso
 ```
 
 ### Build Commands
 
 ```bash
-# Clone the repository
-git clone https://github.com/GitGuru29/archtitan-os.git
-cd archtitan-os
+# Clone the repository (with public submodules such as subsystems/titan-pm)
+git clone --recurse-submodules https://github.com/GitGuru29/ArchTitan-OS.git
+cd ArchTitan-OS
 
 # Clean previous build artifacts
 sudo rm -rf tmp-work out
@@ -341,11 +332,11 @@ sudo rm -rf tmp-work out
 sudo mkarchiso -v -w tmp-work/ -o out/ ./
 ```
 
-The generated `.iso` will be placed in the `out/` directory.
+The generated `.iso` is placed in the `out/` directory.
 
 ---
 
-##  Installation & Testing
+## Installation & Testing
 
 ### 1. Bare Metal Installation
 1. Flash the generated ISO to a USB flash drive using `dd`, BalenaEtcher, or Rufus:
@@ -354,20 +345,20 @@ The generated `.iso` will be placed in the `out/` directory.
    ```
 2. Boot the target machine in **UEFI mode** (disable Secure Boot).
 3. On the live desktop, launch the **Calamares Graphical Installer** (<kbd>Super</kbd> + <kbd>I</kbd>).
-4. Follow the step-by-step partition and user setup wizards to complete the installation.
+4. Follow the step-by-step partition and user setup wizards to complete installation.
+5. After installation, keep both Arch packages and ArchTitan OS apps up to date with:
+   ```bash
+   update          # runs pacman -Syu + tpac -Syu
+   tpac-tui        # interactive terminal UI for Titan packages
+   ```
 
 ### 2. QEMU / KVM Quick Runner
 Use the bundled `run-vm.sh` script (with ISO auto-detection in `out/` or `Downloads/`) to test live or installed builds in QEMU:
 
 ```bash
-# Boot the live ISO
-./run-vm.sh
-
-# Boot from installed qcow2 virtual disk
-./run-vm.sh --disk
-
-# Wipe disk and perform fresh reinstall
-./run-vm.sh --fresh
+./run-vm.sh          # Boot the live ISO
+./run-vm.sh --disk   # Boot from installed qcow2 virtual disk
+./run-vm.sh --fresh  # Wipe disk and perform fresh reinstall
 ```
 
 ### 3. VirtualBox Configuration
@@ -378,26 +369,27 @@ When testing inside VirtualBox, ensure the following VM settings are enabled to 
 
 ---
 
-##  Team Structure & Subsystem Ownership
+## Team Structure & Subsystem Ownership
 
-ArchTitan is developed as a modular group project with 4 members. The repository is organized into core OS components at the root and dedicated subsystem packages in `subsystems/`.
-
-### Core OS Components vs. Subsystems
+ArchTitan is developed as a modular group project organized into core OS components at the root and dedicated subsystem packages in `subsystems/`.
 
 | Component | Category | Owner | Status | Directory |
 | :--- | :--- | :--- | :--- | :--- |
+| **Titan Package Manager (`tpac`)** | Ecosystem PM | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-pm/` |
 | **Titan Hardware Manager** | Core Daemon | @GitGuru29 (Lead) | 🟢 Shipped (v3.11) | `titan-hwm-v3/` & `subsystems/titan-hwm/` |
 | **ArchTitan Settings** | Core App | @GitGuru29 (Lead) | 🟢 Shipped | `archtitan-settings/` |
-| **Titan Browser** | Core App | @GitGuru29 (Lead) | 🟢 Shipped | `titan-browser-source/` |
-| **Titan Sandbox** | Core Subsystem | @GitGuru29 (Lead) | 🟢 Shipped | `sandbox/` & `subsystems/titan-sandbox/` |
+| **Titan Browser** | Core App | @GitGuru29 (Lead) | 🟡 Under Modification | Archived at tag `archive/titan-browser` |
+| **Titan Sandbox & AUR Shield** | Core Subsystem | @GitGuru29 (Lead) | 🟢 Shipped | `sandbox/` & `subsystems/titan-sandbox/` |
 | **TitanFetch** | Core Utility | @GitGuru29 (Lead) | 🟢 Shipped | `titanfetch-src/` & `subsystems/titan-fetch/` |
-| **Titan Media HUD** | Companion App | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-media-hud/` |
+| **Titan Quick Settings / Control Center** | Desktop Drawer | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-quicksettings/` |
 | **Titan System Monitor** | System Overlay | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-sysmon/` |
+| **Titan Media HUD** | Companion App | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-media-hud/` |
 | **Titan Hotzones & Zone OSD** | Interaction Daemon | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-hotzones/` |
-| **Titan Quick Settings** | Desktop Drawer | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-quicksettings/` |
+| **Titan Menu & Spotlight** | Launchers | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-menu/`, `subsystems/titan-spotlight/` |
 | **Titan Tour v2** | Onboarding HUD | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-tour/` |
 | **Titan Design Language (TDL)** | UI Library | @GitGuru29 (Lead) | 🟢 Shipped | `titan-ui/` |
-| **Titan Wallpaper Picker** | Desktop Utility | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-wallpaper-picker/` |
+| **Titan Wallpaper Picker & TAW** | Desktop Utilities | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-wallpaper-picker/`, `subsystems/titan-adaptive-wallpaper/` |
+| **TitanFocus** | Ergonomics Engine | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-focus/` |
 | **ArchTitan Guard** | Security Enforcer | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/archtitan-guard/` |
 | **Titan Boot Ceremony & Splash** | Boot Experience | @GitGuru29 (Lead) | 🟢 Shipped | `airootfs/usr/share/plymouth/themes/` |
 | **BTRFS Snapshot Hook** | Safety Feature | @GitGuru29 (Lead) | 🟢 Shipped | `airootfs/etc/pacman.d/hooks/` |
@@ -409,99 +401,104 @@ ArchTitan is developed as a modular group project with 4 members. The repository
 
 ---
 
-## 🚨 Repository Rules & Contribution Guidelines
+## Repository Rules & Contribution Guidelines
 
-> **⚠️ All team members must review and adhere to these guidelines before submitting changes.**
+> **All team members must review and adhere to these guidelines before submitting changes.**
 
-### 🔒 Branch Protection & Pull Requests
-
+### Branch Protection & Pull Requests
 - The `main` branch is protected. Direct commits are restricted.
 - All contributions must be submitted via a **Pull Request (PR)** targeting `main`.
 - PRs require at least **1 review and approval** from `@GitGuru29` before merging.
 - Contributors must work exclusively within their assigned `subsystems/<name>/` directories.
 
-### 🛡️ Protected OS Core Files (`CODEOWNERS`)
-
-Changes affecting base OS configurations and core tooling require explicit review by `@GitGuru29`:
+### Protected OS Core Files (`CODEOWNERS`)
 
 | Protected Path | Purpose |
 | :--- | :--- |
 | `airootfs/` | Rootfs overlay (systemd units, dotfiles, desktop configs, binary overlays) |
 | `archtitan-settings/` | ArchTitan Settings application source |
-| `titan-browser-source/` | Titan Browser source and resources |
-| `titan-hwm-v3/` | Titan Hardware Manager v3 source (C++17 core/CLI, C++20 bench harness) |
+| `titan-hwm-v3/` | Titan Hardware Manager private submodule |
 | `titanfetch-src/` | TitanFetch utility source |
 | `titan-ui/` | Titan Design Language (TDL) component library & tokens |
 | `sandbox/` | Titan Sandbox daemon & policy parser source |
-| `subsystems/titan-hotzones/` | Hot-zone pointer dwell daemon & Zone OSD source |
+| `subsystems/titan-pm/` | Titan Package Manager (`tpac` / `titanpkg`) submodule |
+| `subsystems/titan-hotzones/` | Hotzone pointer dwell daemon & Zone OSD source |
 | `subsystems/titan-sysmon/` | System Monitor layer-shell overlay source |
 | `subsystems/titan-quicksettings/` | Liquid Glass QuickSettings Control Center source |
 | `subsystems/titan-tour/` | Titan Tour v2 LayerShell onboarding overlay source |
 | `efiboot/` & `grub/` | EFI & GRUB bootloader configurations |
 | `packages.x86_64` | Package manifest for live ISO generation |
-| `pacman.conf` | Pacman package manager and custom repository configuration |
+| `pacman.conf` | Pacman package manager and repository configuration |
 | `profiledef.sh` | Archiso build profile definitions and permissions |
 | `install.sh` & `run-vm.sh` | Host installer and QEMU virtual test harness |
 | `.github/` | CI/CD automation workflows and repository governance |
 
-### 🏷️ Commit Message Format
+### Commit Message Format
 
 ```
 <type>(<scope>): <short description>
 
 Examples:
-  feat(titan-browser): add native Qt6 directory picker for download location
-  fix(settings): implement universal power profile cycling hotkey
+  feat(titan-pm): add interactive tpac-tui terminal package manager
+  fix(settings): synchronize power profiles via UPower D-Bus
   feat(titan-media-hud): add async album art caching and MPRIS seeker
-  docs(readme): update system architecture and core components guide
+  docs(wiki): update branding and documentation across all wiki pages
 ```
 
 ---
 
-##  Documentation & Resources
+## Documentation & Resources
 
-Comprehensive guides and technical documentation are available on the [ArchTitan OS Wiki](https://github.com/GitGuru29/archtitan-os/wiki):
+Comprehensive guides and technical documentation are available on the [ArchTitan OS Wiki](https://github.com/GitGuru29/ArchTitan-OS/wiki):
 
 | Topic | Description | Link |
 | :--- | :--- | :--- |
-| **System Architecture** | Subsystem layers, D-Bus IPC, and kernel interfaces | [Architecture Guide](https://github.com/GitGuru29/archtitan-os/wiki/Architecture) |
+| **System Architecture** | Subsystem layers, D-Bus IPC, and kernel interfaces | [Architecture Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Architecture) |
+| **Titan Package Manager (`tpac`)** | CLI, `tpac-tui`, signed `.tpkg` updates, and publishing | [Titan Package Manager](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Package-Manager) |
 | **Design System (TDL)** | Tokens, components, icon policy & consistency tooling | [`titan-ui/README.md`](titan-ui/README.md) |
-| **Building the ISO** | Archiso compilation steps and dependency handling | [Build Documentation](https://github.com/GitGuru29/archtitan-os/wiki/Building-the-ISO) |
-| **Installation Guide** | UEFI partitioning, live environment, and dual-booting | [Installation Manual](https://github.com/GitGuru29/archtitan-os/wiki/Installation-Guide) |
-| **Hardware Manager** | Autonomous background resource management CLI & service guide | [THM Documentation](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Hardware-Manager) |
-| **Titan Sandbox** | Namespaces, capability drops, and TOML policies | [Sandbox Manual](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Sandbox) |
-| **Titan Browser** | Qt6 WebEngine browser and sandboxing guide | [Titan Browser Guide](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Browser) |
-| **ArchTitan Settings** | System control center and THM profile manager | [Settings Manual](https://github.com/GitGuru29/archtitan-os/wiki/ArchTitan-Settings) |
-| **Titan Media HUD** | Dynamic Island overlay and power menu | [Media HUD Guide](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Media-HUD) |
-| **Titan System Monitor** | Real-time layer-shell telemetry HUD with THM v3 IPC streaming | [`subsystems/titan-sysmon/`](subsystems/titan-sysmon/) |
-| **Titan Hotzones & OSD** | Edge & corner cursor dwell daemon and OSD visualizer | [`subsystems/titan-hotzones/README.md`](subsystems/titan-hotzones/README.md) |
-| **Titan Quick Settings** | Liquid Glass Control Center with Wi-Fi, Bluetooth, Audio, Display, DND & MPRIS | [`subsystems/titan-quicksettings/`](subsystems/titan-quicksettings/) |
-| **Titan Tour** | Cinematic LayerShell interactive onboarding walkthrough | [`subsystems/titan-tour/`](subsystems/titan-tour/) |
-| **Titan Share** | P2P file sharing daemon, Android client & storage layout | [Titan Share Guide](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Share) |
-| **TitanFocus** | Developer work optimization engine — design proposal (not implemented) | [Wiki Page (planned)](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Focus) · [Design Notes](https://github.com/GitGuru29/archtitan-os/wiki/Titan-Focus#design-notes) |
-| **Desktop Environment** | Hyprland config, Waybar widgets, and themes | [Desktop Configuration](https://github.com/GitGuru29/archtitan-os/wiki/Desktop-Environment) |
-| **Developer Guide** | Subsystem development and contributor standards | [Developer Guide](https://github.com/GitGuru29/archtitan-os/wiki/Developer-Guide) |
+| **Building the ISO** | Archiso compilation steps and dependency handling | [Build Documentation](https://github.com/GitGuru29/ArchTitan-OS/wiki/Building-the-ISO) |
+| **Installation Guide** | UEFI partitioning, live environment, and VM setup | [Installation Manual](https://github.com/GitGuru29/ArchTitan-OS/wiki/Installation-Guide) |
+| **Boot Ceremony & Splash** | "Rise, Titan." first-boot ceremony and daily Plymouth splash | [Boot Ceremony & Splash](https://github.com/GitGuru29/ArchTitan-OS/wiki/Boot-Ceremony-and-Splash) |
+| **Hardware Manager** | Autonomous background resource management CLI & service guide | [THM Documentation](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Hardware-Manager) |
+| **Titan Sandbox** | Namespaces, Landlock LSM, seccomp-BPF, and AUR shield | [Sandbox Manual](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Sandbox) |
+| **Titan Quick Settings** | Redesigned Control Center, Titan Pulse, Titan Share & Calendar | [Quick Settings Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-QuickSettings) |
+| **Titan System Monitor** | Real-time layer-shell telemetry HUD with zero idle overhead | [System Monitor Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Sysmon) |
+| **Titan Menu** | Keyboard-first command palette & shortcut cheat sheet | [Titan Menu Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Menu) |
+| **Titan Media HUD** | Dynamic Island overlay and power menu | [Media HUD Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Media-HUD) |
+| **Titan Hotzones & OSD** | Edge & corner cursor dwell daemon and OSD visualizer | [Hotzones Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Hotzones) |
+| **Titan Tour v2** | Cinematic LayerShell interactive onboarding walkthrough | [Titan Tour Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Tour) |
+| **Titan Wallpaper Picker & TAW** | Visual wallpaper gallery and OKLab adaptive wallpaper engine | [Wallpaper Picker](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Wallpaper-Picker) · [TAW](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Adaptive-Wallpaper) |
+| **TitanFocus** | Advisory developer focus & ergonomics engine | [TitanFocus Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Focus) |
+| **Titan Browser** | Archive reference & next-gen browser integration notes | [Titan Browser Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Browser) |
+| **ArchTitan Settings** | System control center and D-Bus power profile manager | [Settings Manual](https://github.com/GitGuru29/ArchTitan-OS/wiki/ArchTitan-Settings) |
+| **TitanFetch** | Sub-millisecond CLI & Glassmorphic HUD system info utility | [TitanFetch Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/TitanFetch) |
+| **Titan Share** | P2P file sharing daemon, Android client & storage layout | [Titan Share Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Titan-Share) |
+| **Desktop Environment** | Hyprland config, Waybar, shells, and keybindings | [Desktop Configuration](https://github.com/GitGuru29/ArchTitan-OS/wiki/Desktop-Environment) |
+| **Developer Guide** | Repo layout, TDL rules, and contributor standards | [Developer Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Developer-Guide) |
+| **Roadmap & Status** | Implementation matrix and release milestones | [Roadmap & Status](https://github.com/GitGuru29/ArchTitan-OS/wiki/Roadmap-and-Status) |
+| **Troubleshooting** | ISO builds, VMs, shell switching, and daemon diagnostics | [Troubleshooting Guide](https://github.com/GitGuru29/ArchTitan-OS/wiki/Troubleshooting) |
 
 ---
 
-##  License
+## License
 
 - **ArchTitan OS (general project files):** Licensed under the **[Apache License 2.0](LICENSE)**.
 - **Titan Hardware Manager (THM — private submodule `titan-hwm-v3/`):** **Proprietary — All Rights Reserved.** Source code, internal documentation, and future development of THM are maintained privately; no open-source license or patent grant is provided for the private THM codebase.
 - **Upstream & Third-Party Software:** Arch Linux and bundled upstream packages remain subject to their respective licenses.
 
 <br />
+
 ---
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/GitGuru29/archtitan-os/main/assets/logo.png" alt="ArchTitan OS Logo" width="120" />
+<img src="assets/logo.png" alt="ArchTitan OS Logo" width="150" />
 
 ### **ArchTitan OS**
-*High-Performance Wayland Linux Distribution*
+*Rise, Titan. — High-Performance Wayland Linux Distribution*
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://raw.githubusercontent.com/GitGuru29/archtitan-os/main/LICENSE)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![THM License](https://img.shields.io/badge/THM_License-Proprietary-red.svg)](#license)
-[![GitHub](https://img.shields.io/badge/GitHub-archtitan--os-181717?logo=github)](https://github.com/GitGuru29/archtitan-os)
+[![GitHub](https://img.shields.io/badge/GitHub-ArchTitan--OS-181717?logo=github)](https://github.com/GitGuru29/ArchTitan-OS)
 
 </div>

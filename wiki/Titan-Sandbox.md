@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Titan Sandbox & AUR Malware Shield
 
 **Titan Sandbox** is ArchTitan OS's defense-in-depth application isolation and **4-Layer AUR Supply-Chain Malware Shield**. Built natively in C++20 on top of Linux kernel security primitives (namespaces, Landlock LSM, seccomp-BPF, capability drops, and environment scrubbing), it protects the host OS from both compromised desktop applications and malicious AUR packages.
@@ -23,7 +27,7 @@ flowchart TD
 ```
 
 ### Layer 1 — Hardened `titan-sandboxd` v2 Engine
-- **Unprivileged Linux Namespaces**: Mount (`MS_REC | MS_PRIVATE` to prevent propagation), PID, User (parent↔child `pipe2` sync eliminating `uid_map` races), IPC, UTS, and optional Network (`CLONE_NEWNET`).
+- **Unprivileged Linux Namespaces**: Mount (`MS_REC | MS_PRIVATE`), PID, User (parent↔child `pipe2` sync), IPC, UTS, and optional Network (`CLONE_NEWNET`).
 - **Secret & Persistence Path Masking**: Hard-coded over-mount masking (`tmpfs`/RO or `/dev/null`) of **27 sensitive `$HOME` locations** (`.ssh`, `.gnupg`, `.aws`, `.kube`, `.docker`, `.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.password-store`, keyrings, `.config/systemd`, `.config/autostart`, `.config/hypr`, `.config/fish`, `.bashrc`/`.zshrc`/`.profile`, and browser profiles).
 - **Zero Raw Host D-Bus Exposure**: Never bind-mounts `/run/user`. Desktop policies surgically forward only `WAYLAND_DISPLAY` and `pipewire-0` / `pulse/native`, blocking D-Bus escapes (`org.freedesktop.systemd1`).
 - **Linux Landlock LSM**: Runtime ABI detection (`landlock_create_ruleset` / `landlock_restrict_self`) adds filesystem allowlisting even if mount boundaries were bypassed.
@@ -35,7 +39,7 @@ flowchart TD
 titan-aur-build <aur-package-name | /path/to/pkgbuild-dir> [--no-install] [--keep-build]
 ```
 1. Stages the AUR repo in an ephemeral directory and runs `titan-aur-scan`.
-2. Runs `makepkg --verifysource --nodeps` to fetch and checksum-verify sources without executing `prepare()`/`build()`/`package()`.
+2. Runs `makepkg --verifysource --nodeps` to fetch and checksum-verify sources without executing build scripts.
 3. Executes `makepkg` inside `titan-sandboxd /etc/titan-sandbox/policies/aur-build.toml` (**completely offline via `CLONE_NEWNET`, zero `$HOME`, fail-closed**).
 4. Audits the produced `.pkg.tar.*` archive, creates a best-effort Btrfs Snapper pre-install snapshot, installs via `pacman -U`, and adds new executables to `/etc/titan-sandbox/aur-quarantine.list`.
 
@@ -73,7 +77,7 @@ titan-exec-hook --untrust my-aur-app
 | `aur-build.toml` | Sandboxed `makepkg` builds | Offline | None | `aur-build` | **Yes** |
 | `aur-untrusted.toml` | Auto-quarantined AUR binaries | Offline | Wayland + PipeWire | `strict` | **Yes** |
 | `unknown.toml` | Unclassified binaries | Offline | None | `strict` | **Yes** |
-| `browser.toml` | TitanBrowser, Chromium, Firefox, Brave | Online | Wayland + PipeWire | `medium` | **Yes** |
+| `browser.toml` | `titan-browser-launch`, Titan Browser, Firefox, Chromium, Brave | Online | Wayland + PipeWire | `medium` | **Yes** |
 | `general-gui.toml` | File managers, desktop GUI utilities | Offline | Wayland + PipeWire | `medium` | No |
 | `media.toml` | MPV, VLC, Spotify | Online | Wayland + PipeWire | `medium` | No |
 | `system-dev.toml` | Compilers, editors, Kitty | Offline | Wayland only | `low` | No |

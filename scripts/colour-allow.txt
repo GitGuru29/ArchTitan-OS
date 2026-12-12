@@ -17,7 +17,6 @@ airootfs/usr/share/qt5ct/colors/
 # system's Material/wallpaper-derived colours (terminal data, not a TDL surface).
 .config/kitty/current-theme.conf
 # Brand search/shortcut tile icons in newtab
-titan-browser-source/src/newtabwidget.cpp
 
 # ── Pending migration (tracked) ────────────────────────────────────────────
 # Pre-existing WIP lock screens (pending migration)

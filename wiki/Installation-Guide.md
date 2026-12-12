@@ -1,6 +1,10 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # Installation Guide
 
-ArchTitan ships as a UEFI-only live ISO. Installation uses **Calamares** — a graphical installer preconfigured for ArchTitan branding, BTRFS/ext4 partitioning, and desktop customization.
+ArchTitan OS ships as a UEFI-only live ISO. Installation uses **Calamares** — a graphical installer preconfigured for ArchTitan branding, BTRFS/ext4 partitioning, Fish default user shell, and desktop services.
 
 ---
 
@@ -31,14 +35,14 @@ Use [Balena Etcher](https://etcher.balena.io/) or [Rufus](https://rufus.ie/) in 
 
 1. Boot from USB in UEFI mode.
 2. SDDM loads the ArchTitan theme; the live user session starts Hyprland automatically.
-3. You can launch Calamares anytime with **Super + I** or via the desktop shortcut **Install ArchTitan OS**.
+3. Launch Calamares anytime with **Super + I** or via the desktop shortcut **Install ArchTitan OS**.
 
 ### Live session notes
 
 - **Screen lock is disabled** on the live ISO (`Super + L` does nothing) to prevent lockout without a known password.
 - Default live credentials follow archiso conventions (`archtitan:archtitan`).
 - `sudo` is passwordless for the live user.
-- **`launch-installer` Helper**: Launching Calamares executes `/usr/local/bin/launch-installer`, which automatically detects the active Wayland socket, sets `XDG_RUNTIME_DIR`, grants `xhost` display access for root, and invokes Calamares under appropriate display privileges.
+- **`launch-installer` Helper**: Launching Calamares executes `/usr/local/bin/launch-installer`, which detects the active Wayland socket, sets `XDG_RUNTIME_DIR`, grants display access for root, and launches Calamares cleanly.
 
 ---
 
@@ -50,9 +54,9 @@ Use [Balena Etcher](https://etcher.balena.io/) or [Rufus](https://rufus.ie/) in 
 | **Location** | Timezone, locale, keyboard |
 | **Keyboard** | Layout confirmation |
 | **Partitions** | Manual or guided partitioning (BTRFS supported with `@` subvolumes) |
-| **Users** | Create username, password, hostname |
+| **Users** | Create username, password, hostname (default login shell: `/usr/bin/fish`; switchable anytime via `chsh`) |
 | **Summary** | Review before install |
-| **Install** | Copy squashfs, configure bootloader, mkinitcpio |
+| **Install** | Copy squashfs, enable `power-profiles-daemon` & core services, configure bootloader and `mkinitcpio` |
 
 After completion, reboot and remove the USB drive.
 
@@ -60,11 +64,20 @@ After completion, reboot and remove the USB drive.
 
 ## Post-Install First Boot
 
-1. SDDM presents the ArchTitan login theme.
-2. Hyprland starts with default user configuration from `/etc/skel/`.
-3. Titan Hardware Manager enables on graphical session start.
-4. Copy or customize configs in `~/.config/hypr/`, `~/.config/waybar/`, `~/.config/titan-hwm/`.
-5. Launch **ArchTitan Settings** (<kbd>Super</kbd> + <kbd>Space</kbd> -> search `titan-settings`) to configure monitor layouts, themes, and THM profiles.
+1. The **"Rise, Titan."** one-shot Plymouth boot ceremony plays once and automatically retires to the instant daily splash.
+2. SDDM presents the ArchTitan login theme.
+3. Hyprland starts with default user configuration from `/etc/skel/` and launches **Titan Tour v2** once.
+4. Keep both Arch Linux and ArchTitan OS packages updated:
+   ```bash
+   update          # Runs sudo pacman -Syu && sudo tpac -Syu
+   tpac-tui        # Interactive terminal UI for ArchTitan packages
+   ```
+5. Open **Control Center** (<kbd>Super</kbd> + <kbd>N</kbd>) or **ArchTitan Settings** (<kbd>Super</kbd> + <kbd>,</kbd>) to configure Wi-Fi, Bluetooth, Power Profiles, displays, and themes.
+6. **Switching login shell (Fish ↔ Bash):** Kitty uses `shell .` to respect your login shell automatically:
+   ```bash
+   chsh -s /bin/bash    # Switch to Bash (takes effect on next login)
+   chsh -s /usr/bin/fish # Switch back to Fish
+   ```
 
 ### Optional: Android development stack
 
@@ -105,12 +118,12 @@ VirtualBox requires explicit settings or Hyprland will fail to start:
 
 | Setting | Value |
 | :--- | :--- |
-| System → Motherboard → Enable EFI | ✅ Checked |
+| System → Motherboard → Enable EFI | Checked |
 | Display → Video Memory | 128 MB minimum |
-| Display → Enable 3D Acceleration | ✅ Checked |
+| Display → Enable 3D Acceleration | Checked |
 | Display → Graphics Controller | VMSVGA |
 
-Hyprland automatically detects virtualized environments and applies `AQ_NO_MODIFIERS=1` and `no_hardware_cursors = true` for hardware cursor compatibility. Guest additions (`virtualbox-guest-utils`) are included in `packages.x86_64`.
+Hyprland automatically detects virtualized environments and applies `AQ_NO_MODIFIERS=1` and `no_hardware_cursors = true` for cursor compatibility. Guest additions (`virtualbox-guest-utils`) are included in `packages.x86_64`.
 
 ---
 
@@ -128,7 +141,7 @@ Calamares `partition.conf` in `airootfs/etc/calamares/modules/` defines ArchTita
 
 ## Bootloader
 
-GRUB is the default bootloader, configured for clean standard default text console output (`terminal_output console`, `gfxmode="auto"`) with unicode font support (`unicode.pf2`) on the live ISO.
+GRUB is the default bootloader, configured for clean text console output (`terminal_output console`, `gfxmode="auto"`) with unicode font support (`unicode.pf2`) on the live ISO.
 
 After kernel updates on an installed system:
 
@@ -141,8 +154,9 @@ sudo grub-mkconfig -o /boot/grub/grub.cfg
 
 ## Next Steps
 
-- [Desktop Environment](Desktop-Environment) — keybindings, Waybar, and customization
-- [Titan Browser](Titan-Browser) — first-party web browser guide
-- [ArchTitan Settings](ArchTitan-Settings) — system control center usage
-- [Titan Hardware Manager](Titan-Hardware-Manager) — tune workload profiles
-- [Troubleshooting](Troubleshooting) — black screen, audio, display socket issues
+- [Titan Package Manager (`tpac`)](Titan-Package-Manager) — updating ArchTitan apps & using `tpac-tui`
+- [Desktop Environment](Desktop-Environment) — keybindings, Waybar, shells, and customization
+- [Titan Quick Settings](Titan-QuickSettings) — Control Center, Titan Pulse, Titan Share, and Calendar
+- [ArchTitan Settings](ArchTitan-Settings) — system control center and power profiles
+- [Titan Hardware Manager](Titan-Hardware-Manager) — background resource orchestration
+- [Troubleshooting](Troubleshooting) — black screen, shell switching, power profiles, and daemons

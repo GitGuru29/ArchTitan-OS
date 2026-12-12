@@ -134,7 +134,7 @@ is_trusted_system_app() {
             return 0
             ;;
         # File managers & browsers (use internal sandboxes + xdg-desktop-portal)
-        dolphin|nautilus|thunar|pcmanfm|ranger|firefox|firefox-developer-edition|chromium|brave|google-chrome|falkon|titanbrowser|titan-browser)
+        dolphin|nautilus|thunar|pcmanfm|ranger|firefox|firefox-developer-edition|chromium|brave|google-chrome|falkon|titanbrowser|titan-browser|titan-browser-launch)
             return 0
             ;;
     esac

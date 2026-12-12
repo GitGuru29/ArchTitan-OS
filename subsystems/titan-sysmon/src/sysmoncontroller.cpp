@@ -1,17 +1,25 @@
 #include "sysmoncontroller.hpp"
 
 #include <QByteArray>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDBusVariant>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QStorageInfo>
 #include <QStringList>
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <functional>
 
 namespace {
 
@@ -40,6 +48,15 @@ double clampPct(double v)
     return std::clamp(v, 0.0, 100.0);
 }
 
+QString ppdIdToLabel(const QString &raw)
+{
+    const QString s = raw.trimmed().toLower();
+    if (s == QLatin1String("performance")) return QStringLiteral("Performance");
+    if (s == QLatin1String("power-saver")) return QStringLiteral("Power Saver");
+    if (s == QLatin1String("balanced"))    return QStringLiteral("Balanced");
+    return {};
+}
+
 } // namespace
 
 SysmonController::SysmonController(GpuModel *gpuModel, QObject *parent)
@@ -48,13 +65,133 @@ SysmonController::SysmonController(GpuModel *gpuModel, QObject *parent)
 {
     connect(&m_timer, &QTimer::timeout, this, &SysmonController::sample);
     m_timer.setInterval(1000);
-    m_timer.start();
-    sample(); // prime CPU deltas + first paint
+    initPowerProfilesDBus();
+    queryPowerProfileAsync();
+    // Stay completely idle (0% CPU) until the drawer is actually opened.
 }
 
 void SysmonController::setInterval(int ms)
 {
     m_timer.setInterval(std::max(250, ms));
+}
+
+void SysmonController::setPanelVisible(bool visible)
+{
+    if (m_panelVisible == visible)
+        return;
+    m_panelVisible = visible;
+    if (visible) {
+        // Reset rate-delta baselines so time spent hidden doesn't skew Disk/Net rates.
+        m_diskSeeded = false;
+        m_netSeeded = false;
+        queryPowerProfileAsync();
+        sample();
+        m_timer.start();
+    } else {
+        m_timer.stop();
+    }
+}
+
+void SysmonController::initPowerProfilesDBus()
+{
+    QDBusConnection bus = QDBusConnection::systemBus();
+    if (!bus.isConnected())
+        return;
+
+    bus.connect(
+        QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+        QStringLiteral("/org/freedesktop/UPower/PowerProfiles"),
+        QStringLiteral("org.freedesktop.DBus.Properties"),
+        QStringLiteral("PropertiesChanged"),
+        this,
+        SLOT(onPowerProfilesDBusChanged(QString,QVariantMap,QStringList)));
+
+    bus.connect(
+        QStringLiteral("net.hadess.PowerProfiles"),
+        QStringLiteral("/net/hadess/PowerProfiles"),
+        QStringLiteral("org.freedesktop.DBus.Properties"),
+        QStringLiteral("PropertiesChanged"),
+        this,
+        SLOT(onPowerProfilesDBusChanged(QString,QVariantMap,QStringList)));
+}
+
+void SysmonController::onPowerProfilesDBusChanged(const QString &interface,
+                                                  const QVariantMap &changedProperties,
+                                                  const QStringList &invalidatedProperties)
+{
+    Q_UNUSED(interface);
+    Q_UNUSED(invalidatedProperties);
+    if (!changedProperties.contains(QStringLiteral("ActiveProfile")))
+        return;
+
+    const QString label = ppdIdToLabel(changedProperties.value(QStringLiteral("ActiveProfile")).toString());
+    if (!label.isEmpty() && m_powerProfile != label) {
+        m_powerProfile = label;
+        emit updated();
+    }
+}
+
+void SysmonController::queryPowerProfileAsync()
+{
+    auto fallbackCli = [this]() {
+        const QString bin = QStandardPaths::findExecutable(QStringLiteral("powerprofilesctl"));
+        if (bin.isEmpty())
+            return;
+        auto *proc = new QProcess(this);
+        connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+                this, [this, proc](int exitCode, QProcess::ExitStatus status) {
+            if (status == QProcess::NormalExit && exitCode == 0) {
+                const QString label = ppdIdToLabel(QString::fromUtf8(proc->readAllStandardOutput()));
+                if (!label.isEmpty() && m_powerProfile != label) {
+                    m_powerProfile = label;
+                    emit updated();
+                }
+            }
+            proc->deleteLater();
+        });
+        proc->start(bin, {QStringLiteral("get")});
+    };
+
+    QDBusConnection bus = QDBusConnection::systemBus();
+    if (!bus.isConnected()) {
+        fallbackCli();
+        return;
+    }
+
+    auto tryGet = [this, bus](const QString &service, const QString &path, const QString &iface,
+                              std::function<void()> onFail) mutable {
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            service, path, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
+        msg << iface << QStringLiteral("ActiveProfile");
+        auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(msg), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, onFail]() {
+            QDBusPendingReply<QDBusVariant> reply = *watcher;
+            watcher->deleteLater();
+            if (!reply.isError()) {
+                const QString label = ppdIdToLabel(reply.value().variant().toString());
+                if (!label.isEmpty()) {
+                    if (m_powerProfile != label) {
+                        m_powerProfile = label;
+                        emit updated();
+                    }
+                    return;
+                }
+            }
+            if (onFail) onFail();
+        });
+    };
+
+    tryGet(
+        QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+        QStringLiteral("/org/freedesktop/UPower/PowerProfiles"),
+        QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+        [tryGet, fallbackCli]() mutable {
+            tryGet(
+                QStringLiteral("net.hadess.PowerProfiles"),
+                QStringLiteral("/net/hadess/PowerProfiles"),
+                QStringLiteral("net.hadess.PowerProfiles"),
+                fallbackCli);
+        });
 }
 
 // ── Public computed helpers ──────────────────────────────────────────────────
@@ -395,39 +532,70 @@ void SysmonController::sampleStorage()
 }
 
 // ── GPU ──────────────────────────────────────────────────────────────────────
+void SysmonController::queryNvidiaAsync()
+{
+    if (!m_nvidiaChecked) {
+        m_nvidiaChecked = true;
+        m_nvidiaSmiPath = QStandardPaths::findExecutable(QStringLiteral("nvidia-smi"));
+    }
+    if (m_nvidiaSmiPath.isEmpty() || m_nvidiaQueryRunning)
+        return;
+
+    m_nvidiaQueryRunning = true;
+    auto *smi = new QProcess(this);
+    connect(smi, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, [this, smi](int exitCode, QProcess::ExitStatus status) {
+        m_nvidiaQueryRunning = false;
+        QVector<GpuInfo> parsed;
+        if (status == QProcess::NormalExit && exitCode == 0) {
+            const QString out = QString::fromUtf8(smi->readAllStandardOutput()).trimmed();
+            for (const QString &line : out.split('\n', Qt::SkipEmptyParts)) {
+                const QStringList cols = line.split(',');
+                if (cols.size() < 6)
+                    continue;
+                GpuInfo g;
+                g.name       = cols.at(1).trimmed();
+                g.vendor     = QStringLiteral("NVIDIA");
+                g.util       = clampPct(cols.at(2).trimmed().toDouble());
+                g.hasMem     = true;
+                g.memUsedMb  = cols.at(3).trimmed().toLongLong();
+                g.memTotalMb = cols.at(4).trimmed().toLongLong();
+                bool ok = false;
+                const double t = cols.at(5).trimmed().toDouble(&ok);
+                if (ok && t > 0.0) {
+                    g.hasTemp = true;
+                    g.temp = t;
+                }
+                parsed.append(g);
+            }
+        }
+        smi->deleteLater();
+        m_cachedNvidiaGpus = parsed;
+        if (m_panelVisible) {
+            publishGpus();
+            emit updated();
+        }
+    });
+    connect(smi, &QProcess::errorOccurred, this, [this, smi](QProcess::ProcessError) {
+        m_nvidiaQueryRunning = false;
+        smi->deleteLater();
+    });
+    smi->start(m_nvidiaSmiPath,
+               {QStringLiteral("--query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu"),
+                QStringLiteral("--format=csv,noheader,nounits")});
+}
+
 void SysmonController::sampleGpu()
 {
-    QVector<GpuInfo> gpus;
-    bool nvidiaSeen = false;
+    // Fire async NVIDIA refresh (never blocks the Qt event loop!)
+    queryNvidiaAsync();
+    publishGpus();
+}
 
-    // NVIDIA via nvidia-smi (index,name,util,mem.used,mem.total,temp)
-    QProcess smi;
-    smi.start(QStringLiteral("nvidia-smi"),
-              {QStringLiteral("--query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu"),
-               QStringLiteral("--format=csv,noheader,nounits")});
-    if (smi.waitForFinished(1500) && smi.exitStatus() == QProcess::NormalExit && smi.exitCode() == 0) {
-        const QString out = QString::fromUtf8(smi.readAllStandardOutput()).trimmed();
-        for (const QString &line : out.split('\n', Qt::SkipEmptyParts)) {
-            const QStringList cols = line.split(',');
-            if (cols.size() < 6)
-                continue;
-            GpuInfo g;
-            g.name    = cols.at(1).trimmed();
-            g.vendor  = QStringLiteral("NVIDIA");
-            g.util    = clampPct(cols.at(2).trimmed().toDouble());
-            g.hasMem  = true;
-            g.memUsedMb  = cols.at(3).trimmed().toLongLong();
-            g.memTotalMb = cols.at(4).trimmed().toLongLong();
-            bool ok = false;
-            const double t = cols.at(5).trimmed().toDouble(&ok);
-            if (ok && t > 0.0) {
-                g.hasTemp = true;
-                g.temp = t;
-            }
-            gpus.append(g);
-            nvidiaSeen = true;
-        }
-    }
+void SysmonController::publishGpus()
+{
+    QVector<GpuInfo> gpus = m_cachedNvidiaGpus;
+    const bool nvidiaSeen = !gpus.isEmpty();
 
     // AMD / Intel via DRM sysfs
     QDir drm(QStringLiteral("/sys/class/drm"));

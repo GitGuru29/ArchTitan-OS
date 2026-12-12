@@ -81,7 +81,8 @@ class SysmonController : public QObject
     Q_PROPERTY(QString netUpText READ netUpText NOTIFY updated)
     Q_PROPERTY(QVariantList netHistory READ netHistory NOTIFY updated)
 
-    // ── THM v3 ───────────────────────────────────────────────────────────
+    // ── THM v3 & Power Profile ───────────────────────────────────────────
+    Q_PROPERTY(QString powerProfile READ powerProfile NOTIFY updated)
     Q_PROPERTY(bool thmAvailable READ thmAvailable NOTIFY updated)
     Q_PROPERTY(QString thmVersion READ thmVersion NOTIFY updated)
     Q_PROPERTY(QString thmPressure READ thmPressure NOTIFY updated)
@@ -114,6 +115,9 @@ public:
 
     /// Sampling period in milliseconds (default 1000).
     Q_INVOKABLE void setInterval(int ms);
+
+    /// Pause sampling completely (0% CPU) when the drawer is hidden.
+    Q_INVOKABLE void setPanelVisible(bool visible);
 
     // CPU
     bool ready() const { return m_ready; }
@@ -168,7 +172,8 @@ public:
     QString netUpText() const;
     QVariantList netHistory() const { return m_netHistory; }
 
-    // THM v3
+    // THM v3 & Power Profile
+    QString powerProfile() const { return m_powerProfile; }
     bool thmAvailable() const { return m_thm.available; }
     QString thmVersion() const { return m_thm.version; }
     QString thmPressure() const { return m_thm.pressureLevel; }
@@ -201,10 +206,15 @@ signals:
 
 private slots:
     void sample();
+    void onPowerProfilesDBusChanged(const QString &interface,
+                                    const QVariantMap &changedProperties,
+                                    const QStringList &invalidatedProperties);
 
 private:
     static constexpr int kHistory = 60;
 
+    void initPowerProfilesDBus();
+    void queryPowerProfileAsync();
     void sampleCpu();
     void sampleMemory();
     void sampleThermal();
@@ -212,6 +222,8 @@ private:
     void sampleNetwork();
     void sampleUptime();
     void sampleGpu();
+    void queryNvidiaAsync();
+    void publishGpus();
     void sampleThm();
 
     void pushHistory(QVariantList &list, double value);
@@ -219,6 +231,11 @@ private:
     GpuModel *m_gpuModel = nullptr;
     QTimer    m_timer;
     bool      m_ready = false;
+    bool      m_panelVisible = false;
+    bool      m_nvidiaChecked = false;
+    QString   m_nvidiaSmiPath;
+    bool      m_nvidiaQueryRunning = false;
+    QVector<GpuInfo> m_cachedNvidiaGpus;
 
     // CPU accumulators
     QString m_cpuModel;
@@ -278,7 +295,8 @@ private:
     bool    m_netSeeded = false;
     QVariantList m_netHistory;
 
-    // THM
+    // THM & Power Profile
+    QString m_powerProfile;
     ThmState m_thm;
     QVariantList m_thmPressureHistory;
 };

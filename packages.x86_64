@@ -124,7 +124,6 @@ xdg-user-dirs
 # ── Qt & Quickshell Runtimes ──────────────────────────────────────────────────
 qt5-wayland
 qt6-wayland
-qt6-webengine
 qt6-5compat
 qt6-declarative
 qt6-svg
@@ -141,6 +140,10 @@ cpptrace
 jemalloc
 # wlr-layer-shell for overlay apps
 layer-shell-qt
+
+# ── Browser ───────────────────────────────────────────────────────────
+# Lightweight browser (netsurf); titan-browser-launch can also use others if installed.
+netsurf
 
 # ── Developer Tools & Runtimes ────────────────────────────────────────────────
 git

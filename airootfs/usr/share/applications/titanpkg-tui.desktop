@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Titan Package Manager (tpac)
+GenericName=Package Manager
+Comment=Native C++20 interactive terminal app for managing ArchTitan OS packages
+Exec=kitty --class tpac-tui --title "ArchTitan · TPAC" -e tpac-tui
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+Keywords=tpac;titanpkg;package;update;upgrade;install;archtitan;

@@ -11,6 +11,8 @@ class ShellController : public QObject
     Q_PROPERTY(bool sysmonActive READ sysmonActive WRITE setSysmonActive NOTIFY sysmonActiveChanged)
     Q_PROPERTY(bool menuActive READ menuActive WRITE setMenuActive NOTIFY menuActiveChanged)
     Q_PROPERTY(bool workspaceHudActive READ workspaceHudActive WRITE setWorkspaceHudActive NOTIFY workspaceHudActiveChanged)
+    Q_PROPERTY(bool mediaHudActive READ mediaHudActive WRITE setMediaHudActive NOTIFY mediaHudActiveChanged)
+    Q_PROPERTY(bool mediaIslandActive READ mediaIslandActive WRITE setMediaIslandActive NOTIFY mediaIslandActiveChanged)
 
     Q_PROPERTY(bool pendingClipboard READ pendingClipboard WRITE setPendingClipboard NOTIFY pendingClipboardChanged)
     Q_PROPERTY(bool pendingQsNotifs READ pendingQsNotifs WRITE setPendingQsNotifs NOTIFY pendingQsNotifsChanged)
@@ -24,6 +26,8 @@ public:
     bool sysmonActive() const { return m_sysmonActive; }
     bool menuActive() const { return m_menuActive; }
     bool workspaceHudActive() const { return m_workspaceHudActive; }
+    bool mediaHudActive() const { return m_mediaHudActive; }
+    bool mediaIslandActive() const { return m_mediaIslandActive; }
 
     bool pendingClipboard() const { return m_pendingClipboard; }
     void setPendingClipboard(bool v) { if (m_pendingClipboard != v) { m_pendingClipboard = v; emit pendingClipboardChanged(); } }
@@ -39,6 +43,8 @@ public:
     void setSysmonActive(bool active);
     void setMenuActive(bool active);
     void setWorkspaceHudActive(bool active);
+    void setMediaHudActive(bool active);
+    void setMediaIslandActive(bool active);
 
     Q_INVOKABLE void trimMemory() { malloc_trim(0); }
 
@@ -47,6 +53,8 @@ public:
     Q_INVOKABLE void registerSysmonWindow(QObject *window);
     Q_INVOKABLE void registerMenuWindow(QObject *window);
     Q_INVOKABLE void registerWorkspaceHudWindow(QObject *window);
+    Q_INVOKABLE void registerMediaHudWindow(QObject *window);
+    Q_INVOKABLE void registerMediaIslandWindow(QObject *window);
 
 public slots:
     void toggleSpotlight();
@@ -72,12 +80,20 @@ public slots:
     void showWorkspaceHud();
     void hideWorkspaceHud();
 
+    void toggleMediaHud();
+    void showMediaHud();
+    void hideMediaHud();
+    void showMediaIsland();
+    void hideMediaIsland();
+
 signals:
     void spotlightActiveChanged();
     void quicksettingsActiveChanged();
     void sysmonActiveChanged();
     void menuActiveChanged();
     void workspaceHudActiveChanged();
+    void mediaHudActiveChanged();
+    void mediaIslandActiveChanged();
 
     void pendingClipboardChanged();
     void pendingQsNotifsChanged();
@@ -107,12 +123,20 @@ signals:
     void reqWorkspaceHudShow();
     void reqWorkspaceHudHide();
 
+    void reqMediaHudToggle();
+    void reqMediaHudShow();
+    void reqMediaHudHide();
+    void reqMediaIslandShow();
+    void reqMediaIslandHide();
+
 private:
     bool m_spotlightActive = false;
     bool m_quicksettingsActive = false;
     bool m_sysmonActive = false;
     bool m_menuActive = false;
     bool m_workspaceHudActive = false;
+    bool m_mediaHudActive = false;
+    bool m_mediaIslandActive = false;
 
     bool m_pendingClipboard = false;
     bool m_pendingQsNotifs = false;

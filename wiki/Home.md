@@ -1,14 +1,24 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS Logo" width="220" />
+
 # ArchTitan OS Wiki
 
-Welcome to the ArchTitan OS documentation. This wiki covers everything from building the live ISO to configuring the custom daemons, first-party applications, and Wayland LayerShell desktop interfaces that make ArchTitan a high-performance distribution.
+*Rise, Titan. — Official Technical Documentation & User Guides*
 
-> **Project status:** Active production development. Core ISO build pipeline, THM daemon (v3.9), Titan Sandbox, TitanFetch, TitanBrowser, ArchTitan Settings, Titan Media HUD, Titan Quick Settings, Titan Menu, Titan System Monitor, Titan Tour v2, Titan Hotzones, Titan Wallpaper Picker, and Plymouth "Rise, Titan." boot ceremony are shipped in the production ISO. Group subsystems (Auto GPU Switcher, TITAN AI, TITAN Task Manager, TITAN Share, TITAN Mirror) are structured under `subsystems/`.
+</div>
+
+---
+
+Welcome to the **ArchTitan OS** documentation. This wiki covers everything from building the live ISO and managing ArchTitan packages with `tpac` to configuring the custom daemons, first-party applications, and Wayland LayerShell desktop interfaces that power ArchTitan OS.
+
+> **Project status:** Active production development. Core ISO build pipeline, **Titan Package Manager (`tpac` / `tpac-tui`)**, **THM daemon (v3.11)**, **Titan Sandbox & 4-Layer AUR Shield**, **TitanFetch**, **ArchTitan Settings**, **Titan Quick Settings / Control Center (with Titan Pulse)**, **Titan Menu**, **Titan Spotlight**, **Titan System Monitor**, **Titan Media HUD**, **Titan Tour v2**, **Titan Hotzones**, **Titan Wallpaper Picker & TAW**, **TitanFocus**, and the **"Rise, Titan."** Plymouth boot ceremony are shipped in the production ISO. Legacy Qt6 WebEngine TitanBrowser has been archived at tag `archive/titan-browser` while the next-generation browser is under development.
 
 ---
 
 ## What is ArchTitan?
 
-ArchTitan is a custom, developer-focused Linux distribution built on [Arch Linux](https://archlinux.org) using [archiso](https://wiki.archlinux.org/title/Archiso). It ships a Wayland-native Hyprland desktop, first-party system services written in modern C++ (C++17 for THM, C++20 for Qt6 services), native Qt6 LayerShell applications (Titan Quick Settings, Titan Menu, Titan System Monitor, Titan Tour, Titan Media HUD), and a curated toolchain for software development — without the idle overhead of a full GNOME or KDE stack.
+ArchTitan OS is a custom, developer-focused Linux distribution built on [Arch Linux](https://archlinux.org) using [archiso](https://wiki.archlinux.org/title/Archiso). It ships a Wayland-native Hyprland desktop, first-party system services written in modern C++ (C++17/C++20), native Qt6 LayerShell overlays, a dedicated ecosystem package manager (`tpac` / `titanpkg` + `tpac-tui`), and a curated developer toolchain — without the idle overhead of a full GNOME or KDE stack.
 
 The project was originally developed as **TitanArch**, an advanced Final Year Project focused on autonomous context-aware resource management for developer workflows.
 
@@ -19,24 +29,27 @@ The project was originally developed as **TitanArch**, an advanced Final Year Pr
 | Topic | Page |
 | :--- | :--- |
 | System design & layers | [Architecture](Architecture) |
+| Ecosystem package manager (`tpac` & `tpac-tui`) | [Titan Package Manager](Titan-Package-Manager) |
 | Build a bootable ISO | [Building the ISO](Building-the-ISO) |
 | Install to disk or VM | [Installation Guide](Installation-Guide) |
 | First-boot animation & Plymouth splash | [Boot Ceremony & Splash](Boot-Ceremony-and-Splash) |
 | Interactive welcome walkthrough | [Titan Tour v2](Titan-Tour) |
 | Pointer dwell zones & edge gestures | [Titan Hotzones & Zone OSD](Titan-Hotzones) |
 | Fluid desktop wallpaper manager | [Titan Wallpaper Picker](Titan-Wallpaper-Picker) |
+| Theme-adaptive OKLab wallpaper engine | [Titan Adaptive Wallpaper](Titan-Adaptive-Wallpaper) |
 | Resource orchestration daemon | [Titan Hardware Manager](Titan-Hardware-Manager) |
 | Hardware telemetry & gauges sidebar | [Titan System Monitor](Titan-Sysmon) |
-| Quick settings & notifications drawer | [Titan Quick Settings](Titan-QuickSettings) |
+| Control Center, Titan Pulse, Share & Calendar | [Titan Quick Settings](Titan-QuickSettings) |
 | Central command palette & shortcuts | [Titan Menu](Titan-Menu) |
 | Dynamic Island overlay & media HUD | [Titan Media HUD](Titan-Media-HUD) |
-| Per-app sandboxing | [Titan Sandbox](Titan-Sandbox) |
+| Per-app sandboxing & AUR malware shield | [Titan Sandbox](Titan-Sandbox) |
+| Advisory developer ergonomics engine | [TitanFocus](Titan-Focus) |
 | Peer-to-peer file transfer | [Titan Share](Titan-Share) |
 | System info CLI/GUI | [TitanFetch](TitanFetch) |
-| First-party WebEngine browser | [Titan Browser](Titan-Browser) |
+| Browser archive & next-gen integration | [Titan Browser](Titan-Browser) |
 | System control center | [ArchTitan Settings](ArchTitan-Settings) |
-| Hyprland, Waybar, keybindings | [Desktop Environment](Desktop-Environment) |
-| Repo layout & contributing | [Developer Guide](Developer-Guide) |
+| Hyprland, Waybar, shells & keybindings | [Desktop Environment](Desktop-Environment) |
+| Repo layout, TDL & contributing | [Developer Guide](Developer-Guide) |
 | What's done vs planned | [Roadmap & Status](Roadmap-and-Status) |
 | Common issues & troubleshooting | [Troubleshooting](Troubleshooting) |
 
@@ -44,11 +57,12 @@ The project was originally developed as **TitanArch**, an advanced Final Year Pr
 
 ## Core Philosophy
 
-1. **Wayland native** — Hyprland compositor with Wayland LayerShell surfaces; zero legacy X11 session dependencies.
-2. **Autonomous resource awareness** — Titan Hardware Manager (`titan-hwm`) runs in the background to keep interactive desktop workflows responsive under heavy developer load.
-3. **First-party desktop stack** — Native C++/Qt6 desktop suite (TitanBrowser, Settings, Quick Settings, Menu, System Monitor, Media HUD, Hotzones, Wallpaper Picker).
-4. **Cinematic polish & aesthetic cohesion** — Catppuccin Mocha theme, custom Plymouth "Rise, Titan." boot ceremony, and consistent Obsidian glassmorphism.
-5. **Developer ready** — Fish + Starship shell, VS Code, Docker, Rust/Go/Node toolchains, and Android tooling hooks pre-installed out of the box.
+1. **Wayland native** — Hyprland compositor with native Wayland LayerShell surfaces; zero legacy X11 session dependencies.
+2. **Dual-layer updates (`pacman` + `tpac`)** — Arch base packages updated via `pacman` and ArchTitan first-party packages updated atomically via signed `.tpkg` archives in `tpac` (`update` runs both).
+3. **Autonomous resource awareness** — Titan Hardware Manager (`titan-hwm`) runs in the background to keep interactive desktop workflows responsive under heavy developer load.
+4. **First-party desktop stack** — Native C++/Qt6 desktop suite (Control Center / Quick Settings, ArchTitan Settings, Menu, Spotlight, System Monitor, Media HUD, Hotzones, Wallpaper Picker, TAW, TitanFocus, TitanFetch).
+5. **Cinematic polish & aesthetic cohesion** — Unified **Titan Design Language (TDL)**, Catppuccin Mocha palette, custom Plymouth "Rise, Titan." boot ceremony, and Obsidian Liquid Glass surfaces.
+6. **Developer ready** — Fish + Starship default shell (with clean `chsh` Bash support in Kitty), Docker, Rust/Go/Node toolchains, and Android tooling hooks out of the box.
 
 ---
 
@@ -59,30 +73,33 @@ graph TB
     subgraph User["User Space Desktop (Wayland LayerShell & Hyprland)"]
         H[Hyprland Compositor]
         W[Waybar Status Bar]
-        TQ[Titan Quick Settings]
-        TM[Titan Menu]
+        TQ[Titan Quick Settings & Titan Pulse]
+        TM[Titan Menu & Spotlight]
         TSM[Titan System Monitor]
         THZ[Titan Hotzones & Zone OSD]
-        TWP[Titan Wallpaper Picker]
+        TWP[Titan Wallpaper Picker & TAW]
+        TFOC[TitanFocus Pill]
         TT[Titan Tour v2]
         HUD[Titan Media HUD Dynamic Island]
     end
 
-    subgraph Apps["First-Party Applications"]
-        TB[TitanBrowser]
+    subgraph Apps["First-Party Applications & Tooling"]
+        TPAC[Titan Package Manager: tpac / tpac-tui]
         TS_GUI[ArchTitan Settings]
         TF[TitanFetch]
+        BL[Smart Browser Launcher]
     end
 
     subgraph ArchTitan["ArchTitan System Services"]
-        THM[Titan Hardware Manager v3.9]
-        TS[Titan Sandbox]
+        THM[Titan Hardware Manager v3.11]
+        TS[Titan Sandbox & AUR Shield]
         TSS[TitanShare P2P Daemon]
     end
 
     subgraph Kernel["Kernel & Subsystems"]
         CG[cgroups v2: archtitan.slice]
         PSI[PSI /proc/pressure]
+        PPD[power-profiles-daemon D-Bus]
         PLY[Plymouth Boot Splash]
         DB[D-Bus & UNIX IPC]
     end
@@ -92,17 +109,22 @@ graph TB
     H --> TSM
     H --> THZ
     H --> TWP
+    H --> TFOC
     H --> TT
     H --> HUD
-    H --> TB
     H --> TS_GUI
+    H --> BL
     THZ --> TSM
     THZ --> TM
     HUD --> W
     TSM --> THM
+    TSM --> PPD
+    TQ --> PPD
+    TS_GUI --> PPD
     THM --> CG
     THM --> PSI
     TS --> CG
+    TPAC --> Apps
     PLY --> H
 ```
 
@@ -115,6 +137,14 @@ graph TB
 1. [Build the ISO](Building-the-ISO) on an Arch Linux host, or download a release when available.
 2. Flash to USB and boot in **UEFI** mode.
 3. Explore the live Hyprland desktop, then press **Super + I** to launch Calamares.
+
+### Keep your installed OS up to date
+
+```bash
+update        # Updates Arch packages (pacman -Syu) + ArchTitan ecosystem (tpac -Syu)
+tupdate       # Updates ArchTitan ecosystem packages only (tpac -Syu)
+tpac-tui      # Launch interactive terminal UI for Titan packages
+```
 
 ### Test in a VM
 
@@ -132,7 +162,8 @@ See [Installation Guide → Virtual Machines](Installation-Guide#virtual-machine
 
 ## External Resources
 
-- [GitHub Repository](https://github.com/GitGuru29/archtitan-os)
+- [ArchTitan OS Repository](https://github.com/GitGuru29/ArchTitan-OS)
+- [Titan Package Manager (`Titan-pm`) Repository](https://github.com/GitGuru29/Titan-pm)
 - [Arch Linux Wiki](https://wiki.archlinux.org/)
 - [Hyprland Wiki](https://wiki.hypr.land/)
 - [archiso Documentation](https://wiki.archlinux.org/title/Archiso)
@@ -141,6 +172,6 @@ See [Installation Guide → Virtual Machines](Installation-Guide#virtual-machine
 
 ## License
 
-- **ArchTitan OS (general project files):** Licensed under the **[Apache License 2.0](https://github.com/GitGuru29/archtitan-os/blob/main/LICENSE)**.
+- **ArchTitan OS (general project files):** Licensed under the **[Apache License 2.0](https://github.com/GitGuru29/ArchTitan-OS/blob/main/LICENSE)**.
 - **Titan Hardware Manager (THM — private submodule `titan-hwm-v3/`):** **Proprietary — All Rights Reserved.** Source code and internal documentation are maintained privately; see [Titan Hardware Manager → License](Titan-Hardware-Manager#license).
 - **Upstream & Third-Party Software:** Arch Linux and bundled third-party software retain their respective licenses.

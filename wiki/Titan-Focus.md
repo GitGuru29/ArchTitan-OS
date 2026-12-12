@@ -1,8 +1,12 @@
+<div align="center">
+  <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/logo.png" alt="ArchTitan OS" width="130" />
+</div>
+
 # TitanFocus — Developer Work Optimization Engine
 
 **TitanFocus** (`titan-focus`) is an unprivileged, per-user, **advisory-only** developer work-optimization engine built in pure C++20 / Qt6 / QML / POSIX (zero Python runtime dependencies).
 
-While `titan-hwm-v3` orchestrates machine resources, TitanFocus consumes the same `/proc` and Hyprland signal surface to protect developer attention, cadence, and ergonomics — without ever throttling, freezing, or signalling any user process.
+While `titan-hwm` orchestrates machine resources, TitanFocus observes `/proc` and Hyprland session signals to protect developer attention, cadence, and ergonomics — without ever throttling, freezing, or signalling any user process.
 
 ---
 
@@ -29,9 +33,8 @@ While `titan-hwm-v3` orchestrates machine resources, TitanFocus consumes the sam
 
 ## Usage
 
-- **Toggle Focus Pill**: `Super + Alt + F` or click the Waybar `custom/focus-ring` pill
+- **Toggle Focus Pill**: <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> or click the Waybar `custom/focus-ring` pill
 - **Right-click Waybar pill**: Snooze nudges for 15 minutes
-- **QuickSettings Focus Card**: Toggles TitanFocus Do Not Disturb
 - **CLI**:
   ```bash
   titan-focus --toggle
@@ -41,7 +44,10 @@ While `titan-hwm-v3` orchestrates machine resources, TitanFocus consumes the sam
   titan-focus --dnd
   ```
 
-## Configuration
+---
 
-User configuration lives at `~/.config/titan-focus/focus.toml` and hot-reloads live on save.
-Daily summary counters persist to `~/.local/state/titan-focus/daily.json`.
+## Configuration & Source
+
+- **User configuration**: `~/.config/titan-focus/focus.toml` (hot-reloads live on save)
+- **Daily summary counters**: `~/.local/state/titan-focus/daily.json`
+- **Source code**: [`subsystems/titan-focus/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-focus)

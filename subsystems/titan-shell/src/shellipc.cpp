@@ -47,7 +47,8 @@ bool ShellIpc::startServer()
         runtimeDir + QStringLiteral("/titan-quicksettings.sock"),
         runtimeDir + QStringLiteral("/titan-sysmon.sock"),
         runtimeDir + QStringLiteral("/titan-menu.sock"),
-        runtimeDir + QStringLiteral("/titan-workspace-hud.sock")
+        runtimeDir + QStringLiteral("/titan-workspace-hud.sock"),
+        runtimeDir + QStringLiteral("/titan-media-hud.sock")
     };
     for (const QString &legacyPath : legacySockets) {
         QFile::remove(legacyPath);
@@ -123,9 +124,14 @@ void ShellIpc::dispatchCommand(const QString &cmd)
     else if (c == QStringLiteral("menu-hide")) emit menuHideRequested();
 
     // Workspace HUD
-    else if (c == QStringLiteral("workspace-hud-toggle") || c == QStringLiteral("workspace-hud") || c == QStringLiteral("toggle")) emit workspaceHudToggleRequested();
-    else if (c == QStringLiteral("workspace-hud-show") || c == QStringLiteral("show") || c == QStringLiteral("hold")) emit workspaceHudShowRequested();
-    else if (c == QStringLiteral("workspace-hud-hide") || c == QStringLiteral("hide") || c == QStringLiteral("release")) emit workspaceHudHideRequested();
+    else if (c == QStringLiteral("workspace-hud-toggle") || c == QStringLiteral("workspace-hud") || c == QStringLiteral("overview-toggle") || c == QStringLiteral("toggle")) emit workspaceHudToggleRequested();
+    else if (c == QStringLiteral("workspace-hud-show") || c == QStringLiteral("overview-open") || c == QStringLiteral("show") || c == QStringLiteral("hold")) emit workspaceHudShowRequested();
+    else if (c == QStringLiteral("workspace-hud-hide") || c == QStringLiteral("overview-close") || c == QStringLiteral("hide") || c == QStringLiteral("release")) emit workspaceHudHideRequested();
+
+    // Media HUD
+    else if (c == QStringLiteral("media-toggle") || c == QStringLiteral("media-hud-toggle") || c == QStringLiteral("media-hud")) emit mediaHudToggleRequested();
+    else if (c == QStringLiteral("media-show") || c == QStringLiteral("media-hud-show")) emit mediaHudShowRequested();
+    else if (c == QStringLiteral("media-hide") || c == QStringLiteral("media-hud-hide") || c == QStringLiteral("media-dismiss")) emit mediaHudHideRequested();
 
     else {
         std::cerr << "[titan-shell] Unknown IPC command: " << cmd.toStdString() << "\n";
