@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * SpotlightPreviewPane — Inset Smoked-Glass Detail Stage.
