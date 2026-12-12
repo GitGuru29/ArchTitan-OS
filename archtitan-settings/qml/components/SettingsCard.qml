@@ -5,14 +5,25 @@ import ArchTitanSettings
 
 Rectangle {
     id: cardRoot
-    color: TitanTheme.bg3
-    radius: TitanTheme.radiusLg
+    color: TitanTheme.bgCard
+    radius: TitanTheme.radiusBento
     border.width: 1
-    border.color: hover.containsMouse ? TitanTheme.borderHover : TitanTheme.borderSubtle
+    border.color: hover.containsMouse ? TitanTheme.borderHover : TitanTheme.borderCard
     implicitHeight: col.implicitHeight + 36
     clip: true
 
     Behavior on border.color { ColorAnimation { duration: TitanTheme.durFast } }
+
+    // Subtle 1px top specular hairline (matches Control Center bento cards)
+    Rectangle {
+        anchors {
+            left: parent.left; right: parent.right; top: parent.top
+            leftMargin: cardRoot.radius; rightMargin: cardRoot.radius; topMargin: 1
+        }
+        height: 1
+        color: TitanTheme.borderTopSpec
+        opacity: 0.32
+    }
 
     default property alias content: col.children
     property string title: ""

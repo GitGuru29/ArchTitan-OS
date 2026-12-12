@@ -887,12 +887,21 @@ Module {
             isReadonly: true
         }
         Property {
+            name: "accentLight"
+            type: "QColor"
+            read: "accentLight"
+            notify: "changed"
+            index: 6
+            lineNumber: 37
+            isReadonly: true
+        }
+        Property {
             name: "accentSoft"
             type: "QColor"
             read: "accentSoft"
             notify: "changed"
-            index: 6
-            lineNumber: 37
+            index: 7
+            lineNumber: 38
             isReadonly: true
         }
         Property {
@@ -900,8 +909,8 @@ Module {
             type: "QColor"
             read: "accentSofter"
             notify: "changed"
-            index: 7
-            lineNumber: 38
+            index: 8
+            lineNumber: 39
             isReadonly: true
         }
         Property {
@@ -909,8 +918,26 @@ Module {
             type: "QColor"
             read: "accentEdge"
             notify: "changed"
-            index: 8
-            lineNumber: 39
+            index: 9
+            lineNumber: 40
+            isReadonly: true
+        }
+        Property {
+            name: "accentFill"
+            type: "QColor"
+            read: "accentFill"
+            notify: "changed"
+            index: 10
+            lineNumber: 41
+            isReadonly: true
+        }
+        Property {
+            name: "accentGlow"
+            type: "QColor"
+            read: "accentGlow"
+            notify: "changed"
+            index: 11
+            lineNumber: 42
             isReadonly: true
         }
         Property {
@@ -918,8 +945,8 @@ Module {
             type: "QColor"
             read: "accentHover"
             notify: "changed"
-            index: 9
-            lineNumber: 40
+            index: 12
+            lineNumber: 43
             isReadonly: true
         }
         Property {
@@ -927,8 +954,8 @@ Module {
             type: "QColor"
             read: "accentPressed"
             notify: "changed"
-            index: 10
-            lineNumber: 41
+            index: 13
+            lineNumber: 44
             isReadonly: true
         }
         Property {
@@ -936,8 +963,8 @@ Module {
             type: "QColor"
             read: "crust"
             notify: "changed"
-            index: 11
-            lineNumber: 44
+            index: 14
+            lineNumber: 47
             isReadonly: true
         }
         Property {
@@ -945,8 +972,8 @@ Module {
             type: "QColor"
             read: "mantle"
             notify: "changed"
-            index: 12
-            lineNumber: 45
+            index: 15
+            lineNumber: 48
             isReadonly: true
         }
         Property {
@@ -954,8 +981,8 @@ Module {
             type: "QColor"
             read: "base"
             notify: "changed"
-            index: 13
-            lineNumber: 46
+            index: 16
+            lineNumber: 49
             isReadonly: true
         }
         Property {
@@ -963,8 +990,8 @@ Module {
             type: "QColor"
             read: "surface0"
             notify: "changed"
-            index: 14
-            lineNumber: 47
+            index: 17
+            lineNumber: 50
             isReadonly: true
         }
         Property {
@@ -972,8 +999,8 @@ Module {
             type: "QColor"
             read: "surface1"
             notify: "changed"
-            index: 15
-            lineNumber: 48
+            index: 18
+            lineNumber: 51
             isReadonly: true
         }
         Property {
@@ -981,8 +1008,8 @@ Module {
             type: "QColor"
             read: "surface2"
             notify: "changed"
-            index: 16
-            lineNumber: 49
+            index: 19
+            lineNumber: 52
             isReadonly: true
         }
         Property {
@@ -990,8 +1017,8 @@ Module {
             type: "QColor"
             read: "surface3"
             notify: "changed"
-            index: 17
-            lineNumber: 50
+            index: 20
+            lineNumber: 53
             isReadonly: true
         }
         Property {
@@ -999,8 +1026,8 @@ Module {
             type: "QColor"
             read: "bg0"
             notify: "changed"
-            index: 18
-            lineNumber: 53
+            index: 21
+            lineNumber: 56
             isReadonly: true
         }
         Property {
@@ -1008,8 +1035,8 @@ Module {
             type: "QColor"
             read: "bg1"
             notify: "changed"
-            index: 19
-            lineNumber: 54
+            index: 22
+            lineNumber: 57
             isReadonly: true
         }
         Property {
@@ -1017,8 +1044,8 @@ Module {
             type: "QColor"
             read: "bg2"
             notify: "changed"
-            index: 20
-            lineNumber: 55
+            index: 23
+            lineNumber: 58
             isReadonly: true
         }
         Property {
@@ -1026,8 +1053,8 @@ Module {
             type: "QColor"
             read: "bg3"
             notify: "changed"
-            index: 21
-            lineNumber: 56
+            index: 24
+            lineNumber: 59
             isReadonly: true
         }
         Property {
@@ -1035,8 +1062,8 @@ Module {
             type: "QColor"
             read: "bg4"
             notify: "changed"
-            index: 22
-            lineNumber: 57
+            index: 25
+            lineNumber: 60
             isReadonly: true
         }
         Property {
@@ -1044,8 +1071,8 @@ Module {
             type: "QColor"
             read: "bgInset"
             notify: "changed"
-            index: 23
-            lineNumber: 58
+            index: 26
+            lineNumber: 61
             isReadonly: true
         }
         Property {
@@ -1053,8 +1080,8 @@ Module {
             type: "double"
             read: "glassOpacity"
             notify: "changed"
-            index: 24
-            lineNumber: 61
+            index: 27
+            lineNumber: 64
             isReadonly: true
         }
         Property {
@@ -1062,8 +1089,17 @@ Module {
             type: "double"
             read: "glassFactor"
             notify: "changed"
-            index: 25
-            lineNumber: 62
+            index: 28
+            lineNumber: 65
+            isReadonly: true
+        }
+        Property {
+            name: "panelAlpha"
+            type: "double"
+            read: "panelAlpha"
+            notify: "changed"
+            index: 29
+            lineNumber: 66
             isReadonly: true
         }
         Property {
@@ -1071,8 +1107,8 @@ Module {
             type: "QColor"
             read: "glass"
             notify: "changed"
-            index: 26
-            lineNumber: 63
+            index: 30
+            lineNumber: 67
             isReadonly: true
         }
         Property {
@@ -1080,8 +1116,8 @@ Module {
             type: "QColor"
             read: "glassAlt"
             notify: "changed"
-            index: 27
-            lineNumber: 64
+            index: 31
+            lineNumber: 68
             isReadonly: true
         }
         Property {
@@ -1089,8 +1125,71 @@ Module {
             type: "QColor"
             read: "glassCard"
             notify: "changed"
-            index: 28
-            lineNumber: 65
+            index: 32
+            lineNumber: 69
+            isReadonly: true
+        }
+        Property {
+            name: "bgPanel"
+            type: "QColor"
+            read: "bgPanel"
+            notify: "changed"
+            index: 33
+            lineNumber: 70
+            isReadonly: true
+        }
+        Property {
+            name: "bgPanelTopTint"
+            type: "QColor"
+            read: "bgPanelTopTint"
+            notify: "changed"
+            index: 34
+            lineNumber: 71
+            isReadonly: true
+        }
+        Property {
+            name: "bgCard"
+            type: "QColor"
+            read: "bgCard"
+            notify: "changed"
+            index: 35
+            lineNumber: 72
+            isReadonly: true
+        }
+        Property {
+            name: "bgCardHover"
+            type: "QColor"
+            read: "bgCardHover"
+            notify: "changed"
+            index: 36
+            lineNumber: 73
+            isReadonly: true
+        }
+        Property {
+            name: "bgCardPressed"
+            type: "QColor"
+            read: "bgCardPressed"
+            notify: "changed"
+            index: 37
+            lineNumber: 74
+            isReadonly: true
+        }
+        Property {
+            name: "bgDock"
+            type: "QColor"
+            read: "bgDock"
+            notify: "changed"
+            index: 38
+            lineNumber: 75
+            isReadonly: true
+        }
+        Property {
+            name: "bgTrack"
+            type: "QColor"
+            read: "bgTrack"
+            notify: "changed"
+            index: 39
+            lineNumber: 76
             isReadonly: true
         }
         Property {
@@ -1098,8 +1197,8 @@ Module {
             type: "QColor"
             read: "border"
             notify: "changed"
-            index: 29
-            lineNumber: 68
+            index: 40
+            lineNumber: 79
             isReadonly: true
         }
         Property {
@@ -1107,8 +1206,8 @@ Module {
             type: "QColor"
             read: "borderSubtle"
             notify: "changed"
-            index: 30
-            lineNumber: 69
+            index: 41
+            lineNumber: 80
             isReadonly: true
         }
         Property {
@@ -1116,8 +1215,8 @@ Module {
             type: "QColor"
             read: "borderHover"
             notify: "changed"
-            index: 31
-            lineNumber: 70
+            index: 42
+            lineNumber: 81
             isReadonly: true
         }
         Property {
@@ -1125,8 +1224,53 @@ Module {
             type: "QColor"
             read: "borderStrong"
             notify: "changed"
-            index: 32
-            lineNumber: 71
+            index: 43
+            lineNumber: 82
+            isReadonly: true
+        }
+        Property {
+            name: "borderPanel"
+            type: "QColor"
+            read: "borderPanel"
+            notify: "changed"
+            index: 44
+            lineNumber: 83
+            isReadonly: true
+        }
+        Property {
+            name: "borderTopSpec"
+            type: "QColor"
+            read: "borderTopSpec"
+            notify: "changed"
+            index: 45
+            lineNumber: 84
+            isReadonly: true
+        }
+        Property {
+            name: "borderCard"
+            type: "QColor"
+            read: "borderCard"
+            notify: "changed"
+            index: 46
+            lineNumber: 85
+            isReadonly: true
+        }
+        Property {
+            name: "borderActive"
+            type: "QColor"
+            read: "borderActive"
+            notify: "changed"
+            index: 47
+            lineNumber: 86
+            isReadonly: true
+        }
+        Property {
+            name: "divider"
+            type: "QColor"
+            read: "divider"
+            notify: "changed"
+            index: 48
+            lineNumber: 87
             isReadonly: true
         }
         Property {
@@ -1134,8 +1278,8 @@ Module {
             type: "QColor"
             read: "textHigh"
             notify: "changed"
-            index: 33
-            lineNumber: 74
+            index: 49
+            lineNumber: 90
             isReadonly: true
         }
         Property {
@@ -1143,8 +1287,8 @@ Module {
             type: "QColor"
             read: "textMid"
             notify: "changed"
-            index: 34
-            lineNumber: 75
+            index: 50
+            lineNumber: 91
             isReadonly: true
         }
         Property {
@@ -1152,8 +1296,8 @@ Module {
             type: "QColor"
             read: "textLow"
             notify: "changed"
-            index: 35
-            lineNumber: 76
+            index: 51
+            lineNumber: 92
             isReadonly: true
         }
         Property {
@@ -1161,8 +1305,8 @@ Module {
             type: "QColor"
             read: "success"
             notify: "changed"
-            index: 36
-            lineNumber: 77
+            index: 52
+            lineNumber: 93
             isReadonly: true
         }
         Property {
@@ -1170,8 +1314,8 @@ Module {
             type: "QColor"
             read: "warning"
             notify: "changed"
-            index: 37
-            lineNumber: 78
+            index: 53
+            lineNumber: 94
             isReadonly: true
         }
         Property {
@@ -1179,8 +1323,26 @@ Module {
             type: "QColor"
             read: "danger"
             notify: "changed"
-            index: 38
-            lineNumber: 79
+            index: 54
+            lineNumber: 95
+            isReadonly: true
+        }
+        Property {
+            name: "dangerFill"
+            type: "QColor"
+            read: "dangerFill"
+            notify: "changed"
+            index: 55
+            lineNumber: 96
+            isReadonly: true
+        }
+        Property {
+            name: "dangerRim"
+            type: "QColor"
+            read: "dangerRim"
+            notify: "changed"
+            index: 56
+            lineNumber: 97
             isReadonly: true
         }
         Property {
@@ -1188,8 +1350,8 @@ Module {
             type: "QColor"
             read: "dangerHover"
             notify: "changed"
-            index: 39
-            lineNumber: 80
+            index: 57
+            lineNumber: 98
             isReadonly: true
         }
         Property {
@@ -1197,8 +1359,8 @@ Module {
             type: "QColor"
             read: "dangerPressed"
             notify: "changed"
-            index: 40
-            lineNumber: 81
+            index: 58
+            lineNumber: 99
             isReadonly: true
         }
         Property {
@@ -1206,8 +1368,8 @@ Module {
             type: "QColor"
             read: "info"
             notify: "changed"
-            index: 41
-            lineNumber: 82
+            index: 59
+            lineNumber: 100
             isReadonly: true
         }
         Property {
@@ -1215,8 +1377,8 @@ Module {
             type: "QColor"
             read: "teal"
             notify: "changed"
-            index: 42
-            lineNumber: 83
+            index: 60
+            lineNumber: 101
             isReadonly: true
         }
         Property {
@@ -1224,8 +1386,8 @@ Module {
             type: "QColor"
             read: "mauve"
             notify: "changed"
-            index: 43
-            lineNumber: 84
+            index: 61
+            lineNumber: 102
             isReadonly: true
         }
         Property {
@@ -1233,8 +1395,8 @@ Module {
             type: "QColor"
             read: "peach"
             notify: "changed"
-            index: 44
-            lineNumber: 85
+            index: 62
+            lineNumber: 103
             isReadonly: true
         }
         Property {
@@ -1242,8 +1404,8 @@ Module {
             type: "QColor"
             read: "pink"
             notify: "changed"
-            index: 45
-            lineNumber: 86
+            index: 63
+            lineNumber: 104
             isReadonly: true
         }
         Property {
@@ -1251,8 +1413,8 @@ Module {
             type: "QColor"
             read: "stateHover"
             notify: "changed"
-            index: 46
-            lineNumber: 89
+            index: 64
+            lineNumber: 107
             isReadonly: true
         }
         Property {
@@ -1260,8 +1422,8 @@ Module {
             type: "QColor"
             read: "statePressed"
             notify: "changed"
-            index: 47
-            lineNumber: 90
+            index: 65
+            lineNumber: 108
             isReadonly: true
         }
         Property {
@@ -1269,8 +1431,8 @@ Module {
             type: "QColor"
             read: "stateSelected"
             notify: "changed"
-            index: 48
-            lineNumber: 91
+            index: 66
+            lineNumber: 109
             isReadonly: true
         }
         Property {
@@ -1278,8 +1440,8 @@ Module {
             type: "QColor"
             read: "focusRing"
             notify: "changed"
-            index: 49
-            lineNumber: 92
+            index: 67
+            lineNumber: 110
             isReadonly: true
         }
         Property {
@@ -1287,16 +1449,16 @@ Module {
             type: "QColor"
             read: "scrim"
             notify: "changed"
-            index: 50
-            lineNumber: 93
+            index: 68
+            lineNumber: 111
             isReadonly: true
         }
-        Signal { name: "changed"; lineNumber: 166 }
+        Signal { name: "changed"; lineNumber: 202 }
         Method {
             name: "contrastRatio"
             type: "double"
             isMethodConstant: true
-            lineNumber: 159
+            lineNumber: 195
             Parameter { name: "fg"; type: "QColor" }
             Parameter { name: "bg"; type: "QColor" }
         }
@@ -1304,7 +1466,7 @@ Module {
             name: "alphaColor"
             type: "QColor"
             isMethodConstant: true
-            lineNumber: 160
+            lineNumber: 196
             Parameter { name: "base"; type: "QColor" }
             Parameter { name: "a"; type: "double" }
         }
@@ -1312,7 +1474,7 @@ Module {
             name: "lighterColor"
             type: "QColor"
             isMethodConstant: true
-            lineNumber: 161
+            lineNumber: 197
             Parameter { name: "base"; type: "QColor" }
             Parameter { name: "factor"; type: "double" }
         }
@@ -1321,14 +1483,14 @@ Module {
             type: "QColor"
             isCloned: true
             isMethodConstant: true
-            lineNumber: 161
+            lineNumber: 197
             Parameter { name: "base"; type: "QColor" }
         }
         Method {
             name: "darkerColor"
             type: "QColor"
             isMethodConstant: true
-            lineNumber: 162
+            lineNumber: 198
             Parameter { name: "base"; type: "QColor" }
             Parameter { name: "factor"; type: "double" }
         }
@@ -1337,14 +1499,14 @@ Module {
             type: "QColor"
             isCloned: true
             isMethodConstant: true
-            lineNumber: 162
+            lineNumber: 198
             Parameter { name: "base"; type: "QColor" }
         }
         Method {
             name: "isAccessible"
             type: "bool"
             isMethodConstant: true
-            lineNumber: 163
+            lineNumber: 199
             Parameter { name: "fg"; type: "QColor" }
             Parameter { name: "bg"; type: "QColor" }
             Parameter { name: "minRatio"; type: "double" }
@@ -1354,7 +1516,7 @@ Module {
             type: "bool"
             isCloned: true
             isMethodConstant: true
-            lineNumber: 163
+            lineNumber: 199
             Parameter { name: "fg"; type: "QColor" }
             Parameter { name: "bg"; type: "QColor" }
         }

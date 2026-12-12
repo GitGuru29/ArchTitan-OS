@@ -18,6 +18,7 @@ TitanBadge 1.0 qml/components/TitanBadge.qml
 TitanDivider 1.0 qml/components/TitanDivider.qml
 TitanSidebarItem 1.0 qml/components/TitanSidebarItem.qml
 TitanGlassPanel 1.0 qml/components/TitanGlassPanel.qml
+TitanWindowChrome 1.0 qml/components/TitanWindowChrome.qml
 TitanProgress 1.0 qml/components/TitanProgress.qml
 TitanSpinner 1.0 qml/components/TitanSpinner.qml
 TitanSkeleton 1.0 qml/components/TitanSkeleton.qml

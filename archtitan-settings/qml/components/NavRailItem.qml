@@ -32,8 +32,10 @@ Item {
         height: 40
         radius: 14
         color: root.active
-               ? TitanTheme.accentSoft
-               : (hover.containsMouse ? TitanTheme.bg4 : "transparent")
+               ? TitanTheme.accentFill
+               : (hover.containsMouse ? TitanTheme.bgCardHover : "transparent")
+        border.width: root.active ? 1 : 0
+        border.color: TitanTheme.borderActive
         Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
         Behavior on width { NumberAnimation { duration: TitanTheme.durFast } }
     }

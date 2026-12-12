@@ -7,7 +7,7 @@ Switch {
     id: root
 
     property color onColor:  TitanTheme.accent
-    property color offColor: TitanTheme.surface0
+    property color offColor: TitanTheme.bgTrack
 
     implicitWidth: 44
     implicitHeight: 24
@@ -18,9 +18,10 @@ Switch {
         radius: height / 2
         color: root.checked ? root.onColor : root.offColor
         border.width: 1
-        border.color: root.checked ? "transparent" : TitanTheme.border
+        border.color: root.checked ? TitanTheme.borderActive : TitanTheme.borderCard
 
         Behavior on color { ColorAnimation { duration: TitanTheme.durBase } }
+        Behavior on border.color { ColorAnimation { duration: TitanTheme.durBase } }
 
         // Knob
         Rectangle {

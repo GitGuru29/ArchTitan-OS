@@ -154,20 +154,80 @@ inline QColor bg4()     { return isDark() ? surface0() : QColor(0, 0, 0, 13); } 
 inline QColor bgInset() { return isDark() ? QColor(crust().red(), crust().green(), crust().blue(), 128)
                                           : QColor(0, 0, 0, 15); } // recessed track @ 0.06
 
-// ── Frosted glass / overlay ─────────────────────────────────────────────────
+// ── Glass scalars ──────────────────────────────────────────────────────────
+inline double glassOpacity() { return detail::snap().glassOpacity; }
+inline double glassFactor()  { return detail::snap().glassOpacity / 0.35; }
+inline double panelAlpha()   { return std::clamp(0.82 + detail::snap().glassOpacity * 0.16, 0.86, 0.96); }
+
+// ── Frosted glass & TDL 3.0 Liquid Glass surfaces ───────────────────────────
 inline QColor glass()     { return isDark() ? QColor(crust().red(), crust().green(), crust().blue(), 184)
                                             : QColor(255, 255, 255, 215); }  // crust @ 0.722 vs 0.84
 inline QColor glassAlt()  { return isDark() ? QColor(mantle().red(), mantle().green(), mantle().blue(), 112)
                                             : QColor(255, 255, 255, 192); } // mantle @ 0.439 vs 0.75
 inline QColor glassCard() { return isDark() ? QColor(mantle().red(), mantle().green(), mantle().blue(), 102)
                                             : QColor(255, 255, 255, 204); } // mantle @ 0.400 vs 0.80
+inline QColor bgPanel() {
+    const int a = int(std::lround(panelAlpha() * 255.0));
+    return isDark() ? QColor(crust().red(), crust().green(), crust().blue(), a)
+                    : QColor(244, 244, 251, a);
+}
+inline QColor bgPanelTopTint() {
+    const QColor a = detail::raw("accent");
+    return QColor(a.red(), a.green(), a.blue(), isDark() ? 46 : 18);
+}
+inline QColor bgCard() {
+    return isDark() ? QColor(base().red(), base().green(), base().blue(), 184)
+                    : QColor(255, 255, 255, 199);
+}
+inline QColor bgCardHover() {
+    const QColor a = detail::raw("accent");
+    return isDark() ? QColor(surface0().red(), surface0().green(), surface0().blue(), 194)
+                    : QColor(a.red(), a.green(), a.blue(), 26);
+}
+inline QColor bgCardPressed() {
+    const QColor a = detail::raw("accent");
+    return isDark() ? QColor(surface1().red(), surface1().green(), surface1().blue(), 214)
+                    : QColor(a.red(), a.green(), a.blue(), 41);
+}
+inline QColor bgDock() {
+    const int a = int(std::lround(std::min(0.94, panelAlpha() + 0.06) * 255.0));
+    return isDark() ? QColor(mantle().red(), mantle().green(), mantle().blue(), a)
+                    : QColor(245, 245, 252, 235);
+}
+inline QColor bgTrack() {
+    return isDark() ? QColor(0xFF, 0xFF, 0xFF, 28) : QColor(0x00, 0x00, 0x00, 31);
+}
 
-// ── Borders ────────────────────────────────────────────────────────────────
+// ── Borders & luminous rims ────────────────────────────────────────────────
 inline QColor border()       { return isDark() ? detail::raw("border") : QColor(0x00, 0x00, 0x00, 0x14); }
 inline QColor borderSubtle() { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 0x18)
                                                : QColor(0x00, 0x00, 0x00, 0x10); }
-inline QColor borderHover()  { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 0x40)
-                                               : QColor(0x00, 0x00, 0x00, 0x24); }
+inline QColor borderHover()  {
+    const QColor al = detail::raw("accent").lighter(122);
+    const QColor a  = detail::raw("accent");
+    return isDark() ? QColor(al.red(), al.green(), al.blue(), 102)
+                    : QColor(a.red(), a.green(), a.blue(), 89);
+}
+inline QColor borderPanel()  {
+    const QColor al = detail::raw("accent").lighter(122);
+    return QColor(al.red(), al.green(), al.blue(), isDark() ? 87 : 61);
+}
+inline QColor borderTopSpec() {
+    const QColor al = detail::raw("accent").lighter(122);
+    return isDark() ? QColor(std::min(255, (al.red()   + 255) / 2),
+                             std::min(255, (al.green() + 255) / 2),
+                             std::min(255, (al.blue()  + 255) / 2), 117)
+                    : QColor(0xFF, 0xFF, 0xFF, 242);
+}
+inline QColor borderCard()   {
+    const QColor al = detail::raw("accent").lighter(122);
+    return QColor(al.red(), al.green(), al.blue(), isDark() ? 41 : 36);
+}
+inline QColor borderActive() {
+    const QColor al = detail::raw("accent").lighter(122);
+    return QColor(al.red(), al.green(), al.blue(), 184);
+}
+inline QColor divider()      { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 23) : QColor(0x00, 0x00, 0x00, 23); }
 
 // ── Text ───────────────────────────────────────────────────────────────────
 inline QColor textHigh() { return detail::raw("textHigh"); }
@@ -177,7 +237,9 @@ inline QColor textLow()  { return detail::raw("textLow"); }
 // ── Semantic status ────────────────────────────────────────────────────────
 inline QColor success() { return detail::raw("success"); }
 inline QColor warning() { return detail::raw("warning"); }
-inline QColor danger()  { return detail::raw("danger"); }
+inline QColor danger()        { return detail::raw("danger"); }
+inline QColor dangerFill()    { const QColor d = danger(); return QColor(d.red(), d.green(), d.blue(), 46); }
+inline QColor dangerRim()     { const QColor d = danger(); return QColor(d.red(), d.green(), d.blue(), 140); }
 inline QColor dangerHover()   { return danger().lighter(108); }
 inline QColor dangerPressed() { return danger().darker(110); }
 inline QColor teal()    { return detail::raw("teal"); }
@@ -212,9 +274,12 @@ inline QColor accentFg()
     return l > 0.1925 ? crust() : QColor(0xFF, 0xFF, 0xFF);
 }
 
+inline QColor accentLight()   { return accent().lighter(122); }
 inline QColor accentSoft()    { const QColor a = accent(); return QColor(a.red(), a.green(), a.blue(), 46); }  // 0.18
 inline QColor accentSofter()  { const QColor a = accent(); return QColor(a.red(), a.green(), a.blue(), 26); }  // 0.10
 inline QColor accentEdge()    { const QColor a = accent(); return QColor(a.red(), a.green(), a.blue(), 140); } // 0.55
+inline QColor accentFill()    { const QColor a = accent(); return QColor(a.red(), a.green(), a.blue(), isDark() ? 56 : 36); }
+inline QColor accentGlow()    { const QColor a = accent(); return QColor(a.red(), a.green(), a.blue(), 115); }
 inline QColor accentHover()   { return accent().lighter(108); }
 inline QColor accentPressed() { return accent().darker(110); }
 
@@ -252,8 +317,10 @@ inline int radiusSm()      { return 6; }
 inline int radiusMd()      { return 8; }
 inline int radiusLg()      { return 12; }
 inline int radiusXl()      { return 14; }
+inline int radiusTile()    { return 15; }
 inline int radiusBento()   { return 16; }
 inline int radiusWindow()  { return 18; }
+inline int radiusPanel()   { return 20; }
 inline int radiusCard()    { return 12; }
 inline int radiusControl() { return 8; }
 inline int radiusSlider()  { return 26; }
@@ -279,8 +346,6 @@ inline int easingEnter()    { return QEasingCurve::OutCubic; }
 inline int easingExit()     { return QEasingCurve::InCubic; }
 inline int easingEmphasis() { return QEasingCurve::OutQuart; }
 inline double pressScale() { return 0.98; }
-inline double glassOpacity() { return detail::snap().glassOpacity; }
-inline double glassFactor()  { return detail::snap().glassOpacity / 0.35; }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 inline QString hex(const QColor &c)  { return c.name(QColor::HexRgb); }
@@ -310,9 +375,12 @@ inline QColor token(const QString &name)
         {QStringLiteral("accent"), accent()},
         {QStringLiteral("accent2"), accent2()},
         {QStringLiteral("accentFg"), accentFg()},
+        {QStringLiteral("accentLight"), accentLight()},
         {QStringLiteral("accentSoft"), accentSoft()},
         {QStringLiteral("accentSofter"), accentSofter()},
         {QStringLiteral("accentEdge"), accentEdge()},
+        {QStringLiteral("accentFill"), accentFill()},
+        {QStringLiteral("accentGlow"), accentGlow()},
         {QStringLiteral("accentHover"), accentHover()},
         {QStringLiteral("accentPressed"), accentPressed()},
         {QStringLiteral("crust"), crust()},
@@ -331,10 +399,22 @@ inline QColor token(const QString &name)
         {QStringLiteral("glass"), glass()},
         {QStringLiteral("glassAlt"), glassAlt()},
         {QStringLiteral("glassCard"), glassCard()},
+        {QStringLiteral("bgPanel"), bgPanel()},
+        {QStringLiteral("bgPanelTopTint"), bgPanelTopTint()},
+        {QStringLiteral("bgCard"), bgCard()},
+        {QStringLiteral("bgCardHover"), bgCardHover()},
+        {QStringLiteral("bgCardPressed"), bgCardPressed()},
+        {QStringLiteral("bgDock"), bgDock()},
+        {QStringLiteral("bgTrack"), bgTrack()},
         {QStringLiteral("border"), border()},
         {QStringLiteral("borderSubtle"), borderSubtle()},
         {QStringLiteral("borderHover"), borderHover()},
         {QStringLiteral("borderStrong"), borderStrong()},
+        {QStringLiteral("borderPanel"), borderPanel()},
+        {QStringLiteral("borderTopSpec"), borderTopSpec()},
+        {QStringLiteral("borderCard"), borderCard()},
+        {QStringLiteral("borderActive"), borderActive()},
+        {QStringLiteral("divider"), divider()},
         {QStringLiteral("stateHover"), stateHover()},
         {QStringLiteral("statePressed"), statePressed()},
         {QStringLiteral("stateSelected"), stateSelected()},
@@ -347,6 +427,8 @@ inline QColor token(const QString &name)
         {QStringLiteral("success"), success()},
         {QStringLiteral("warning"), warning()},
         {QStringLiteral("danger"), danger()},
+        {QStringLiteral("dangerFill"), dangerFill()},
+        {QStringLiteral("dangerRim"), dangerRim()},
         {QStringLiteral("dangerHover"), dangerHover()},
         {QStringLiteral("dangerPressed"), dangerPressed()},
         {QStringLiteral("info"), info()},

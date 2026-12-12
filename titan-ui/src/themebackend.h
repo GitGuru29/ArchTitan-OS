@@ -34,9 +34,12 @@ class ThemeBackend : public QObject
     Q_PROPERTY(QColor accent READ accent NOTIFY changed)
     Q_PROPERTY(QColor accentFg READ accentFg NOTIFY changed)
     Q_PROPERTY(QColor accent2 READ accent2 NOTIFY changed)
+    Q_PROPERTY(QColor accentLight READ accentLight NOTIFY changed)
     Q_PROPERTY(QColor accentSoft READ accentSoft NOTIFY changed)
     Q_PROPERTY(QColor accentSofter READ accentSofter NOTIFY changed)
     Q_PROPERTY(QColor accentEdge READ accentEdge NOTIFY changed)
+    Q_PROPERTY(QColor accentFill READ accentFill NOTIFY changed)
+    Q_PROPERTY(QColor accentGlow READ accentGlow NOTIFY changed)
     Q_PROPERTY(QColor accentHover READ accentHover NOTIFY changed)
     Q_PROPERTY(QColor accentPressed READ accentPressed NOTIFY changed)
 
@@ -57,18 +60,31 @@ class ThemeBackend : public QObject
     Q_PROPERTY(QColor bg4 READ bg4 NOTIFY changed)
     Q_PROPERTY(QColor bgInset READ bgInset NOTIFY changed)
 
-    // Glass & overlays
+    // TDL 3.0 Liquid Glass surfaces & overlays
     Q_PROPERTY(qreal glassOpacity READ glassOpacity NOTIFY changed)
     Q_PROPERTY(qreal glassFactor READ glassFactor NOTIFY changed)
+    Q_PROPERTY(qreal panelAlpha READ panelAlpha NOTIFY changed)
     Q_PROPERTY(QColor glass READ glass NOTIFY changed)
     Q_PROPERTY(QColor glassAlt READ glassAlt NOTIFY changed)
     Q_PROPERTY(QColor glassCard READ glassCard NOTIFY changed)
+    Q_PROPERTY(QColor bgPanel READ bgPanel NOTIFY changed)
+    Q_PROPERTY(QColor bgPanelTopTint READ bgPanelTopTint NOTIFY changed)
+    Q_PROPERTY(QColor bgCard READ bgCard NOTIFY changed)
+    Q_PROPERTY(QColor bgCardHover READ bgCardHover NOTIFY changed)
+    Q_PROPERTY(QColor bgCardPressed READ bgCardPressed NOTIFY changed)
+    Q_PROPERTY(QColor bgDock READ bgDock NOTIFY changed)
+    Q_PROPERTY(QColor bgTrack READ bgTrack NOTIFY changed)
 
-    // Borders
+    // Luminous borders & dividers
     Q_PROPERTY(QColor border READ border NOTIFY changed)
     Q_PROPERTY(QColor borderSubtle READ borderSubtle NOTIFY changed)
     Q_PROPERTY(QColor borderHover READ borderHover NOTIFY changed)
     Q_PROPERTY(QColor borderStrong READ borderStrong NOTIFY changed)
+    Q_PROPERTY(QColor borderPanel READ borderPanel NOTIFY changed)
+    Q_PROPERTY(QColor borderTopSpec READ borderTopSpec NOTIFY changed)
+    Q_PROPERTY(QColor borderCard READ borderCard NOTIFY changed)
+    Q_PROPERTY(QColor borderActive READ borderActive NOTIFY changed)
+    Q_PROPERTY(QColor divider READ divider NOTIFY changed)
 
     // Text & status
     Q_PROPERTY(QColor textHigh READ textHigh NOTIFY changed)
@@ -77,6 +93,8 @@ class ThemeBackend : public QObject
     Q_PROPERTY(QColor success READ success NOTIFY changed)
     Q_PROPERTY(QColor warning READ warning NOTIFY changed)
     Q_PROPERTY(QColor danger READ danger NOTIFY changed)
+    Q_PROPERTY(QColor dangerFill READ dangerFill NOTIFY changed)
+    Q_PROPERTY(QColor dangerRim READ dangerRim NOTIFY changed)
     Q_PROPERTY(QColor dangerHover READ dangerHover NOTIFY changed)
     Q_PROPERTY(QColor dangerPressed READ dangerPressed NOTIFY changed)
     Q_PROPERTY(QColor info READ info NOTIFY changed)
@@ -101,13 +119,17 @@ public:
     bool isDark() const { return m_isDark; }
     qreal glassOpacity() const { return m_glassOpacity; }
     qreal glassFactor() const { return m_glassOpacity / 0.35; }
+    qreal panelAlpha() const { return m_panelAlpha; }
 
     QColor accent() const { return color("accent"); }
     QColor accentFg() const { return m_accentFg; }
     QColor accent2() const { return color("accent2"); }
+    QColor accentLight() const { return m_accentLight; }
     QColor accentSoft() const { return m_accentSoft; }
     QColor accentSofter() const { return m_accentSofter; }
     QColor accentEdge() const { return m_accentEdge; }
+    QColor accentFill() const { return m_accentFill; }
+    QColor accentGlow() const { return m_accentGlow; }
     QColor accentHover() const { return m_accentHover; }
     QColor accentPressed() const { return m_accentPressed; }
 
@@ -129,11 +151,23 @@ public:
     QColor glass() const { return m_glass; }
     QColor glassAlt() const { return m_glassAlt; }
     QColor glassCard() const { return m_glassCard; }
+    QColor bgPanel() const { return m_bgPanel; }
+    QColor bgPanelTopTint() const { return m_bgPanelTopTint; }
+    QColor bgCard() const { return m_bgCard; }
+    QColor bgCardHover() const { return m_bgCardHover; }
+    QColor bgCardPressed() const { return m_bgCardPressed; }
+    QColor bgDock() const { return m_bgDock; }
+    QColor bgTrack() const { return m_bgTrack; }
 
     QColor border() const { return m_border; }
     QColor borderSubtle() const { return m_borderSubtle; }
     QColor borderHover() const { return m_borderHover; }
     QColor borderStrong() const { return m_borderStrong; }
+    QColor borderPanel() const { return m_borderPanel; }
+    QColor borderTopSpec() const { return m_borderTopSpec; }
+    QColor borderCard() const { return m_borderCard; }
+    QColor borderActive() const { return m_borderActive; }
+    QColor divider() const { return m_divider; }
 
     QColor textHigh() const { return color("textHigh"); }
     QColor textMid() const { return color("textMid"); }
@@ -141,6 +175,8 @@ public:
     QColor success() const { return color("success"); }
     QColor warning() const { return color("warning"); }
     QColor danger() const { return color("danger"); }
+    QColor dangerFill() const { return m_dangerFill; }
+    QColor dangerRim() const { return m_dangerRim; }
     QColor dangerHover() const { return m_dangerHover; }
     QColor dangerPressed() const { return m_dangerPressed; }
     QColor info() const { return color("info", m_pal.value("accent")); }
@@ -188,12 +224,18 @@ private:
     QFileSystemWatcher m_watcher;
 
     // Precomputed cached colors
+    qreal  m_panelAlpha = 0.876;
     QColor m_accentFg;
+    QColor m_accentLight;
     QColor m_accentSoft;
     QColor m_accentSofter;
     QColor m_accentEdge;
+    QColor m_accentFill;
+    QColor m_accentGlow;
     QColor m_accentHover;
     QColor m_accentPressed;
+    QColor m_dangerFill;
+    QColor m_dangerRim;
     QColor m_dangerHover;
     QColor m_dangerPressed;
 
@@ -207,11 +249,23 @@ private:
     QColor m_glass;
     QColor m_glassAlt;
     QColor m_glassCard;
+    QColor m_bgPanel;
+    QColor m_bgPanelTopTint;
+    QColor m_bgCard;
+    QColor m_bgCardHover;
+    QColor m_bgCardPressed;
+    QColor m_bgDock;
+    QColor m_bgTrack;
 
     QColor m_border;
     QColor m_borderSubtle;
     QColor m_borderHover;
     QColor m_borderStrong;
+    QColor m_borderPanel;
+    QColor m_borderTopSpec;
+    QColor m_borderCard;
+    QColor m_borderActive;
+    QColor m_divider;
 
     QColor m_stateHover;
     QColor m_statePressed;
