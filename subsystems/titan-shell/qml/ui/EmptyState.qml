@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import ArchTitan.TitanUI
 
 ColumnLayout {
     id: root
@@ -18,7 +17,7 @@ ColumnLayout {
         color: Tokens.textMuted
         font.family: "Symbols Nerd Font"
         font.pixelSize: 32
-        color: TitanTheme.textLow
+        color: Tokens.textMuted
         opacity: 0.6
         visible: root.icon !== ""
     }
@@ -32,7 +31,7 @@ ColumnLayout {
         font.family: "Inter, sans-serif"
         font.pixelSize: 15
         font.weight: Font.DemiBold
-        color: TitanTheme.textHigh
+        color: Tokens.textPrimary
         visible: root.title !== ""
     }
     Text {
