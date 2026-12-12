@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * Section — Translucent smoked-glass bento card with clean header & top hairline.
