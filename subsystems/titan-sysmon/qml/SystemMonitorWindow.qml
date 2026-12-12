@@ -429,67 +429,17 @@ Window {
                 }
 
                 // ── 3. Animated 3-Tab Glass Segmented Control ────────────────
-                Rectangle {
+                SegmentedTabs {
                     id: tabBar
                     Layout.fillWidth: true
                     implicitHeight: 34
-                    radius: 8
-                    color: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.36 : 0.08)
-                    border.width: 1
-                    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.08 : 0.14)
-
-                    readonly property real segW: (width - 6) / 3
-
-                    // Sliding active pill
-                    Rectangle {
-                        id: tabIndicator
-                        y: 3
-                        x: 3 + root.activeTab * tabBar.segW
-                        width: tabBar.segW
-                        height: parent.height - 6
-                        radius: 6
-                        color: TitanTheme.isDark
-                               ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
-                               : TitanTheme.alphaColor(TitanTheme.surface0, 0.92)
-                        border.width: 1
-                        border.color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.14 : 0.25)
-
-                        Behavior on x {
-                            NumberAnimation { duration: 170; easing.type: TitanTheme.easingEmphasis }
-                        }
-                    }
-
-                    Row {
-                        anchors.fill: parent
-                        anchors.margins: 4
-
-                        Repeater {
-                            model: [
-                                { label: "Overview" },
-                                { label: "Hardware" },
-                                { label: sysmon.thmAvailable ? ("THM · " + sysmon.thmWorkloadCount) : "THM" }
-                            ]
-                            delegate: Item {
-                                width: tabBar.segW
-                                height: parent.height
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData.label
-                                    color: root.activeTab === index ? TitanTheme.textHigh : TitanTheme.textMid
-                                    font.family: TitanTheme.fontFamily
-                                    font.pixelSize: 10
-                                    font.weight: root.activeTab === index ? TitanTheme.weightSemiBold : TitanTheme.weightMedium
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.activeTab = index
-                                }
-                            }
-                        }
-                    }
+                    activeIndex: root.activeTab
+                    items: [
+                        { label: "Overview" },
+                        { label: "Hardware" },
+                        { label: sysmon.thmAvailable ? ("THM · " + sysmon.thmWorkloadCount) : "THM" }
+                    ]
+                    onSelected: function(index) { root.activeTab = index }
                 }
             }
 
