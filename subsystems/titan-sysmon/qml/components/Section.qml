@@ -27,13 +27,13 @@ Rectangle {
               ? TitanTheme.alphaColor(TitanTheme.surface0, 0.72)
               : TitanTheme.alphaColor(TitanTheme.base, 0.92))
 
-    radius: 14
+    radius: Tokens.radiusLg
     border.width: 1
     border.color: TitanTheme.alphaColor(TitanTheme.textHigh, root.liquidGlass ? (TitanTheme.isDark ? 0.10 : 0.24) : (TitanTheme.isDark ? 0.08 : 0.12))
     clip: true
 
     implicitWidth: 0
-    implicitHeight: layout.implicitHeight + 28
+    implicitHeight: layout.implicitHeight + (Tokens.space4 * 2)
     Layout.fillWidth: true
     Layout.minimumWidth: 0
 
@@ -57,7 +57,7 @@ Rectangle {
             left: parent.left
             right: parent.right
             top: parent.top
-            margins: 14
+            margins: Tokens.space4
         }
         spacing: 10
 
