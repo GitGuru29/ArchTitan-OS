@@ -1,0 +1,8 @@
+module ui
+singleton Tokens 1.0 Tokens.qml
+PanelSurface 1.0 PanelSurface.qml
+CardSurface 1.0 CardSurface.qml
+EmptyState 1.0 EmptyState.qml
+IconAction 1.0 IconAction.qml
+SegmentedTabs 1.0 SegmentedTabs.qml
+KeycapHint 1.0 KeycapHint.qml
