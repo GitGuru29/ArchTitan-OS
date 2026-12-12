@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * WorkloadRow — Clean THM v3 workload card with left state bar, category tag,

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * MeterRow — Clean labelled metric with crisp rounded progress bar.

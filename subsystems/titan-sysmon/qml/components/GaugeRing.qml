@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * GaugeRing — Razor-sharp GPU CurveRenderer vector progress ring.

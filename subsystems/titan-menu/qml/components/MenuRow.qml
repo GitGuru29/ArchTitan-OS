@@ -1,5 +1,6 @@
 import QtQuick
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * MenuRow — one row of the titan-menu list.
