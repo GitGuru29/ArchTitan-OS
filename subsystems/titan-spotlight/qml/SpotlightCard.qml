@@ -24,7 +24,7 @@ Item {
     readonly property int footerHeight: 34
     readonly property int expandedBodyHeight: 410
     readonly property bool isExpanded: spotlight.expanded
-    readonly property int cornerRadius: 16
+    readonly property int cornerRadius: 20
 
     // Live Liquid Glass state driven by ArchTitan Settings + Quick Settings slider
     readonly property bool liquidGlass: (typeof AppearanceSettings !== "undefined" && AppearanceSettings && AppearanceSettings.glassmorphism !== undefined)
