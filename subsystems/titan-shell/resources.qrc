@@ -44,6 +44,29 @@
         <file alias="qml/WindowTile.qml">../titan-workspace-hud/qml/WindowTile.qml</file>
     </qresource>
 
+    <!-- Media HUD -->
+    <qresource prefix="/mediahud">
+        <file alias="qml/MediaIsland.qml">../titan-media-hud/qml/MediaIsland.qml</file>
+        <file alias="qml/MediaControls.qml">../titan-media-hud/qml/MediaControls.qml</file>
+        <file alias="qml/CompactView.qml">../titan-media-hud/qml/CompactView.qml</file>
+        <file alias="qml/ExpandedView.qml">../titan-media-hud/qml/ExpandedView.qml</file>
+        <file alias="qml/AlbumArt.qml">../titan-media-hud/qml/AlbumArt.qml</file>
+        <file alias="qml/ProgressViz.qml">../titan-media-hud/qml/ProgressViz.qml</file>
+        <file alias="qml/TransportButton.qml">../titan-media-hud/qml/TransportButton.qml</file>
+    </qresource>
+
+    <!-- Shared UI foundation (tokens/primitives) -->
+    <qresource prefix="/ui">
+        <file alias="Tokens.qml">qml/ui/Tokens.qml</file>
+        <file alias="PanelSurface.qml">qml/ui/PanelSurface.qml</file>
+        <file alias="CardSurface.qml">qml/ui/CardSurface.qml</file>
+        <file alias="EmptyState.qml">qml/ui/EmptyState.qml</file>
+        <file alias="IconAction.qml">qml/ui/IconAction.qml</file>
+        <file alias="SegmentedTabs.qml">qml/ui/SegmentedTabs.qml</file>
+        <file alias="KeycapHint.qml">qml/ui/KeycapHint.qml</file>
+        <file alias="qmldir">qml/ui/qmldir</file>
+    </qresource>
+
     <!-- Quick Settings (ArchTitan Control Center) -->
     <qresource prefix="/quicksettings">
         <file alias="qml/QuickSettingsWindow.qml">../titan-quicksettings/qml/QuickSettingsWindow.qml</file>
