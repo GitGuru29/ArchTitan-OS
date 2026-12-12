@@ -43,7 +43,6 @@ qt_add_qml_module(archtitan-settings
         qml/components/SettingsCard.qml
         qml/components/TitanSwitch.qml
         qml/components/TitanSlider.qml
-        qml/components/TitanButton.qml
         qml/components/SectionHeader.qml
         qml/components/StatusBadge.qml
         qml/pages/AppearancePage.qml

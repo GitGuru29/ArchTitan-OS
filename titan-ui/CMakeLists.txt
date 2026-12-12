@@ -42,6 +42,7 @@ qt_add_qml_module(TitanUI
         qml/components/TitanDivider.qml
         qml/components/TitanSidebarItem.qml
         qml/components/TitanGlassPanel.qml
+        qml/components/TitanWindowChrome.qml
         qml/components/TitanProgress.qml
         qml/components/TitanSpinner.qml
         qml/components/TitanSkeleton.qml

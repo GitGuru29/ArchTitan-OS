@@ -68,7 +68,14 @@ GTK_INI = [
     os.path.join(CONFIG_HOME, "gtk-3.0", "settings.ini"),
     os.path.join(CONFIG_HOME, "gtk-4.0", "settings.ini"),
 ]
+GTK_CSS = [
+    os.path.join(CONFIG_HOME, "gtk-3.0", "gtk.css"),
+    os.path.join(CONFIG_HOME, "gtk-4.0", "gtk.css"),
+]
 QT5CT_CONF = os.path.join(CONFIG_HOME, "qt5ct", "qt5ct.conf")
+QT5CT_ACTIVE_SCHEME = os.path.join(CONFIG_HOME, "qt5ct", "colors", "archtitan-active.conf")
+QT6CT_CONF = os.path.join(CONFIG_HOME, "qt6ct", "qt6ct.conf")
+QT6CT_ACTIVE_SCHEME = os.path.join(CONFIG_HOME, "qt6ct", "colors", "archtitan-active.conf")
 QT5CT_SCHEME_DIR = "/usr/share/qt5ct/colors"
 
 CSS_BEGIN = "/* titan-theme:begin */"
@@ -265,6 +272,29 @@ def replace_block(path: str, begin: str, end: str, body: str) -> bool:
         log(f"warning: markers not found in {path}; leaving it alone")
         return False
     new = text[:i] + begin + "\n" + body + "\n" + end + text[j + len(end):]
+    if new == text:
+        return False
+    _atomic_write(path, new)
+    return True
+
+
+def upsert_block(path: str, begin: str, end: str, body: str) -> bool:
+    """Replace marker block if present, append if missing, or create file."""
+    block = f"{begin}\n{body}\n{end}\n"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        _atomic_write(path, block)
+        return True
+    i = text.find(begin)
+    j = text.find(end, i + len(begin)) if i >= 0 else -1
+    if i >= 0 and j >= 0:
+        new = text[:i] + begin + "\n" + body + "\n" + end + text[j + len(end):]
+    else:
+        sep = "\n\n" if text and not text.endswith("\n\n") else ""
+        new = text.rstrip("\n") + (sep if text else "") + block
     if new == text:
         return False
     _atomic_write(path, new)
@@ -599,19 +629,119 @@ def patch_hyprlock_context(path: str, t: dict) -> None:
         _atomic_write(path, new)
 
 
+def gtk_css_body(t: dict) -> str:
+    """Generate TDL 3.0 CSS color overrides for GTK3 (adw-gtk3) & GTK4/Libadwaita."""
+    p, dark = t["palette"], t["isDark"]
+    acc = t["accent"]
+    acc_fg = accent_fg(acc)
+    acc_text = p["mauve"] if dark else acc
+    win_bg = p["mantle"]
+    view_bg = p["base"]
+    header_bg = p["crust"]
+    card_bg = p["surface0"] if dark else p["base"]
+    popover_bg = p["base"] if dark else p["crust"]
+    sidebar_bg = p["crust"]
+    sec_sidebar_bg = p["mantle"]
+    border_col = rgba(p["mauve"] if dark else acc, 0.22 if dark else 0.16)
+    hover_bg = rgba(acc, 0.16 if dark else 0.10)
+    rows = [
+        ("accent_bg_color", acc.lower()),
+        ("accent_fg_color", acc_fg.lower()),
+        ("accent_color", acc_text.lower()),
+        ("window_bg_color", win_bg.lower()),
+        ("window_fg_color", p["textHigh"].lower()),
+        ("view_bg_color", view_bg.lower()),
+        ("view_fg_color", p["textHigh"].lower()),
+        ("headerbar_bg_color", header_bg.lower()),
+        ("headerbar_fg_color", p["textHigh"].lower()),
+        ("headerbar_border_color", border_col),
+        ("headerbar_backdrop_color", win_bg.lower()),
+        ("headerbar_shade_color", "rgba(0, 0, 0, 0.36)" if dark else "rgba(0, 0, 0, 0.08)"),
+        ("card_bg_color", card_bg.lower()),
+        ("card_fg_color", p["textHigh"].lower()),
+        ("card_shade_color", "rgba(0, 0, 0, 0.36)" if dark else "rgba(0, 0, 0, 0.07)"),
+        ("dialog_bg_color", win_bg.lower()),
+        ("dialog_fg_color", p["textHigh"].lower()),
+        ("popover_bg_color", popover_bg.lower()),
+        ("popover_fg_color", p["textHigh"].lower()),
+        ("sidebar_bg_color", sidebar_bg.lower()),
+        ("sidebar_fg_color", p["textHigh"].lower()),
+        ("sidebar_backdrop_color", win_bg.lower()),
+        ("sidebar_shade_color", "rgba(0, 0, 0, 0.25)" if dark else "rgba(0, 0, 0, 0.06)"),
+        ("secondary_sidebar_bg_color", sec_sidebar_bg.lower()),
+        ("secondary_sidebar_fg_color", p["textHigh"].lower()),
+        ("thumbnail_bg_color", card_bg.lower()),
+        ("thumbnail_fg_color", p["textHigh"].lower()),
+        ("destructive_bg_color", p["danger"].lower()),
+        ("destructive_fg_color", accent_fg(p["danger"]).lower()),
+        ("destructive_color", p["danger"].lower()),
+        ("success_bg_color", p["success"].lower()),
+        ("success_fg_color", accent_fg(p["success"]).lower()),
+        ("success_color", p["success"].lower()),
+        ("warning_bg_color", p["warning"].lower()),
+        ("warning_fg_color", accent_fg(p["warning"]).lower()),
+        ("warning_color", p["warning"].lower()),
+        ("error_bg_color", p["danger"].lower()),
+        ("error_fg_color", accent_fg(p["danger"]).lower()),
+        ("error_color", p["danger"].lower()),
+        # GTK3 compatibility tokens
+        ("theme_bg_color", win_bg.lower()),
+        ("theme_fg_color", p["textHigh"].lower()),
+        ("theme_base_color", view_bg.lower()),
+        ("theme_text_color", p["textHigh"].lower()),
+        ("theme_selected_bg_color", acc.lower()),
+        ("theme_selected_fg_color", acc_fg.lower()),
+        ("insensitive_bg_color", p["crust"].lower()),
+        ("insensitive_fg_color", p["textLow"].lower()),
+        ("borders", border_col),
+    ]
+    lines = [
+        f"/* generated by `titan-theme` ({t['id']}) — TDL 3.0 unified GTK styling */"
+    ]
+    for name, val in rows:
+        lines.append(f"@define-color {name:<28} {val};")
+    lines += [
+        "",
+        "/* Subtle unified ArchTitan TDL 3.0 control refinements */",
+        "window, .background {",
+        "    background-color: @window_bg_color;",
+        "    color: @window_fg_color;",
+        "}",
+        "headerbar {",
+        "    background-color: @headerbar_bg_color;",
+        "    border-bottom: 1px solid @headerbar_border_color;",
+        "}",
+        "row:selected, treeview.view:selected, iconview:selected {",
+        "    background-color: @accent_bg_color;",
+        "    color: @accent_fg_color;",
+        "}",
+        f"row:hover:not(:selected) {{ background-color: {hover_bg}; }}",
+        "scrollbar slider {",
+        "    border-radius: 999px;",
+        "    min-width: 6px;",
+        "    min-height: 6px;",
+        "}",
+    ]
+    return "\n".join(lines)
+
+
 def patch_gtk(path: str, t: dict) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     try:
         with open(path, "r", encoding="utf-8") as fh:
             text = fh.read()
     except OSError:
-        return
-    theme_name = "Adwaita-dark" if t["isDark"] else "Adwaita"
+        text = "[Settings]\n"
+    theme_name = "adw-gtk3-dark" if t["isDark"] else "adw-gtk3"
+    icon_name = "Papirus-Dark" if t["isDark"] else "Papirus"
     prefer = "1" if t["isDark"] else "0"
     pairs = {
         "gtk-theme-name": theme_name,
+        "gtk-icon-theme-name": icon_name,
+        "gtk-font-name": "Inter 11",
         "gtk-application-prefer-dark-theme": prefer,
     }
-    new = text
+    new = text if text.strip() else "[Settings]\n"
     for key, val in pairs.items():
         pattern = re.compile(rf"(?m)^{re.escape(key)}=.*$")
         if pattern.search(new):
@@ -622,20 +752,122 @@ def patch_gtk(path: str, t: dict) -> None:
         _atomic_write(path, new)
 
 
-def patch_qt5ct(path: str, t: dict) -> None:
+def _argb(hexv: str, alpha: str = "ff") -> str:
+    return f"{alpha}{hexv.strip().lstrip('#').lower()}"
+
+
+def qtct_scheme_body(t: dict) -> str:
+    """Build 22-role Qt5/Qt6 QPalette ColorScheme matching active TDL theme & accent."""
+    p = t["palette"]
+    acc = t["accent"]
+    acc2 = t.get("accent2", p["mauve"])
+    fg = accent_fg(acc)
+    active = [
+        _argb(p["textHigh"]),          # 0 WindowText
+        _argb(p["surface0"]),          # 1 Button
+        _argb(p["surface2"]),          # 2 Light
+        _argb(p["surface1"]),          # 3 Midlight
+        _argb(p["crust"]),             # 4 Dark
+        _argb(p["mantle"]),            # 5 Mid
+        _argb(p["textHigh"]),          # 6 Text
+        _argb(p["textHigh"]),          # 7 BrightText
+        _argb(p["textHigh"]),          # 8 ButtonText
+        _argb(p["base"]),              # 9 Base
+        _argb(p["mantle"]),            # 10 Window
+        _argb(p["crust"]),             # 11 Shadow
+        _argb(acc),                    # 12 Highlight
+        _argb(fg),                     # 13 HighlightedText
+        _argb(acc2),                   # 14 Link
+        _argb(p["mauve"]),             # 15 LinkVisited
+        _argb(p["mantle"]),            # 16 AlternateBase
+        "ffffffff",                    # 17 NoRole
+        _argb(p["base"]),              # 18 ToolTipBase
+        _argb(p["textHigh"]),          # 19 ToolTipText
+        _argb(p["textLow"], "80"),     # 20 PlaceholderText
+        _argb(acc),                    # 21 Accent (Qt 6.6+)
+    ]
+    inactive = [
+        _argb(p["textMid"]),
+        _argb(p["base"]),
+        _argb(p["surface1"]),
+        _argb(p["surface0"]),
+        _argb(p["crust"]),
+        _argb(p["mantle"]),
+        _argb(p["textMid"]),
+        _argb(p["textHigh"]),
+        _argb(p["textMid"]),
+        _argb(p["base"]),
+        _argb(p["mantle"]),
+        _argb(p["crust"]),
+        _argb(p["surface0"]),
+        _argb(p["textMid"]),
+        _argb(acc2),
+        _argb(p["mauve"]),
+        _argb(p["mantle"]),
+        "ffffffff",
+        _argb(p["base"]),
+        _argb(p["textHigh"]),
+        _argb(p["textLow"], "80"),
+        _argb(p["surface0"]),
+    ]
+    disabled = [
+        _argb(p["textLow"]),
+        _argb(p["surface0"]),
+        _argb(p["surface1"]),
+        _argb(p["surface0"]),
+        _argb(p["crust"]),
+        _argb(p["mantle"]),
+        _argb(p["textLow"]),
+        _argb(p["textHigh"]),
+        _argb(p["textLow"]),
+        _argb(p["base"]),
+        _argb(p["mantle"]),
+        _argb(p["crust"]),
+        _argb(p["mantle"]),
+        _argb(p["textLow"]),
+        _argb(p["surface3"]),
+        _argb(p["surface3"]),
+        _argb(p["mantle"]),
+        "ffffffff",
+        _argb(p["base"]),
+        _argb(p["textHigh"]),
+        _argb(p["textLow"], "80"),
+        _argb(p["mantle"]),
+    ]
+    return (
+        "[ColorScheme]\n"
+        f"active_colors={', '.join(active)}\n"
+        f"inactive_colors={', '.join(inactive)}\n"
+        f"disabled_colors={', '.join(disabled)}\n"
+    )
+
+
+def patch_qtct(conf_path: str, scheme_path: str, t: dict) -> None:
+    """Write live-generated active ColorScheme and sync qt5ct/qt6ct config."""
+    os.makedirs(os.path.dirname(scheme_path), exist_ok=True)
+    _atomic_write(scheme_path, qtct_scheme_body(t))
+
+    icon_theme = "Papirus-Dark" if t["isDark"] else "Papirus"
+    content = (
+        "[Appearance]\n"
+        f"color_scheme_path={scheme_path}\n"
+        "custom_palette=true\n"
+        f"icon_theme={icon_theme}\n"
+        "standard_dialogs=default\n"
+        "style=Fusion\n"
+        "\n"
+        "[Fonts]\n"
+        'fixed="JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"\n'
+        'general="Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"\n'
+    )
+    os.makedirs(os.path.dirname(conf_path), exist_ok=True)
     try:
-        with open(path, "r", encoding="utf-8") as fh:
-            text = fh.read()
+        with open(conf_path, "r", encoding="utf-8") as fh:
+            if fh.read() == content:
+                return
     except OSError:
-        return
-    scheme = f"{QT5CT_SCHEME_DIR}/archtitan-{t['id']}.conf"
-    pattern = re.compile(r"(?m)^color_scheme_path=.*$")
-    if pattern.search(text):
-        new = pattern.sub(f"color_scheme_path={scheme}", text)
-    else:
-        new = text.rstrip("\n") + f"\ncolor_scheme_path={scheme}\n"
-    if new != text:
-        _atomic_write(path, new)
+        pass
+    _atomic_write(conf_path, content)
 
 
 # ── Reload helpers ───────────────────────────────────────────────────────────
@@ -732,15 +964,17 @@ def cmd_apply() -> None:
 
     # Marker blocks — regenerated verbatim from the palette.
     replace_block(WAYBAR_CSS, CSS_BEGIN, CSS_END, waybar_body(theme))
-    # If running on dev/source tree, also keep repo waybar css in sync across all profile trees
-    dev_css_paths = [
-        "/home/msfvenom/custom-os-build/airootfs/etc/skel/.config/waybar/style.css",
-        "/home/msfvenom/custom-os-build/airootfs/home/archtitan/.config/waybar/style.css",
-        "/home/msfvenom/custom-os-build/airootfs/root/.config/waybar/style.css",
-    ]
-    for dcss in dev_css_paths:
-        if os.path.isfile(dcss) and os.path.abspath(dcss) != os.path.abspath(WAYBAR_CSS):
-            replace_block(dcss, CSS_BEGIN, CSS_END, waybar_body(theme))
+    # If running interactively in dev/source tree (not a sandboxed XDG_CONFIG_HOME run),
+    # keep repo waybar css in sync across all profile trees.
+    if not os.environ.get("XDG_CONFIG_HOME"):
+        dev_css_paths = [
+            "/home/msfvenom/custom-os-build/airootfs/etc/skel/.config/waybar/style.css",
+            "/home/msfvenom/custom-os-build/airootfs/home/archtitan/.config/waybar/style.css",
+            "/home/msfvenom/custom-os-build/airootfs/root/.config/waybar/style.css",
+        ]
+        for dcss in dev_css_paths:
+            if os.path.isfile(dcss) and os.path.abspath(dcss) != os.path.abspath(WAYBAR_CSS):
+                replace_block(dcss, CSS_BEGIN, CSS_END, waybar_body(theme))
 
     replace_block(SWAYNC_CSS, CSS_BEGIN, CSS_END, swaync_body(theme))
     replace_block(SWAYOSD_CSS, CSS_BEGIN, CSS_END, swayosd_body(theme))
@@ -754,13 +988,19 @@ def cmd_apply() -> None:
 
     for ini in GTK_INI:
         patch_gtk(ini, theme)
-    patch_qt5ct(QT5CT_CONF, theme)
+    for css in GTK_CSS:
+        upsert_block(css, CSS_BEGIN, CSS_END, gtk_css_body(theme))
+    patch_qtct(QT5CT_CONF, QT5CT_ACTIVE_SCHEME, theme)
+    patch_qtct(QT6CT_CONF, QT6CT_ACTIVE_SCHEME, theme)
 
     # Sync GTK portal gsettings
     scheme = "prefer-dark" if theme["isDark"] else "prefer-light"
     gtk_theme = "adw-gtk3-dark" if theme["isDark"] else "adw-gtk3"
+    icon_theme = "Papirus-Dark" if theme["isDark"] else "Papirus"
     run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme], timeout=1.0)
     run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", gtk_theme], timeout=1.0)
+    run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icon_theme], timeout=1.0)
+    run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "font-name", "Inter 11"], timeout=1.0)
 
     # Waybar: theme-driven @titan-adapt repatch (without redundant reload).
     run_quiet(["titan-waybar-theme", "--no-reload"], timeout=2.0)
@@ -923,15 +1163,17 @@ def cmd_glass(val_str: str, quiet: bool = False) -> None:
 
     # 1. Update Waybar style with the new module-bg/border/hover alpha values
     replace_block(WAYBAR_CSS, CSS_BEGIN, CSS_END, waybar_body(theme))
-    # If running on dev/source tree, also keep repo waybar css in sync across all profile trees
-    dev_css_paths = [
-        "/home/msfvenom/custom-os-build/airootfs/etc/skel/.config/waybar/style.css",
-        "/home/msfvenom/custom-os-build/airootfs/home/archtitan/.config/waybar/style.css",
-        "/home/msfvenom/custom-os-build/airootfs/root/.config/waybar/style.css",
-    ]
-    for dcss in dev_css_paths:
-        if os.path.isfile(dcss) and os.path.abspath(dcss) != os.path.abspath(WAYBAR_CSS):
-            replace_block(dcss, CSS_BEGIN, CSS_END, waybar_body(theme))
+    # If running interactively in dev/source tree (not a sandboxed XDG_CONFIG_HOME run),
+    # keep repo waybar css in sync across all profile trees.
+    if not os.environ.get("XDG_CONFIG_HOME"):
+        dev_css_paths = [
+            "/home/msfvenom/custom-os-build/airootfs/etc/skel/.config/waybar/style.css",
+            "/home/msfvenom/custom-os-build/airootfs/home/archtitan/.config/waybar/style.css",
+            "/home/msfvenom/custom-os-build/airootfs/root/.config/waybar/style.css",
+        ]
+        for dcss in dev_css_paths:
+            if os.path.isfile(dcss) and os.path.abspath(dcss) != os.path.abspath(WAYBAR_CSS):
+                replace_block(dcss, CSS_BEGIN, CSS_END, waybar_body(theme))
 
     # 2. Update SwayNC CSS and hot-reload if active
     replace_block(SWAYNC_CSS, CSS_BEGIN, CSS_END, swaync_body(theme))

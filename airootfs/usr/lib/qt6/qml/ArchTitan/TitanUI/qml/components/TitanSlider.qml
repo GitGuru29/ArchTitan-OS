@@ -17,32 +17,35 @@ Item {
         id: track
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 8
+        height: 7
         radius: height / 2
-        color: TitanTheme.bgInset
+        color: TitanTheme.bgTrack
         border.width: 1
-        border.color: TitanTheme.border
+        border.color: TitanTheme.borderCard
 
         Rectangle {
             width: Math.max(height, track.width * Math.max(0, Math.min(1, root.value)))
             height: parent.height
             radius: height / 2
-            color: root.enabled ? root.fillColor : TitanTheme.surface2
-            Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: root.enabled ? root.fillColor : TitanTheme.surface2 }
+                GradientStop { position: 1.0; color: root.enabled ? TitanTheme.lighter(root.fillColor, 1.18) : TitanTheme.surface2 }
+            }
         }
     }
 
     Rectangle {
         id: handle
-        width: 20
-        height: 20
+        width: 18
+        height: 18
         radius: width / 2
         color: TitanTheme.textHigh
         border.width: 2
         border.color: root.fillColor
         anchors.verticalCenter: parent.verticalCenter
         x: Math.max(0, Math.min(track.width - width, track.width * Math.max(0, Math.min(1, root.value)) - width / 2))
-        scale: drag.active ? 1.12 : 1.0
+        scale: drag.active ? 1.14 : 1.0
         Behavior on scale { NumberAnimation { duration: TitanTheme.durFast } }
     }
 

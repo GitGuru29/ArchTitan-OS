@@ -12,10 +12,22 @@ Rectangle {
 
     implicitWidth: 260
     implicitHeight: body.implicitHeight + (header.visible ? header.implicitHeight + TitanTheme.space3 : 0) + TitanTheme.space4 * 2
-    radius: TitanTheme.radiusCard
-    color: glass ? TitanTheme.glassCard : TitanTheme.bg3
+    radius: glass ? TitanTheme.radiusBento : TitanTheme.radiusCard
+    color: glass ? TitanTheme.bgCard : TitanTheme.bg3
     border.width: 1
-    border.color: TitanTheme.borderSubtle
+    border.color: glass ? TitanTheme.borderCard : TitanTheme.borderSubtle
+
+    // Subtle 1px top specular highlight on Liquid Glass cards
+    Rectangle {
+        visible: root.glass
+        anchors {
+            left: parent.left; right: parent.right; top: parent.top
+            leftMargin: root.radius; rightMargin: root.radius; topMargin: 1
+        }
+        height: 1
+        color: TitanTheme.borderTopSpec
+        opacity: 0.35
+    }
 
     Column {
         id: header

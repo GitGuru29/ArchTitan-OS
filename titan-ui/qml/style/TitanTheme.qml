@@ -20,16 +20,21 @@ QtObject {
 
     // ── Accent (theme / wallpaper-adaptive) ─────────────────────────────────
     property color accent: ThemeBackend.accent
+    readonly property color accent2:               ThemeBackend.accent2
     readonly property color accentFg:              ThemeBackend.accentFg
+    readonly property color accentLight:           ThemeBackend.accentLight
     readonly property color accentSoft:            ThemeBackend.accentSoft
     readonly property color accentSofter:          ThemeBackend.accentSofter
     readonly property color accentEdge:            ThemeBackend.accentEdge
+    readonly property color accentFill:            ThemeBackend.accentFill
+    readonly property color accentGlow:            ThemeBackend.accentGlow
     readonly property color accentHover:           ThemeBackend.accentHover
     readonly property color accentPressed:         ThemeBackend.accentPressed
 
     // ── Glass & Transparency ────────────────────────────────────────────────
     readonly property real glassOpacity: ThemeBackend.glassOpacity
     readonly property real glassFactor:  ThemeBackend.glassFactor
+    readonly property real panelAlpha:   ThemeBackend.panelAlpha
 
     // ── Theme surfaces ──────────────────────────────────────────────────────
     readonly property color crust:    ThemeBackend.crust
@@ -48,16 +53,28 @@ QtObject {
     readonly property color bg4:      ThemeBackend.bg4
     readonly property color bgInset:  ThemeBackend.bgInset
 
-    // Frosted glass / overlay (precomputed in C++)
-    readonly property color glass:     ThemeBackend.glass
-    readonly property color glassAlt:  ThemeBackend.glassAlt
-    readonly property color glassCard: ThemeBackend.glassCard
+    // Frosted glass & TDL 3.0 Liquid Glass surfaces (precomputed in C++)
+    readonly property color glass:          ThemeBackend.glass
+    readonly property color glassAlt:       ThemeBackend.glassAlt
+    readonly property color glassCard:      ThemeBackend.glassCard
+    readonly property color bgPanel:        ThemeBackend.bgPanel
+    readonly property color bgPanelTopTint: ThemeBackend.bgPanelTopTint
+    readonly property color bgCard:         ThemeBackend.bgCard
+    readonly property color bgCardHover:    ThemeBackend.bgCardHover
+    readonly property color bgCardPressed:  ThemeBackend.bgCardPressed
+    readonly property color bgDock:         ThemeBackend.bgDock
+    readonly property color bgTrack:        ThemeBackend.bgTrack
 
-    // ── Borders ─────────────────────────────────────────────────────────────
-    readonly property color border:       ThemeBackend.border
-    readonly property color borderSubtle: ThemeBackend.borderSubtle
-    readonly property color borderHover:  ThemeBackend.borderHover
-    readonly property color borderStrong: ThemeBackend.borderStrong
+    // ── Borders & luminous rims ─────────────────────────────────────────────
+    readonly property color border:        ThemeBackend.border
+    readonly property color borderSubtle:  ThemeBackend.borderSubtle
+    readonly property color borderHover:   ThemeBackend.borderHover
+    readonly property color borderStrong:  ThemeBackend.borderStrong
+    readonly property color borderPanel:   ThemeBackend.borderPanel
+    readonly property color borderTopSpec: ThemeBackend.borderTopSpec
+    readonly property color borderCard:    ThemeBackend.borderCard
+    readonly property color borderActive:  ThemeBackend.borderActive
+    readonly property color divider:       ThemeBackend.divider
 
     // ── Text ────────────────────────────────────────────────────────────────
     readonly property color textHigh:     ThemeBackend.textHigh
@@ -69,6 +86,8 @@ QtObject {
     readonly property color success:       ThemeBackend.success
     readonly property color warning:       ThemeBackend.warning
     readonly property color danger:        ThemeBackend.danger
+    readonly property color dangerFill:    ThemeBackend.dangerFill
+    readonly property color dangerRim:     ThemeBackend.dangerRim
     readonly property color dangerHover:   ThemeBackend.dangerHover
     readonly property color dangerPressed: ThemeBackend.dangerPressed
     readonly property color info:          ThemeBackend.info
@@ -99,8 +118,10 @@ QtObject {
     readonly property int radiusMd:      8
     readonly property int radiusLg:     12
     readonly property int radiusXl:     14
+    readonly property int radiusTile:   15
     readonly property int radiusBento:  16
     readonly property int radiusWindow: 18
+    readonly property int radiusPanel:  20
     readonly property int radiusCard:   12
     readonly property int radiusControl: 8
     readonly property int radiusSlider:  26   // circles in compact controls

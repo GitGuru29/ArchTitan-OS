@@ -10,9 +10,10 @@
 archtitan-settings/qml/pages/AppearancePage.qml
 # Quick Settings — per-app notification tint/brand colours.
 subsystems/titan-quicksettings/qml/components/OneUINotificationCard.qml
-# Upstream Catppuccin Mocha palette for qt5ct (third-party data file, verbatim
+# Upstream Catppuccin Mocha palette for qt5ct/qt6ct (third-party data file, verbatim
 # from catppuccin/qt5ct — do not edit locally).
 airootfs/usr/share/qt5ct/colors/
+airootfs/usr/share/qt6ct/colors/
 # Host-terminal palette port — verbatim kitty theme fragment from the host
 # system's Material/wallpaper-derived colours (terminal data, not a TDL surface).
 .config/kitty/current-theme.conf

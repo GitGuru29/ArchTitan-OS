@@ -14,11 +14,13 @@ Rectangle {
 
     implicitWidth: 88
     implicitHeight: 88
-    radius: TitanTheme.radiusBento
-    color: checked ? Qt.rgba(activeColor.r, activeColor.g, activeColor.b, 0.16)
-                   : (hover.hovered ? TitanTheme.surface0 : TitanTheme.bg3)
+    radius: TitanTheme.radiusTile
+    color: checked ? (activeColor === TitanTheme.accent ? TitanTheme.accentFill : Qt.rgba(activeColor.r, activeColor.g, activeColor.b, 0.22))
+                   : (tap.pressed ? TitanTheme.bgCardPressed : (hover.hovered ? TitanTheme.bgCardHover : TitanTheme.bgCard))
     border.width: 1
-    border.color: checked ? Qt.rgba(activeColor.r, activeColor.g, activeColor.b, 0.55) : TitanTheme.borderSubtle
+    border.color: checked
+        ? (activeColor === TitanTheme.accent ? TitanTheme.borderActive : Qt.rgba(activeColor.r, activeColor.g, activeColor.b, 0.65))
+        : (hover.hovered ? TitanTheme.borderHover : TitanTheme.borderCard)
     scale: tap.pressed ? TitanTheme.pressScale : 1.0
     opacity: enabled ? 1.0 : 0.45
     activeFocusOnTab: true

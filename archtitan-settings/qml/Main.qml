@@ -47,11 +47,10 @@ ApplicationWindow {
     readonly property color globalBorder0: TitanTheme.border
     readonly property color globalBorder1: TitanTheme.borderSubtle
 
-    // Material-3-ish surface roles used by the host desktop's settings panel:
-    // dark canvas + one lifted, rounded surface container for the content.
-    readonly property color m3Background: TitanTheme.crust
-    readonly property color m3Surface:    TitanTheme.bg1
-    readonly property color m3Outline:    TitanTheme.border
+    // TDL 3.0 Obsidian-Indigo Liquid Glass surfaces (unified with Control Center)
+    readonly property color m3Background: TitanTheme.bgPanel
+    readonly property color m3Surface:    TitanTheme.bgCard
+    readonly property color m3Outline:    TitanTheme.borderPanel
 
     property bool railExpanded: true
     property int currentPage: 0
@@ -67,14 +66,36 @@ ApplicationWindow {
         { name: "About",      icon: "about",      source: "qrc:/ArchTitanSettings/qml/pages/AboutPage.qml"      }
     ]
 
-    // ── Window shell ───────────────────────────────────────────────
+    // ── Window shell (TDL 3.0 Liquid Glass) ────────────────────────
     Rectangle {
         anchors.fill: parent
-        radius: 18
+        radius: TitanTheme.radiusPanel
         color: root.m3Background
         border.width: 1
         border.color: root.m3Outline
         clip: true
+
+        // Subtle top ambient aura matching Control Center
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
+            height: 88
+            radius: Math.max(0, parent.radius - 1)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: TitanTheme.bgPanelTopTint }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
+
+        // Crisp 1px top specular highlight
+        Rectangle {
+            anchors {
+                left: parent.left; right: parent.right; top: parent.top
+                leftMargin: parent.radius; rightMargin: parent.radius; topMargin: 1
+            }
+            height: 1
+            color: TitanTheme.borderTopSpec
+            opacity: 0.85
+        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -268,16 +289,16 @@ ApplicationWindow {
                     }
                 }
 
-                // Rounded content surface
+                // Rounded content surface (TDL 3.0 frosted card container)
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.rightMargin: 8
-                    Layout.bottomMargin: 8
-                    radius: 12
+                    Layout.rightMargin: 10
+                    Layout.bottomMargin: 10
+                    radius: TitanTheme.radiusBento
                     color: root.m3Surface
                     border.width: 1
-                    border.color: root.border1
+                    border.color: TitanTheme.borderCard
                     clip: true
 
                     Loader {

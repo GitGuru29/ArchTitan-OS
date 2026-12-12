@@ -114,9 +114,11 @@ ttf-jetbrains-mono-nerd
 noto-fonts
 noto-fonts-emoji
 papirus-icon-theme
+adw-gtk-theme
 breeze-cursors
 sound-theme-freedesktop
 qt5ct
+qt6ct
 xdg-utils
 libnotify
 xdg-user-dirs

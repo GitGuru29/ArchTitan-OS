@@ -3,10 +3,12 @@ import QtQuick
 import ArchTitan.TitanUI as TDL
 
 /**
- * TitanTheme — ArchTitan OS Control Center Design Tokens.
+ * TitanTheme — ArchTitan OS Control Center Design Tokens (TDL 3.0 Bridge).
  *
- * Visual Identity: Dark Glassmorphism, Catppuccin Mocha foundations,
- * electric Indigo / Violet illumination, reactive to live Liquid Glass opacity.
+ * Pure alias over ArchTitan.TitanUI (ThemeBackend C++ precomputed tokens).
+ * Zero hardcoded palette colours: stays byte-matched to ArchTitan Signature
+ * (Obsidian-Indigo Liquid Glass + Electric Violet) while adapting live to
+ * every theme, custom accent, light/dark mode, and glassOpacity setting.
  */
 QtObject {
     readonly property bool isDark:       TDL.TitanTheme.isDark
@@ -15,87 +17,50 @@ QtObject {
     readonly property string fontFamily: TDL.TitanTheme.fontFamily
     readonly property string monoFamily: TDL.TitanTheme.monoFamily
 
-    // ── Catppuccin Mocha + Deep Obsidian-Indigo Glass Surfaces ──────────────
-    readonly property real panelAlpha: isDark
-        ? Math.max(0.86, Math.min(0.96, 0.82 + glassOpacity * 0.16))
-        : Math.max(0.86, Math.min(0.96, 0.82 + glassOpacity * 0.16))
+    // ── TDL 3.0 Liquid Glass Surfaces ───────────────────────────────────────
+    readonly property real  panelAlpha:     TDL.TitanTheme.panelAlpha
+    readonly property color bgPanel:        TDL.TitanTheme.bgPanel
+    readonly property color bgPanelTopTint: TDL.TitanTheme.bgPanelTopTint
+    readonly property color bgCard:         TDL.TitanTheme.bgCard
+    readonly property color bgCardHover:    TDL.TitanTheme.bgCardHover
+    readonly property color bgCardPressed:  TDL.TitanTheme.bgCardPressed
+    readonly property color bgInset:        TDL.TitanTheme.bgInset
+    readonly property color bgDock:         TDL.TitanTheme.bgDock
+    readonly property color bgTrack:        TDL.TitanTheme.bgTrack
 
-    readonly property color bgPanel: isDark
-        ? Qt.rgba(0.052, 0.046, 0.112, panelAlpha)    // rich Mocha-indigo dark glass
-        : Qt.rgba(0.955, 0.955, 0.985, panelAlpha)
-
-    readonly property color bgPanelTopTint: isDark
-        ? Qt.rgba(0.486, 0.227, 0.929, 0.18)          // subtle violet top aura
-        : Qt.rgba(0.486, 0.227, 0.929, 0.07)
-
-    readonly property color bgCard: isDark
-        ? Qt.rgba(0.082, 0.072, 0.165, 0.72)          // crisp dark frosted card (high contrast over bright wallpapers)
-        : Qt.rgba(1.0, 1.0, 1.0, 0.78)
-
-    readonly property color bgCardHover: isDark
-        ? Qt.rgba(0.145, 0.120, 0.285, 0.72)
-        : Qt.rgba(0.486, 0.227, 0.929, 0.10)
-
-    readonly property color bgCardPressed: isDark
-        ? Qt.rgba(0.20, 0.15, 0.38, 0.80)
-        : Qt.rgba(0.486, 0.227, 0.929, 0.16)
-
-    readonly property color bgInset: isDark
-        ? Qt.rgba(0.035, 0.032, 0.080, 0.66)
-        : Qt.rgba(0.0, 0.0, 0.0, 0.06)
-
-    readonly property color bgDock: isDark
-        ? Qt.rgba(0.075, 0.070, 0.145, Math.min(0.94, panelAlpha + 0.08))
-        : Qt.rgba(0.96, 0.96, 0.99, 0.92)
-
-    readonly property color bgTrack: isDark
-        ? Qt.rgba(1.0, 1.0, 1.0, 0.11)
-        : Qt.rgba(0.0, 0.0, 0.0, 0.12)
-
-    // ── Indigo / Violet Illumination ────────────────────────────────────────
-    readonly property color violet:        "#8B5CF6"
-    readonly property color violetBright:  "#A78BFA"
-    readonly property color violetDeep:    "#5B21B6"
-    readonly property color indigo:        "#6366F1"
-    readonly property color accent:        violet
-    readonly property color accentLight:   violetBright
-    readonly property color accentFg:      "#FFFFFF"
-    readonly property color accentFill:    Qt.rgba(0.545, 0.361, 0.965, isDark ? 0.22 : 0.14)
-    readonly property color accentGlow:    Qt.rgba(0.545, 0.361, 0.965, 0.45)
+    // ── Adaptive Accent Illumination ────────────────────────────────────────
+    readonly property color violet:        TDL.TitanTheme.accent
+    readonly property color violetBright:  TDL.TitanTheme.accentLight
+    readonly property color violetDeep:    TDL.TitanTheme.accentPressed
+    readonly property color indigo:        TDL.TitanTheme.darker(TDL.TitanTheme.accent, 1.18)
+    readonly property color accent:        TDL.TitanTheme.accent
+    readonly property color accent2:       TDL.TitanTheme.accent2
+    readonly property color accentLight:   TDL.TitanTheme.accentLight
+    readonly property color accentFg:      TDL.TitanTheme.accentFg
+    readonly property color accentFill:    TDL.TitanTheme.accentFill
+    readonly property color accentGlow:    TDL.TitanTheme.accentGlow
 
     // ── Luminous Translucent Borders ────────────────────────────────────────
-    readonly property color borderPanel: isDark
-        ? Qt.rgba(0.655, 0.545, 0.980, 0.34)
-        : Qt.rgba(0.388, 0.400, 0.945, 0.24)
-
-    readonly property color borderTopSpec: isDark
-        ? Qt.rgba(0.84, 0.78, 1.0, 0.46)
-        : Qt.rgba(1.0, 1.0, 1.0, 0.95)
-
-    readonly property color borderCard: isDark
-        ? Qt.rgba(0.655, 0.545, 0.980, 0.16)
-        : Qt.rgba(0.388, 0.400, 0.945, 0.14)
-
-    readonly property color borderHover: isDark
-        ? Qt.rgba(0.655, 0.545, 0.980, 0.40)
-        : Qt.rgba(0.486, 0.227, 0.929, 0.35)
-
-    readonly property color borderActive:  Qt.rgba(0.76, 0.68, 1.0, 0.72)
-    readonly property color divider:       isDark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.09)
+    readonly property color borderPanel:   TDL.TitanTheme.borderPanel
+    readonly property color borderTopSpec: TDL.TitanTheme.borderTopSpec
+    readonly property color borderCard:    TDL.TitanTheme.borderCard
+    readonly property color borderHover:   TDL.TitanTheme.borderHover
+    readonly property color borderActive:  TDL.TitanTheme.borderActive
+    readonly property color divider:       TDL.TitanTheme.divider
 
     // ── Semantic Status ─────────────────────────────────────────────────────
-    readonly property color online:   "#22C55E"
-    readonly property color success:  "#34D399"
-    readonly property color warning:  "#FBBF24"
-    readonly property color danger:   "#F43F5E"
-    readonly property color dangerFill: Qt.rgba(0.957, 0.247, 0.369, 0.18)
-    readonly property color dangerRim:  Qt.rgba(0.957, 0.247, 0.369, 0.55)
-    readonly property color gold:     "#FACC15"
+    readonly property color online:     TDL.TitanTheme.success
+    readonly property color success:    TDL.TitanTheme.success
+    readonly property color warning:    TDL.TitanTheme.warning
+    readonly property color danger:     TDL.TitanTheme.danger
+    readonly property color dangerFill: TDL.TitanTheme.dangerFill
+    readonly property color dangerRim:  TDL.TitanTheme.dangerRim
+    readonly property color gold:       TDL.TitanTheme.warning
 
-    // ── High-Contrast Typography (Catppuccin Mocha) ─────────────────────────
-    readonly property color textPrimary:   isDark ? "#F5F3FF" : "#1E1B4B"
-    readonly property color textSecondary: isDark ? "#C4B5FD" : "#4338CA"
-    readonly property color textMuted:     isDark ? "#94A3B8" : "#64748B"
+    // ── High-Contrast Typography ────────────────────────────────────────────
+    readonly property color textPrimary:   TDL.TitanTheme.textHigh
+    readonly property color textSecondary: TDL.TitanTheme.textMid
+    readonly property color textMuted:     TDL.TitanTheme.textLow
 
     readonly property int sizeDisplay: 16
     readonly property int sizeTitle:   14
@@ -105,9 +70,9 @@ QtObject {
     readonly property int sizeCaption: 8
 
     // ── Consistent Architectural Radii ──────────────────────────────────────
-    readonly property int radiusPanel: 20
-    readonly property int radiusCard:  16
-    readonly property int radiusTile:  15
+    readonly property int radiusPanel: TDL.TitanTheme.radiusPanel
+    readonly property int radiusCard:  TDL.TitanTheme.radiusBento
+    readonly property int radiusTile:  TDL.TitanTheme.radiusTile
     readonly property int radiusSmall: 10
     readonly property int radiusPill:  99
 }
