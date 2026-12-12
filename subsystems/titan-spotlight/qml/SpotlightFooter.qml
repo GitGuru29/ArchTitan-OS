@@ -1,5 +1,6 @@
 import QtQuick
 import ArchTitan.TitanUI
+import "qrc:/ui"
 
 /**
  * SpotlightFooter — Ultra-clean translucent ArchTitan status & shortcut footer (34px).
@@ -80,23 +81,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: footerRoot.itemType === "app" || footerRoot.itemType === "file" || footerRoot.itemType === "folder"
 
-                Rectangle {
-                    height: 18
-                    width: secKeyText.implicitWidth + 10
-                    radius: 5
-                    color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.07)
-                    border.width: 1
-                    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.10)
+                KeycapHint {
                     anchors.verticalCenter: parent.verticalCenter
-                    Text {
-                        id: secKeyText
-                        anchors.centerIn: parent
-                        text: footerRoot.itemType === "app" ? "^P" : "^⏎"
-                        font.family: TitanTheme.monoFamily
-                        font.pixelSize: 9
-                        font.weight: TitanTheme.weightSemiBold
-                        color: TitanTheme.textMid
-                    }
+                    label: footerRoot.itemType === "app" ? "^P" : "^⏎"
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -112,23 +99,9 @@ Item {
             Row {
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
-                Rectangle {
-                    height: 18
-                    width: clipKeyText.implicitWidth + 10
-                    radius: 5
-                    color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.07)
-                    border.width: 1
-                    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.10)
+                KeycapHint {
                     anchors.verticalCenter: parent.verticalCenter
-                    Text {
-                        id: clipKeyText
-                        anchors.centerIn: parent
-                        text: "Alt+C"
-                        font.family: TitanTheme.monoFamily
-                        font.pixelSize: 9
-                        font.weight: TitanTheme.weightSemiBold
-                        color: TitanTheme.textMid
-                    }
+                    label: "Alt+C"
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
