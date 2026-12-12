@@ -59,6 +59,11 @@
     <qresource prefix="/ui">
         <file alias="Tokens.qml">qml/ui/Tokens.qml</file>
         <file alias="PanelSurface.qml">qml/ui/PanelSurface.qml</file>
+        <file alias="CardSurface.qml">qml/ui/CardSurface.qml</file>
+        <file alias="EmptyState.qml">qml/ui/EmptyState.qml</file>
+        <file alias="IconAction.qml">qml/ui/IconAction.qml</file>
+        <file alias="SegmentedTabs.qml">qml/ui/SegmentedTabs.qml</file>
+        <file alias="KeycapHint.qml">qml/ui/KeycapHint.qml</file>
         <file alias="EmptyState.qml">qml/ui/EmptyState.qml</file>
         <file alias="IconAction.qml">qml/ui/IconAction.qml</file>
         <file alias="qmldir">qml/ui/qmldir</file>

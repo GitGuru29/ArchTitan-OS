@@ -275,30 +275,21 @@ Window {
             // ═════════════════════════════════════════════════════════════════
             //  MAIN FLOATING DARK GLASSMORPHISM CONTROL CENTER PANEL
             // ═════════════════════════════════════════════════════════════════
-            Rectangle {
+            PanelSurface {
                 id: mainPanel
                 Layout.fillWidth: true
                 implicitHeight: Math.min(rootWindow.height - 62, panelCol.implicitHeight + 28)
                 radius: TitanTheme.radiusPanel
-                color: TitanTheme.bgPanel
+                tint: TitanTheme.bgPanel
+                fillAlpha: TitanTheme.panelAlpha
                 border.width: 1.2
                 border.color: TitanTheme.borderPanel
-                clip: true
+                accentBorder: false
+                liquidGlass: true
 
                 Behavior on implicitHeight {
                     enabled: !rootWindow.reducedMotion
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                }
-
-                // Ambient subtle violet-indigo top-left glass luminance
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-                    gradient: Gradient {
-                        GradientStop { position: 0.0;  color: TitanTheme.bgPanelTopTint }
-                        GradientStop { position: 0.38; color: "transparent" }
-                        GradientStop { position: 1.0;  color: Qt.rgba(0.18, 0.10, 0.42, TitanTheme.isDark ? 0.12 : 0.03) }
-                    }
                 }
 
                 // Absorb clicks inside the panel
