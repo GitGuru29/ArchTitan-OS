@@ -819,14 +819,14 @@ Window {
                                       ? (gpuModel.count + (gpuModel.count === 1 ? " GPU" : " GPUs"))
                                       : "No telemetry"
 
-                            Text {
+                            EmptyState {
                                 visible: gpuModel.count === 0
-                                text: "No active GPU utilization or DRM sensors detected."
-                                color: TitanTheme.textLow
-                                font.family: TitanTheme.fontFamily
-                                font.pixelSize: 10
-                                wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
+                                Layout.topMargin: 4
+                                Layout.bottomMargin: 4
+                                icon: "\uf1b3"
+                                title: "No GPU telemetry"
+                                hint: "No active GPU utilization or DRM sensors detected."
                             }
 
                             Repeater {
@@ -1070,20 +1070,13 @@ Window {
                             subtitle: "offline"
                             visible: !sysmon.thmAvailable
 
-                            Text {
-                                text: "THM daemon telemetry is currently offline."
-                                color: TitanTheme.textHigh
-                                font.family: TitanTheme.fontFamily
-                                font.pixelSize: 12
-                                font.weight: TitanTheme.weightMedium
-                            }
-                            Text {
-                                text: "Start titan-hwm.service to monitor live CPU, Memory, and I/O pressure planes along with active workloads."
-                                color: TitanTheme.textMid
-                                font.family: TitanTheme.fontFamily
-                                font.pixelSize: 10
-                                wrapMode: Text.WordWrap
+                            EmptyState {
                                 Layout.fillWidth: true
+                                Layout.topMargin: 4
+                                Layout.bottomMargin: 4
+                                icon: "\uf0e7"
+                                title: "THM telemetry offline"
+                                hint: "Start titan-hwm.service to monitor live CPU, Memory, and I/O pressure planes along with active workloads."
                             }
                         }
 
