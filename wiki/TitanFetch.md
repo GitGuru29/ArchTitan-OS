@@ -40,7 +40,7 @@ Executing `titanfetch` in Kitty or any terminal displays the ArchTitan emblem al
 
 Running `titanfetch --gui` launches a glassmorphic technical HUD featuring live hardware telemetry:
 
-- **Glassmorphic Styling**: Translucent dark frosted glass layout styled with **Titan Design Language (TDL)** Catppuccin Mocha tokens and custom window controls.
+- **Glassmorphic Styling**: Translucent Obsidian-Indigo frosted glass layout styled with **Titan Design Language 3.0 (TDL 3.0)** via `TitanPalette.h` (live `~/.config/archtitan/theme.json` palette) and custom window controls.
 - **Live THM Pressure Badge**: Real-time integration with `/run/archtitan/thm-state.json`, displaying the current pressure level (`NORMAL`, `MODERATE`, `HIGH`, `CRITICAL`).
 - **Real CPU Per-Core Load Matrix**: Polls `/proc/stat` every 1 second to render per-core CPU usage bars and package temperature (°C).
 - **Live Memory & Swap Gauges**: Live RAM and Swap gauges with active vs. cached memory breakdown.

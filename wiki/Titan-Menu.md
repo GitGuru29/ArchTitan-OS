@@ -13,7 +13,7 @@ Triggered via **<kbd>Super</kbd> + <kbd>Space</kbd>**, **<kbd>Super</kbd> + <kbd
 ## Visual Architecture & UI
 
 - **Layer-Shell Surface**: Centered floating frosted-glass card rendered in the upper third of the display.
-- **Titan Design Language (TDL)**: Uses Catppuccin Mocha surface tokens (`mantle`, `base`, `surface0`) with dynamically adaptive wallpaper accents via `ArchTitan.TitanUI`.
+- **Titan Design Language 3.0 (TDL 3.0)**: Uses Obsidian-Indigo Liquid Glass surface tokens (`bgPanel`, `bgCard`, `borderPanel`) with dynamically adaptive accents via `ArchTitan.TitanUI` (and unified `titan-shell` `Tokens.qml`).
 - **Compositor Hardware Blur**: Enhanced via Hyprland layer rules (`match:namespace titan-menu, blur on`).
 - **Interactive Scrim**: Translucent backdrop catching click-away events to dismiss smoothly.
 

@@ -13,12 +13,12 @@ This page tracks the current implementation state of **ArchTitan OS** components
 | Subsystem / Component | Owner | Category | Status | Location & Details |
 | :--- | :--- | :--- | :--- | :--- |
 | **archiso ISO Builder** | @GitGuru29 (Lead) | Build Pipeline | 🟢 **Shipped** | Full UEFI bootable ISO profile with zstd compression and custom overlay |
-| **Titan Package Manager (`tpac` / `tpac-tui`)** | @GitGuru29 (Lead) | Ecosystem PM | 🟢 **Shipped** | Pacman-style CLI, zero-dep `curses` TUI, 22 `.tpkg` manifests, GPG-signed GitHub Pages repo (`subsystems/titan-pm/`) |
-| **Hyprland Compositor** | @GitGuru29 (Lead) | Desktop Environment | 🟢 **Shipped** | v0.53+/v0.56+ Lua & block window rules, Aquamarine VM backend, Catppuccin Mocha styling |
+| **Titan Package Manager (`tpac` / `tpac-tui`)** | @GitGuru29 (Lead) | Ecosystem PM | 🟢 **Shipped** | Pure native C++20 CLI + `ncursesw` TUI, signed `.tpkg` manifests, wallpaper packs, GPG-signed GitHub Pages repo (`subsystems/titan-pm/`) |
+| **Hyprland Compositor** | @GitGuru29 (Lead) | Desktop Environment | 🟢 **Shipped** | v0.53+/v0.56+ Lua & block window rules, Aquamarine VM backend, TDL 3.0 Obsidian-Indigo Liquid Glass & `qt6ct:qt5ct` / `adw-gtk-theme` sync |
 | **Titan Hardware Manager (`titan-hwm`)** | @GitGuru29 (Lead) | System Daemon | 🟢 **Shipped (v3.11)** | Autonomous C++ background resource management daemon (`titan-hwm-v3/` private submodule) |
-| **Titan Quick Settings / Control Center** | @GitGuru29 (Lead) | Control Center | 🟢 **Shipped** | Redesigned Control Center with **Titan Pulse**, live D-Bus Power Profiles, Titan Share, Calendar & Events (`subsystems/titan-quicksettings/`) |
+| **Titan Quick Settings / Control Center** | @GitGuru29 (Lead) | Control Center | 🟢 **Shipped** | Redesigned Control Center in unified `titan-shell` with **Titan Pulse**, live D-Bus Power Profiles, Titan Share, Calendar & live TDL 3.0 theming (`subsystems/titan-quicksettings/`) |
 | **Titan System Monitor (`titan-sysmon`)** | @GitGuru29 (Lead) | Desktop Sidebar | 🟢 **Shipped** | 450px LayerShell sidebar, Hero Gauges, 0% idle CPU pause, async GPU telemetry, live D-Bus power badge (`subsystems/titan-sysmon/`) |
-| **Titan Design Language (TDL)** | @GitGuru29 (Lead) | UI Library | 🟢 **Shipped** | `ArchTitan.TitanUI` QML module + `TitanPalette.h` + CI colour/contrast/parity guards (`titan-ui/`) |
+| **Titan Design Language 3.0 (TDL 3.0)** | @GitGuru29 (Lead) | UI Library | 🟢 **Shipped** | Obsidian-Indigo Liquid Glass `ArchTitan.TitanUI` (C++ `ThemeBackend` + `TitanWindowChrome`) + `TitanPalette.h` + live GTK3/GTK4/Qt6/Qt5 `titan-theme` sync + CI parity/contrast guards (`titan-ui/`) |
 | **Titan Menu & Spotlight** | @GitGuru29 (Lead) | Launchers | 🟢 **Shipped** | LayerShell command palette, instant search, calculator & clipboard history (`subsystems/titan-menu/`, `subsystems/titan-spotlight/`) |
 | **Titan Tour v2 (`titan-tour`)** | @GitGuru29 (Lead) | Onboarding | 🟢 **Shipped** | 3-island Liquid Glass Bento walkthrough with first-boot sentinel (`subsystems/titan-tour/`) |
 | **Titan Hotzones (`titan-hotzones`)** | @GitGuru29 (Lead) | Pointer Gestures | 🟢 **Shipped** | 7 pointer dwell zones, 250ms dwell, exclusion box hysteresis, LayerShell OSD (`subsystems/titan-hotzones/`) |
@@ -63,8 +63,9 @@ timeline
         Boot Ceremony & Splash : "Rise, Titan." 10-orb first-boot ceremony
         BTRFS Snapshot Hook : Automated pre-pacman snapshots & GRUB rollback
     section Milestone 1.2 (Shipped)
-        Titan Package Manager : tpac / titanpkg CLI, tpac-tui & signed .tpkg repo
-        Control Center Redesign : Titan Pulse, live D-Bus Power Profiles, Share & Calendar
+        Titan Package Manager (C++20) : Native C++20 tpac / tpac-tui, signed .tpkg repo & wallpaper packs
+        TDL 3.0 Unified UI : Obsidian-Indigo Liquid Glass across native Qt6 + GTK3/GTK4/Qt6/Qt5 apps
+        Control Center Redesign : Unified titan-shell, Titan Pulse, live D-Bus Power Profiles, Share & Calendar
         4-Layer AUR Malware Shield : titan-aur-scan, offline titan-aur-build & Landlock v2
         TitanFocus : Advisory C++20/Qt6 developer ergonomics engine
         Shell & Branding Polish : One-word ARCHTITAN OS logo, Kitty shell . & browser launcher
@@ -84,10 +85,11 @@ timeline
 
 - **Milestone 1.0 — Core Foundation (Shipped):** Bootable UEFI ArchTitan ISO, Hyprland + Waybar, THM background daemon, TitanFetch, ArchTitan Settings, Titan Media HUD, and Calamares.
 - **Milestone 1.1 — Interaction Layer & Visual Polish (Shipped):** `titan-sysmon`, `titan-menu`, `titan-spotlight`, `titan-tour`, `titan-hotzones`, `titan-wallpaper-picker`, `titan-adaptive-wallpaper`, "Rise, Titan." Plymouth boot ceremony, and BTRFS snapshots.
-- **Milestone 1.2 — Ecosystem Updates, Security & Redesign (Shipped):**
-  - **Titan Package Manager (`tpac` / `tpac-tui`)** with 22 signed `.tpkg` manifests and unified `update` workflow.
-  - **Control Center Redesign (`titan-quicksettings`)** featuring **Titan Pulse**, live D-Bus power profile synchronization across the entire OS, inline **Titan Share**, and interactive **Calendar**.
+- **Milestone 1.2 — Ecosystem Updates, TDL 3.0 Unified UI & Security (Shipped):**
+  - **TDL 3.0 Unified UI:** Obsidian-Indigo Liquid Glass flagship palette (`#8555F5` Electric Violet + `#00D2FF` Laser Cyan), C++ precomputed `ThemeBackend` tokens, `TitanWindowChrome`, de-shadowed `titan-shell` / Control Center, unified `archtitan-settings`, and zero-RAM-overhead GTK3 (`adw-gtk-theme`) / GTK4 / Qt6 (`qt6ct`) / Qt5 (`qt5ct`) theming via `titan-theme`.
+  - **Native C++20 Titan Package Manager (`tpac` / `tpac-tui`)** with zero Python runtime dependencies, signed `.tpkg` manifests, optional curated wallpaper packs, and unified `update` workflow.
+  - **Control Center Redesign (`titan-quicksettings` inside `titan-shell`)** featuring **Titan Pulse**, live D-Bus power profile synchronization across the entire OS, inline **Titan Share**, and interactive **Calendar**.
   - **4-Layer AUR Supply-Chain Malware Shield** (`titan-sandboxd` v2 with Landlock LSM, `titan-aur-scan`, `titan-aur-build`, auto-quarantine).
-  - **Sysmon Performance Pass** (0% idle CPU polling pause, async GPU telemetry, live D-Bus power profile badge) and **Kitty `shell .`** Bash/Fish interoperability.
+  - **Performance & RAM Hardening (< 1 GB idle target):** 0% idle SysMon polling pause, async GPU telemetry, bounded QML wallpaper thumbnail decoding, and **Kitty `shell .`** Bash/Fish interoperability.
 - **Milestone 1.3 — Next-Gen Browser & Cross-Device Ecosystem (Active):** Next-generation first-party Titan Browser, TitanShare desktop/Android P2P workflows, and Auto GPU Switcher.
 - **Milestone 2.0 — Intelligence & Mirroring (Future):** TITAN AI project introspection, TitanMirror low-latency Wayland mirroring, and TITAN Task Manager.

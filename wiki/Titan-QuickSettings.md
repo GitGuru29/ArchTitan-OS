@@ -4,7 +4,7 @@
 
 # Titan Quick Settings / Control Center (`titan-quicksettings`)
 
-The **ArchTitan Control Center** (`titan-quicksettings`) is a native C++/Qt6 Wayland LayerShell panel built with the **Titan Design Language (TDL)**. Toggled instantaneously on **<kbd>Super</kbd> + <kbd>N</kbd>**, it unifies hardware quick toggles, live **Titan Pulse** system telemetry & power profile switching, PipeWire/display sliders, MPRIS media playback, **Titan Share** device discovery, and an interactive **Calendar & Events** widget into a cohesive two-column Liquid Glass deck.
+The **ArchTitan Control Center** (`titan-quicksettings`, hosted inside the unified `titan-shell` daemon) is a native C++/Qt6 Wayland LayerShell panel built on **Titan Design Language 3.0 (TDL 3.0)** (`ArchTitan.TitanUI`). Toggled instantaneously on **<kbd>Super</kbd> + <kbd>N</kbd>**, it unifies hardware quick toggles, live **Titan Pulse** system telemetry & power profile switching, PipeWire/display sliders, MPRIS media playback, **Titan Share** device discovery, and an interactive **Calendar & Events** widget into a cohesive two-column Obsidian-Indigo Liquid Glass deck that reacts live to theme, accent, light/dark mode, and `glassOpacity` changes.
 
 ---
 
@@ -67,8 +67,9 @@ The **ArchTitan Control Center** (`titan-quicksettings`) is a native C++/Qt6 Way
 
 ## Directory & File Locations
 
-- **Source Code**: [`subsystems/titan-quicksettings/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-quicksettings)
+- **Source Code**: [`subsystems/titan-quicksettings/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-quicksettings) (theme bridge `qml/style/TitanTheme.qml` aliases live to `ArchTitan.TitanUI`)
+- **Unified Shell Host**: [`subsystems/titan-shell/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-shell) (`/usr/local/bin/titan-shell`)
 - **Branding Assets**: `subsystems/titan-quicksettings/qml/assets/archtitan-logo-full.png` & `archtitan-logo-mark.png`
-- **Binary**: `/usr/local/bin/titan-quicksettings`
+- **Wrapper Shim**: `/usr/local/bin/titan-quicksettings` (forwards to `titan-shell`)
 - **Toggle Helper**: `/usr/local/bin/titan-quicksettings-toggle`
 - **Polkit Rule**: `/usr/share/polkit-1/rules.d/50-archtitan-power.rules`

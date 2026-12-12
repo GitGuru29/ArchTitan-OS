@@ -1,17 +1,10 @@
-# ArchTitan.TitanUI — Titan Design Language (TDL)
+# ArchTitan.TitanUI — Titan Design Language 3.0 (TDL 3.0)
 
-The shared design system for **every** ArchTitan surface. It exists so the whole
-OS — Hyprland shell configs, QML apps and Qt Widgets apps — speaks one visual
-language: a **Catppuccin-compatible** base with **desktop-first geometry** and a
-**wallpaper-adaptive accent**.
+The shared design system for **every** ArchTitan OS surface — native Qt6/QML apps (`titan-shell`, Control Center, Spotlight, Media HUD, SysMon, `archtitan-settings`, Wallpaper Picker), Qt Widgets apps (`titanfetch`), Hyprland shell overlays, **and** default Linux apps (GTK3 `adw-gtk-theme`, GTK4/Libadwaita, Qt6 `qt6ct`, and Qt5 `qt5ct`).
 
-TDL 2.0 deliberately moves away from phone-style squircles: compact radii,
-larger body type, opaque cards by default, glass reserved for true overlays, and
-focus/pressed states that are visible without hover. Catppuccin remains a
-supported palette, but it is no longer the whole identity.
+TDL 3.0 promotes the flagship **ArchTitan Signature** aesthetic — **Obsidian-Indigo Liquid Glass** (`#0B0A18` / `#111022` / `#16142B` / `#221F3E`), luminous 1px specular borders, **Electric Violet (`#8555F5`)** + **Laser Cyan (`#00D2FF`)** accents — natively into C++ `ThemeBackend` while keeping full live reactivity across Catppuccin Mocha, Latte Light, Nord, Dracula, Tokyo Night, custom wallpaper accents, and the live `glassOpacity` slider with zero per-frame JS overhead.
 
-> **Rule #1:** never hardcode a colour. Use a `TitanTheme` token (QML) or a
-> `TitanPalette` value (C++). The `scripts/colour-lint.py` check enforces this.
+> **Rule #1:** Never hardcode a colour. Use a `TitanTheme` token (QML) or a `TitanPalette` value (C++). `scripts/colour-lint.py` enforces this in CI.
 
 ---
 
@@ -22,56 +15,52 @@ supported palette, but it is no longer the whole identity.
 ```qml
 import ArchTitan.TitanUI
 
-Rectangle {
-    color: TitanTheme.bg2                 // translucent card
-    radius: TitanTheme.radiusCard
-    border.color: TitanTheme.borderSubtle
-    Text {
-        text: "Hello"
-        color: TitanTheme.textHigh
-        font.family: TitanTheme.fontFamily
-        font.pixelSize: TitanTheme.sizeBody
-        font.weight: TitanTheme.weightSemiBold
+TitanGlassPanel {
+    strong: true
+    TitanCard {
+        glass: true
+        title: "System Telemetry"
+        Text {
+            text: "All subsystems nominal"
+            color: TitanTheme.textHigh
+            font.family: TitanTheme.fontFamily
+            font.pixelSize: TitanTheme.sizeBody
+            font.weight: TitanTheme.weightMedium
+        }
     }
 }
 ```
 
-### C++ (Qt Widgets apps: titanfetch, titanbrowser)
+### C++ (Qt Widgets apps: `titanfetch`, …)
 
 ```cpp
 #include "TitanPalette.h"   // installed at /usr/include/archtitan
 
-QString qss = QStringLiteral("background:%1;color:%2;")
-                  .arg(TitanPalette::hex(TitanPalette::base()),
-                       TitanPalette::hex(TitanPalette::textHigh()));
+QString qss = TitanPalette::qss(
+    "background:@bgPanel; color:@textHigh; border:1px solid @borderPanel;");
 ```
 
-`TitanPalette.h` is a header-only mirror of `TitanTheme.qml` so Widgets apps
-share the exact same palette. `accent()`/`accentFg()` read
-`~/.config/archtitan/theme.json` (falling back to Catppuccin blue `#89B4FA`).
+`TitanPalette.h` is a header-only 1:1 mirror of `TitanTheme.qml` (64 colour + 49 scalar tokens) that resolves against `~/.config/archtitan/theme.json` with a Catppuccin Mocha fallback.
 
 ---
 
-## 2. Tokens (`TitanTheme` singleton)
+## 2. Tokens (`TitanTheme` singleton — 64 colour + 49 scalar)
 
 | Group | Tokens |
 | :-- | :-- |
-| **Accent** (adaptive) | `accent`, `accentFg`, `accentSoft`, `accentSofter`, `accentEdge` |
-| **Surfaces** | `crust` `mantle` `base` `surface0`…`surface3` |
-| **Roles** | `bg0` deepest · `bg1` window · `bg2` card · `bg3` elevated · `bg4` hover · `bgInset` |
-| **Glass** | `glass`, `glassAlt`, `glassCard` |
-| **Borders** | `border`, `borderSubtle`, `borderHover`, `borderStrong` |
+| **Accent (adaptive)** | `accent`, `accent2`, `accentFg`, `accentLight`, `accentSoft`, `accentSofter`, `accentEdge`, `accentFill`, `accentGlow`, `accentHover`, `accentPressed` |
+| **Surfaces** | `crust`, `mantle`, `base`, `surface0`…`surface3` |
+| **Semantic Roles** | `bg0`, `bg1`, `bg2`, `bg3`, `bg4`, `bgInset` |
+| **TDL 3.0 Liquid Glass** | `glassOpacity`, `glassFactor`, `panelAlpha`, `glass`, `glassAlt`, `glassCard`, `bgPanel`, `bgPanelTopTint`, `bgCard`, `bgCardHover`, `bgCardPressed`, `bgDock`, `bgTrack` |
+| **Luminous Borders** | `border`, `borderSubtle`, `borderHover`, `borderStrong`, `borderPanel`, `borderTopSpec`, `borderCard`, `borderActive`, `divider` |
 | **Text** | `textHigh`, `textMid`, `textLow`, `textOnAccent` |
-| **Status** | `success`, `warning`, `danger`, `info`, `teal`, `peach`, `mauve`, `pink` |
-| **Type** | `fontFamily` (Inter), `monoFamily` (JetBrainsMono Nerd Font), `sizeDisplay`, `sizeHeadline`, `sizeTitle`, `sizeSubtitle`, `sizeBody`, `sizeLabel`, `sizeCaption`, `lineHeightTight`, `lineHeightBody`, `weightRegular…weightBold` |
-| **Radii** | `radiusSm`…`radiusWindow`, `radiusCard`, `radiusControl`, `radiusSlider`, `radiusRound`, `radiusPill` |
+| **Status** | `success`, `warning`, `danger`, `dangerFill`, `dangerRim`, `dangerHover`, `dangerPressed`, `info`, `teal`, `peach`, `mauve`, `pink` |
+| **Typography** | `fontFamily` (`Inter`), `monoFamily` (`JetBrainsMono Nerd Font`), `sizeDisplay`…`sizeCaption`, `lineHeightTight`, `lineHeightBody`, `weightRegular`…`weightBold` |
+| **Radii** | `radiusSm` (6) · `radiusMd` (8) · `radiusLg` (12) · `radiusXl` (14) · `radiusTile` (15) · `radiusBento` (16) · `radiusWindow` (18) · `radiusPanel` (20) · `radiusCard` (12) · `radiusControl` (8) · `radiusSlider` (26) · `radiusRound` / `radiusPill` (999) |
 | **Interaction** | `stateHover`, `statePressed`, `stateSelected`, `focusRing`, `focusRingWidth`, `focusRingOffset`, `scrim` |
-| **Spacing** | `space1`…`space8` (4‑point grid) |
-| **Motion** | `durFast` `durBase` `durSlow` `durShimmer`, `easingStandard` `easingEnter` `easingExit` `easingEmphasis`, `pressScale` |
+| **Spacing & Motion** | `space1`…`space8` (4-point grid) · `durFast` `durBase` `durSlow` `durShimmer`, `easingStandard`…`easingEmphasis`, `pressScale` |
 
-Colour literals use **`#AARRGGBB`** (alpha first) in QML/QSS, but
-**`#RRGGBBAA`** (alpha last) in GTK CSS and rofi `.rasi` files. The lint/remap
-scripts branch on file type accordingly.
+Colour literals use **`#AARRGGBB`** (alpha first) in QML/QSS, and **`#RRGGBBAA`** (alpha last) in GTK CSS and Rofi `.rasi` files.
 
 ---
 
@@ -79,20 +68,17 @@ scripts branch on file type accordingly.
 
 | Component | Purpose |
 | :-- | :-- |
-| `TitanButton` | Primary/secondary/ghost/danger button (press-scale feedback) |
-| `TitanCard` | Opaque card container by default; opt into glass with `glass: true` |
-| `TitanGlassPanel` | Frosted overlay surface |
-| `TitanSwitch` / `TitanSlider` / `TitanProgress` | Form & value controls |
-| `TitanToggleTile` | Compact toggle tile with a restrained active tint |
-| `TitanPill` / `TitanBadge` | Clickable, focusable chips / static labels |
-| `TitanSidebarItem` | Settings navigation row |
-| `TitanIcon` | Nerd Font glyph **or** image at a fixed size |
-| `TitanDivider` | Hairline separator |
-| `TitanSpinner` | Indeterminate circular loader |
-| `TitanSkeleton` | Shimmering placeholder block |
-| `TitanEmptyState` | "Nothing here yet" placeholder (+ optional action) |
-| `TitanErrorState` | Failure placeholder (+ retry action) |
-| `TitanGallery` / `TitanGalleryBody` | Interactive preview of every component |
+| `TitanWindowChrome` | Unified frameless TDL 3.0 Liquid Glass window shell with top aura, 1px specular rim, drag bar, and min/max/close controls |
+| `TitanGlassPanel` | TDL 3.0 Liquid Glass panel surface (blur supplied by Hyprland — zero shader/layer RAM overhead) |
+| `TitanCard` | Bento card container; `glass: true` enables frosted Obsidian card fill + specular top edge |
+| `TitanToggleTile` | Quick-toggle tile with luminous active fill (`accentFill`) and rim (`borderActive`) |
+| `TitanButton` | Primary / secondary / ghost / danger button with focus ring & keyboard activation |
+| `TitanSwitch` / `TitanSlider` / `TitanProgress` | Unified form & gradient slider controls |
+| `TitanPill` / `TitanBadge` | Clickable chips / status badges |
+| `TitanSidebarItem` | Navigation row |
+| `TitanIcon` | Nerd Font glyph **or** SVG/PNG image at fixed size |
+| `TitanDivider`, `TitanSpinner`, `TitanSkeleton`, `TitanEmptyState`, `TitanErrorState`, `TitanSearchField`, `TitanSegmentedControl`, `TitanToast`, `TitanFlyout`, `TitanReticle` | Full system UI kit |
+| `TitanGallery` / `TitanGalleryBody` | Interactive preview gallery |
 
 Preview the whole set:
 
@@ -103,20 +89,26 @@ QML_IMPORT_PATH=build/qml ./build/titan-ui-gallery
 
 ---
 
-## 4. Icon & font policy
+## 4. Default & Third-Party App Unification (`titan-theme`)
 
-- **System UI glyphs** → Nerd Font codepoints rendered with
-  `font.family: TitanTheme.monoFamily`. Prefer the `TitanIcon` component.
-- **Prose** → `TitanTheme.fontFamily` (Inter).
-- **Brand/app/file icons** → SVG/PNG assets (`TitanIcon.source`, `:/icons/*.svg`).
-- Don't mix glyph fonts. If a component renders a glyph it must use `monoFamily`.
+When switching themes, accents, light/dark mode, or glass opacity, `titan-theme` keeps non-QML apps synchronized with zero extra resident RAM:
+
+- **GTK3 (`adw-gtk-theme`) & GTK4 / Libadwaita:** Generates `@define-color` overrides (`accent_bg_color`, `window_bg_color`, `headerbar_bg_color`, `view_bg_color`, `card_bg_color`, `popover_bg_color`, `sidebar_bg_color`, semantic colours) + scrollbar/selection rules in `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css`.
+- **Qt6 (`qt6ct`) & Qt5 (`qt5ct`):** Generates a live 22-role Qt `QPalette` scheme (`archtitan-active.conf`, `custom_palette=true`, `Fusion`, `Inter`, `JetBrainsMono Nerd Font`, `Papirus-Dark`) activated via `QT_QPA_PLATFORMTHEME=qt6ct:qt5ct`.
 
 ---
 
-## 5. Consistency tooling
+## 5. Icon & Font Policy
 
-All checks are pure-stdlib Python and run in CI
-(`.github/workflows/ui-consistency.yml`):
+- **System UI glyphs** → Nerd Font codepoints rendered with `font.family: TitanTheme.monoFamily` (prefer `TitanIcon`).
+- **UI Prose** → `TitanTheme.fontFamily` (`Inter`).
+- **Brand / app icons** → SVG/PNG assets (`TitanIcon.source`, `:/icons/*.svg`).
+
+---
+
+## 6. Consistency Tooling (CI)
+
+All checks are pure-stdlib Python and run in `.github/workflows/ui-consistency.yml`:
 
 ```bash
 python3 scripts/self-test.py        # prove each checker fails on injected drift
@@ -126,32 +118,12 @@ python3 scripts/config-drift.py     # etc/skel ≡ root, live variant documented
 python3 scripts/contrast-audit.py   # WCAG 2.1 contrast for token pairings
 ```
 
-- `colour-lint` scans QML, CSS, rasi, conf, QSS, Calamares `*.desc`, the GRUB
-  `theme.txt`, and C++ (`.cpp/.h/.hpp/.cc`) — so the shell, the Qt Widgets apps
-  and the boot/installer surfaces all obey one palette.
-- `palette-parity` keeps `TitanPalette.h` in lockstep with `TitanTheme.qml`
-  (same token set, same Mocha fallback, same derived alphas, and the copy
-  installed into `airootfs/usr/include/archtitan/` byte-identical).
-- **Allowlist** genuine data/artwork in `scripts/colour-allow.txt`. For a few
-  deliberate lines inside an otherwise-conforming file, append an inline
-  `// tdl-allow` comment on the line instead.
-- `scripts/colour-remap.py` snaps off-palette literals to the nearest token
-  (one-off migration helper; alpha-preserving, file-type aware).
-
-Rendered screenshots (visual review / regression baselines):
-
-```bash
-scripts/screenshots.sh              # writes screenshots/*.png (offscreen, no GPU)
-```
-
 ---
 
-## 6. Building
+## 7. Building
 
 ```bash
-./build.sh    # builds the module and installs into ../airootfs
+./build.sh    # builds ArchTitan.TitanUI and installs into ../airootfs
 ```
 
-Installs to `airootfs/usr/lib/qt6/qml/ArchTitan/TitanUI/` (QML module),
-`airootfs/usr/lib/libTitanUI.so`, and `airootfs/usr/include/archtitan/`
-(C++ palette header).
+Installs to `airootfs/usr/lib/qt6/qml/ArchTitan/TitanUI/`, `airootfs/usr/lib/libTitanUI.so`, and `airootfs/usr/include/archtitan/TitanPalette.h`.

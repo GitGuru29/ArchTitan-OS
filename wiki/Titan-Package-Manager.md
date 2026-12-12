@@ -4,7 +4,7 @@
 
 # Titan Package Manager (`tpac` / `titanpkg` & `tpac-tui`)
 
-**Titan Package Manager** (`tpac` / `titanpkg`) is ArchTitan OS's dedicated, pacman-inspired package manager for installing, upgrading, verifying, and removing first-party ArchTitan OS applications, overlays, themes, and system utilities — completely independent of upstream Arch Linux repositories.
+**Titan Package Manager** (`tpac` / `titanpkg`) is ArchTitan OS's dedicated, pacman-inspired **pure native C++20** package manager for installing, upgrading, verifying, and removing first-party ArchTitan OS applications, overlays, themes, curated wallpaper packs, and system utilities — completely independent of upstream Arch Linux repositories and with **zero Python runtime dependencies** on the OS.
 
 - **Repository:** [GitGuru29/Titan-pm](https://github.com/GitGuru29/Titan-pm) (mounted as a submodule at `subsystems/titan-pm/`)
 - **Default Package Repo:** `https://GitGuru29.github.io/Titan-pm`
@@ -21,11 +21,11 @@ ArchTitan OS uses a clean **dual-layer update model**:
 flowchart TD
     subgraph User["User & Shell"]
         UPD["update alias (Fish & Bash)"]
-        CLI["tpac / titanpkg CLI"]
-        TUI["tpac-tui (Interactive Curses TUI)"]
+        CLI["tpac / titanpkg (Native C++20 CLI)"]
+        TUI["tpac-tui (Native C++20 ncursesw TUI)"]
     end
 
-    subgraph Engine["Titan Package Manager (/usr/local/lib/titanpkg)"]
+    subgraph Engine["Native C++20 Engine (libcurl + libarchive + OpenSSL)"]
         SYNC["Sync & Signature Verification (GPG)"]
         TX["Atomic Installer & Prefix Guard"]
         DB["Local Package DB (/var/lib/titanpkg)"]
@@ -68,22 +68,23 @@ flowchart TD
 
 ## Interactive Terminal App (`tpac-tui`)
 
-`tpac-tui` is a built-in, zero-dependency Python `curses` application bundled directly into ArchTitan OS (also launchable from Spotlight / App Menu via **Titan Package Manager**):
+`tpac-tui` is a built-in, native C++20 `ncursesw` interactive application bundled directly into ArchTitan OS (also launchable from Spotlight / App Menu via **Titan Package Manager**):
 
-- **Filter tabs:** All, Installed, Upgradable, Available, and Protected packages.
+- **Filter tabs:** All, Installed, Upgradable, Available, Wallpaper Packs, and Protected packages.
 - **Live search (`/`):** Filter packages instantaneously by name or description.
 - **Navigation:** Arrow keys or Vim bindings (`j`/`k` to navigate, `v` to verify checksums, `i` to install/upgrade, `r` to remove, `u` to sync/upgrade all, `q` to quit).
-- **No external Python deps:** Runs directly on standard library `curses`, even in minimal TTY recovery sessions.
+- **Minimal RAM & zero Python overhead:** Native ELF binary running cleanly even in minimal TTY recovery sessions.
 
 ---
 
-## Managed Ecosystem Packages (22 Manifests)
+## Managed Ecosystem Packages & Curated Wallpaper Packs
 
 | Category | Packages |
 | :--- | :--- |
 | **Core & Security** | `titanpkg`, `titan-hwm`, `archtitan-guard`, `titan-sandbox`, `titan-ui` |
 | **Desktop Shell & Overlays** | `titan-shell`, `titan-quicksettings`, `titan-sysmon`, `titan-media-hud`, `titan-menu`, `titan-spotlight`, `titan-powermenu`, `titan-workspace-hud`, `titan-hotzones`, `titan-tour`, `titan-focus` |
 | **Utilities & Themes** | `titan-settings`, `titanfetch`, `titan-adaptive-wallpaper`, `titan-ai`, `archtitan-themes`, `archtitan-tools` |
+| **Wallpaper Packs (Optional)** | `titan-wallpapers-*` (install into `/usr/share/backgrounds/archtitan/packs/` and appear automatically in **Titan Wallpaper Picker** & **ArchTitan Settings**) |
 
 > **Protected packages:** `titan-hwm`, `titanpkg`, `archtitan-guard`, and `titan-ui` are marked in `/etc/titanpkg/titanpkg.json` under `protected_packages` to prevent accidental removal of critical OS infrastructure.
 
@@ -93,9 +94,8 @@ flowchart TD
 
 | Path | Role |
 | :--- | :--- |
-| `/usr/local/bin/tpac` | Primary CLI entrypoint (`titanpkg` symlink) |
-| `/usr/local/bin/tpac-tui` | Interactive `curses` TUI launcher |
-| `/usr/local/lib/titanpkg/titanpkg/` | Core Python package implementation |
+| `/usr/local/bin/tpac` | Primary native C++20 CLI binary (`titanpkg` symlink) |
+| `/usr/local/bin/tpac-tui` | Native C++20 `ncursesw` interactive TUI binary |
 | `/etc/titanpkg/titanpkg.json` | Global settings, `allowed_prefixes`, `protected_packages`, `siglevel` |
 | `/etc/titanpkg/repos.d/archtitan.json` | Active remote repository configuration |
 | `/etc/titanpkg/trusted.gpg` | Trusted GPG keyring for signature verification |

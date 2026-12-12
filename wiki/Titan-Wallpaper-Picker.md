@@ -53,9 +53,9 @@ The suite consists of four complementary utilities:
 
 ## Directory Hierarchy & Image Discovery
 
-Scans the following locations for `.png`, `.jpg`, `.jpeg`, `.webp`, and `.gif` images:
+Scans the following locations for `.png`, `.jpg`, `.jpeg`, `.webp`, and `.gif` images (with bounded `sourceSize` decoding and `cache: false` backdrops to keep RAM footprint low):
 
-1. **System Wallpapers**: `/usr/share/backgrounds/archtitan/`
+1. **System Wallpapers & `tpac` Packs**: `/usr/share/backgrounds/archtitan/` (including optional `tpac -S titan-wallpapers-*` packs)
 2. **User Wallpapers**: `~/.local/share/backgrounds/` (or `$XDG_DATA_HOME/backgrounds`)
 
 ---

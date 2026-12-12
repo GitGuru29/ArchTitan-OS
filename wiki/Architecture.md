@@ -57,9 +57,9 @@ graph TD
 | Layer | Purpose | Key Technologies |
 | :--- | :--- | :--- |
 | **Base** | Bootable rootfs, kernel, firmware, power & networking | archiso, pacstrap, mkinitcpio, systemd, `power-profiles-daemon` |
-| **Desktop** | Wayland session, input, visuals, session management | Hyprland, Waybar, SwayNC, SDDM, PipeWire |
-| **Services & Overlays** | Workload-aware resource control, app isolation, LayerShell overlays & sidebars | C++17/C++20 daemons, cgroups v2, PSI, Landlock, seccomp, Qt6 LayerShell |
-| **Application** | Package management, settings GUI, telemetry, browser launcher, and installer | `tpac` / `tpac-tui`, ArchTitan Settings (Qt6), TitanFetch (Qt6), `titan-browser-launch`, Calamares |
+| **Desktop** | Wayland session, input, unified TDL 3.0 visuals (GTK3/GTK4/Qt6/Qt5), session management | Hyprland, `titan-shell`, Waybar, SwayNC, `titan-theme` (`adw-gtk-theme`, `qt6ct`/`qt5ct`), SDDM, PipeWire |
+| **Services & Overlays** | Workload-aware resource control, app isolation, unified LayerShell overlays & sidebars | C++17/C++20 daemons, cgroups v2, PSI, Landlock, seccomp, Qt6 LayerShell (`ArchTitan.TitanUI`) |
+| **Application** | Native C++20 package management, TDL 3.0 settings GUI, telemetry, browser launcher, and installer | `tpac` / `tpac-tui` (C++20), ArchTitan Settings (Qt6), TitanFetch (Qt6), `titan-browser-launch`, Calamares |
 
 ---
 
@@ -94,7 +94,7 @@ sequenceDiagram
 | `airootfs/` | Overlay copied onto the rootfs (configs, systemd units, `tpac`, binaries) |
 | `grub/` / `efiboot/` | Bootloader configuration & unicode font resources |
 | `subsystems/` | Dedicated directories for OS & group subsystems (`titan-pm`, `titan-quicksettings`, `titan-sysmon`, `titan-menu`, `titan-spotlight`, `titan-media-hud`, `titan-hotzones`, `titan-wallpaper-picker`, `titan-adaptive-wallpaper`, `titan-focus`, `titan-tour`, `titan-sandbox`, `titan-share`, `titan-hwm`, etc.) |
-| `titan-ui/` | Titan Design Language (TDL) QML module (`ArchTitan.TitanUI`) & `TitanPalette.h` |
+| `titan-ui/` | Titan Design Language 3.0 (TDL 3.0) QML module (`ArchTitan.TitanUI` — C++ `ThemeBackend` + `TitanWindowChrome`) & `TitanPalette.h` |
 | `archtitan-settings/` | ArchTitan Settings C++/Qt6 control center source |
 | `titan-hwm-v3/` | Titan Hardware Manager private Git submodule (proprietary C++ resource management daemon) |
 | `titanfetch-src/` | TitanFetch C++/Qt6 application source |

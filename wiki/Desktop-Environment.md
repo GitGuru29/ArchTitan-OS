@@ -4,7 +4,7 @@
 
 # Desktop Environment
 
-ArchTitan OS delivers a Wayland-native desktop built around the **Hyprland** dynamic tiling window manager, unified visually with the **Catppuccin Mocha** palette and **Titan Design Language (TDL)** across all first-party Qt6 LayerShell applications.
+ArchTitan OS delivers a Wayland-native desktop built around the **Hyprland** dynamic tiling window manager, unified visually with **Titan Design Language 3.0 (TDL 3.0)** — **Obsidian-Indigo Liquid Glass** — across all first-party Qt6 LayerShell applications **and** default GTK3/GTK4/Qt6/Qt5 Linux applications.
 
 ---
 
@@ -39,8 +39,9 @@ graph TD
         STAR[Starship Prompt]
     end
 
-    subgraph Theming["Design System"]
-        TDL[Titan Design Language / Catppuccin Mocha]
+    subgraph Theming["Unified Design System (TDL 3.0)"]
+        TDL[TDL 3.0 Obsidian-Indigo Liquid Glass]
+        THEMER[titan-theme: GTK3/GTK4 + Qt6/Qt5]
         TAW[Titan Adaptive Wallpaper]
         PLYM[Plymouth Boot Splash]
     end
@@ -240,21 +241,32 @@ cursor {
 
 ---
 
-## Catppuccin Mocha Theme Specification
+## TDL 3.0 Unified UI & Flagship Palette (ArchTitan Signature)
+
+Every native Qt6/QML surface, Hyprland overlay, and default GTK3/GTK4/Qt6/Qt5 application reads from `~/.config/archtitan/theme.json` driven by `ArchTitan.TitanUI` (C++ precomputed `ThemeBackend`) and `titan-theme`:
 
 ```
-Base      : #1e1e2e  (Background)
-Mantle    : #181825  (Darker background)
-Crust     : #11111b  (Deepest dark)
-Text      : #cdd6f4  (Primary text)
-Subtext0  : #a6adc8  (Secondary text)
-Blue      : #89b4fa  (Accent primary)
-Lavender  : #b4befe  (Accent secondary)
-Sapphire  : #74c7ec  (Active window border gradient 1)
-Teal      : #94e2d5  (Active window border gradient 2)
-Red       : #f38ba8  (Error / urgent)
-Green     : #a6e3a1  (Success / active state)
+Crust     : #0B0A18  (Deepest Obsidian-Indigo glass backdrop)
+Mantle    : #111022  (Window & secondary shell surface)
+Base      : #16142B  (Primary card & view surface)
+Surface0  : #221F3E  (Elevated interactive surface / card hover)
+Surface1  : #2F2B54  (Pressed / raised surface)
+Border    : #2E2A55  (Luminous violet-tinted hairline border)
+TextHigh  : #F5F3FF  (Primary crisp text — 17.88:1 AAA)
+TextMid   : #C4B5FD  (Secondary lavender text — 9.73:1 AAA)
+TextLow   : #94A3B8  (Muted metadata text — 7.01:1 AAA)
+Accent    : #8555F5  (Electric Violet primary accent — #FFFFFF ink 4.55:1 AA)
+Accent2   : #00D2FF  (Laser Cyan secondary signature highlight)
+Success   : #34D399  (Emerald active / healthy state)
+Warning   : #FBBF24  (Amber caution)
+Danger    : #F43F5E  (Crimson urgent / destructive)
 ```
+
+### Default & Third-Party App Theming (Zero Extra RAM)
+
+- **GTK3 (`adw-gtk-theme`) & GTK4 / Libadwaita:** `titan-theme` injects live `@define-color` overrides (`accent_bg_color`, `window_bg_color`, `headerbar_bg_color`, `view_bg_color`, `card_bg_color`, `popover_bg_color`, `sidebar_bg_color`, semantic colours) into `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css`, synced with `Inter 11` and `Papirus-Dark`.
+- **Qt6 (`qt6ct`) & Qt5 (`qt5ct`):** Hyprland exports `QT_QPA_PLATFORMTHEME=qt6ct:qt5ct` so Qt6 Widgets apps load `qt6ct` and Qt5 apps fall back cleanly to `qt5ct`, both styled with `Fusion`, `Inter`, `JetBrainsMono Nerd Font`, `Papirus-Dark`, and live-generated 22-role `archtitan-active.conf` palettes.
+- **Additional Built-In Presets:** Switch anytime via **ArchTitan Settings → Appearance** or `titan-theme set <archtitan|mocha|latte|nord|dracula|...>` (or override any accent live with `titan-theme accent #RRGGBB`).
 
 ---
 

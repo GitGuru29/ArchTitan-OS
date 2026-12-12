@@ -120,25 +120,30 @@ sudo pacman -S --needed \
 
 ## Local Component Iteration Workflows
 
-### 1. Titan Package Manager (`tpac` / `tpac-tui`)
+### 1. Titan Package Manager (`tpac` / `tpac-tui` — Native C++20)
 
 ```bash
-# Sync staged airootfs files from subsystems/titan-pm/
+# Build & stage native C++20 tpac / titanpkg / tpac-tui binaries into airootfs/
 ./scripts/install-titan-pm.sh
 
-# Run unit tests inside the Titan-pm submodule
+# Build & run tests inside the Titan-pm submodule
 cd subsystems/titan-pm
-python3 -m unittest discover -s tests
+cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build cpp/build -j$(nproc)
+ctest --test-dir cpp/build --output-on-failure
 ```
 
-### 2. Titan Quick Settings / Control Center (`titan-quicksettings`)
+### 2. Titan UI & Unified Shell (`titan-ui`, `titan-quicksettings`, `titan-shell`)
 
 ```bash
-cd subsystems/titan-quicksettings
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j$(nproc)
-./build/titan-quicksettings
+# Rebuild ArchTitan.TitanUI (TDL 3.0) and install into airootfs
+./titan-ui/build.sh
+
+# Rebuild unified titan-shell (bundles Quick Settings, Spotlight, Media HUD, SysMon, Workspace HUD)
+./subsystems/titan-shell/build.sh
 ```
+
+> **Important:** `/usr/local/bin/titan-quicksettings` and `/usr/local/bin/titan-sysmon` in `airootfs/` are wrapper shims forwarding to unified `titan-shell`. Never overwrite those shims with standalone test binaries.
 
 ### 3. Titan System Monitor (`titan-sysmon`)
 
@@ -187,23 +192,25 @@ sudo mkarchiso -v -w tmp-work/ -o out/ ./
 
 ---
 
-## Titan Design Language (TDL) & UI Changes
+## Titan Design Language 3.0 (TDL 3.0) & UI Changes
 
-Every user-facing surface draws from a single palette: **Catppuccin Mocha** surfaces with a wallpaper-adaptive accent.
+Every native and default user-facing surface draws from a single live palette (`~/.config/archtitan/theme.json`): **Obsidian-Indigo Liquid Glass** (`ArchTitan Signature`, Electric Violet `#8555F5` + Laser Cyan `#00D2FF`), with full support for Catppuccin Mocha, Latte Light, Nord, Dracula, and wallpaper-adaptive accents.
 
 ### Token sources (single source of truth)
 
-| Consumer | File | Notes |
+| Consumer | File / Engine | Notes |
 | :--- | :--- | :--- |
-| QML apps | `titan-ui/qml/style/TitanTheme.qml` | `import ArchTitan.TitanUI`; colour tokens bind live from `~/.config/archtitan/theme.json`. |
-| Qt Widgets apps | `titan-ui/include/TitanPalette.h` | Header-only; `TitanPalette::qss("@token")` substitutes `@token` / `@tokenRGB`. |
-| Pre-login / installer / boot | `airootfs/usr/share/sddm/…`, `airootfs/etc/calamares/…`, `airootfs/usr/share/grub/…` | Inline the Mocha baseline — lint-guarded in CI. |
+| Native QML apps & `titan-shell` | `titan-ui/qml/style/TitanTheme.qml` + C++ `ThemeBackend` | `import ArchTitan.TitanUI`; `titan-quicksettings/qml/style/TitanTheme.qml` and `titan-shell/qml/ui/Tokens.qml` alias directly to `ArchTitan.TitanUI`. |
+| Qt Widgets apps (`titanfetch`, …) | `titan-ui/include/TitanPalette.h` | Header-only 1:1 mirror (64 colour + 49 scalar tokens); `TitanPalette::qss("@token")` substitutes `@token` / `@tokenRGB`. |
+| GTK3 / GTK4 / Qt6 / Qt5 default apps | `airootfs/usr/local/bin/titan-theme` | Renders live `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css` (`adw-gtk-theme`), and 22-role `qt6ct` / `qt5ct` palettes (`QT_QPA_PLATFORMTHEME=qt6ct:qt5ct`). |
+| Pre-login / installer / boot | `airootfs/usr/share/sddm/…`, `airootfs/etc/calamares/…`, `airootfs/usr/share/grub/…` | Baseline tokens — lint-guarded in CI. |
 
 ### Rules
 
-- **Never hard-code a colour.** Use `TitanTheme.*` in QML and `TitanPalette::*` in C++/QSS.
+- **Never hard-code a colour.** Use `TitanTheme.*` in QML (`bgPanel`, `bgCard`, `borderPanel`, `borderTopSpec`, `accentFill`, …) and `TitanPalette::*` in C++/QSS.
+- **Reuse shared primitives:** Use `TitanWindowChrome`, `TitanGlassPanel`, `TitanCard`, `TitanButton`, `TitanToggleTile`, and `TitanSlider` from `ArchTitan.TitanUI` instead of duplicating local controls.
 - **Data exceptions:** Mark swatch/label pairs with `// tdl-allow` or list the file in `scripts/colour-allow.txt`.
-- **Keep header copies identical:** `scripts/palette-parity.py` enforces parity with `titan-ui/include/TitanPalette.h`.
+- **Keep header & config trees in lockstep:** `scripts/palette-parity.py` enforces C++/QML parity (`titan-ui/include/TitanPalette.h` ≡ `airootfs/usr/include/archtitan/TitanPalette.h`) and `scripts/config-drift.py` keeps `airootfs/etc/skel`, `airootfs/home/archtitan`, and `airootfs/root` synchronized.
 
 ### Before you push
 

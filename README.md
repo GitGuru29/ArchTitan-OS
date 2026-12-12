@@ -9,8 +9,8 @@
 [![Arch Linux](https://img.shields.io/badge/Base-Arch%20Linux-1793D1?logo=arch-linux&logoColor=white)](https://archlinux.org/)
 [![Compositor](https://img.shields.io/badge/Compositor-Hyprland%20(Wayland)-00C8FF?logo=wayland&logoColor=white)](https://hyprland.org/)
 [![UI Framework](https://img.shields.io/badge/GUI-Qt6%20%2F%20QML-41CD52?logo=qt&logoColor=white)](https://www.qt.io/)
-[![Package Manager](https://img.shields.io/badge/Ecosystem%20PM-tpac%20%2F%20titanpkg-0284C7)](https://github.com/GitGuru29/Titan-pm)
-[![Theme](https://img.shields.io/badge/Theme-Catppuccin%20Mocha-cba6f7)](https://github.com/catppuccin/catppuccin)
+[![Package Manager](https://img.shields.io/badge/Ecosystem%20PM-tpac%20C%2B%2B20-0284C7)](https://github.com/GitGuru29/Titan-pm)
+[![Design System](https://img.shields.io/badge/Design%20System-TDL%203.0%20Liquid%20Glass-8555F5)](titan-ui/README.md)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![THM License](https://img.shields.io/badge/THM_License-Proprietary-red.svg)](#license)
 
@@ -27,21 +27,24 @@ ArchTitan OS is a custom, high-performance Linux distribution built on top of Ar
 ArchTitan embraces the Unix philosophy while providing a cohesive, pre-configured flagship experience out of the box:
 
 - **Wayland Native:** Powered by the **Hyprland** dynamic tiling window manager with fluid animations, 1:1 touchpad relative workspace gestures, pointer hotzones, and native Qt6 LayerShell surfaces.
-- **Dual-Layer Package Management:** Standard Arch Linux packages managed by `pacman`, paired with the first-party **Titan Package Manager (`tpac` / `titanpkg` + `tpac-tui`)** for signed, atomic OTA updates across all ArchTitan OS apps and daemons — unified under a single `update` command.
-- **Resource Aware:** Features the **Titan Hardware Manager (THM)** — an autonomous background resource manager for desktop responsiveness — alongside **Titan System Monitor (`titan-sysmon`)** for live telemetry and **Titan Pulse** inside the Control Center.
-- **Aesthetic First:** Deeply integrated **Catppuccin Mocha** dark theme and unified **Titan Design Language (TDL)** across every UI surface, terminal, overlay, and custom tool.
+- **Dual-Layer Package Management:** Standard Arch Linux packages managed by `pacman`, paired with the pure native **C++20 Titan Package Manager (`tpac` / `titanpkg` + `tpac-tui`)** for signed, atomic OTA updates across all ArchTitan OS apps, daemons, and curated wallpaper packs — unified under a single `update` command with zero Python runtime dependencies.
+- **Resource Aware (< 1 GB Idle RAM):** Features the **Titan Hardware Manager (THM)** — an autonomous background resource manager for desktop responsiveness — alongside **Titan System Monitor (`titan-sysmon`)** for live telemetry, **Titan Pulse** inside the Control Center, and zero-overhead compositor blur + C++ precomputed theme tokens.
+- **Aesthetic First (TDL 3.0 Unified UI):** Deeply integrated **Titan Design Language 3.0 (TDL 3.0)** — **Obsidian-Indigo Liquid Glass** with **Electric Violet (`#8555F5`)** and **Laser Cyan (`#00D2FF`)** flagship accents — unified across every native Qt6/QML app (`titan-shell`, `archtitan-settings`, `titanfetch`) **and** default Linux apps (GTK3 via `adw-gtk-theme`, GTK4/Libadwaita CSS, Qt6 `qt6ct`, and Qt5 `qt5ct`).
 - **Privacy & Security Focused:** Hardened process sandboxing via Linux namespaces, Landlock LSM & seccomp-BPF (`titan-sandboxd`), plus a 4-layer AUR supply-chain malware shield (`titan-aur-scan` & `titan-aur-build`).
 - **System Safety:** Automated BTRFS pre-transaction snapshots before `pacman` updates with bootable rollback entries in GRUB, alongside **ArchTitan Guard** display manager integrity protection.
 - **Developer Ready:** Ships with modern CLI utilities, an optimized `fish` + `starship` default shell (with seamless `chsh` Bash switching inside Kitty), PipeWire audio, and Qt6 development toolchains.
 
 ---
 
-## Design System (Titan Design Language)
+## Design System — Titan Design Language 3.0 (TDL 3.0)
 
-Every surface shares a single design system — the **Titan Design Language (TDL)** — living in [`titan-ui/`](titan-ui/README.md): Catppuccin Mocha surfaces, One UI-inspired geometry, a wallpaper-adaptive accent, and a full component set (`TitanButton`, `TitanCard`, `TitanToggleTile`, `TitanSpinner`, `TitanEmptyState`, `TitanErrorState`, …).
+Every native and default surface on ArchTitan OS shares a single unified visual language — **TDL 3.0 (Obsidian-Indigo Liquid Glass)** — living in [`titan-ui/`](titan-ui/README.md): deep Obsidian-Indigo glass surfaces (`#0B0A18` / `#111022` / `#16142B`), luminous 1px specular borders, **Electric Violet (`#8555F5`)** + **Laser Cyan (`#00D2FF`)** flagship accents (plus Catppuccin Mocha, Latte Light, Nord, Dracula, and wallpaper-adaptive accents), and a shared component library (`TitanWindowChrome`, `TitanGlassPanel`, `TitanCard`, `TitanToggleTile`, `TitanButton`, `TitanSlider`, `TitanSwitch`, `TitanSpinner`, `TitanEmptyState`, `TitanErrorState`, …).
 
-- **One source of truth:** QML apps import `ArchTitan.TitanUI`; Qt Widgets apps use the header-only `TitanPalette.h`. Hardcoded colour literals are disallowed outside the token set.
-- **Enforced in CI:** palette lint, C++/QML token parity, config-tree drift, and WCAG 2.1 contrast checks — plus a self-test proving each guard fails on drift — run on every change (`.github/workflows/ui-consistency.yml`).
+- **One live source of truth (`~/.config/archtitan/theme.json`):**
+  - **Native QML apps (`titan-shell`, Control Center, Spotlight, Media HUD, SysMon, `archtitan-settings`, Wallpaper Picker):** Bind directly to C++ precomputed `ThemeBackend` tokens via `import ArchTitan.TitanUI` (zero per-frame JS overhead; Hyprland supplies blur).
+  - **Native Qt Widgets apps (`titanfetch`):** Use the header-only `TitanPalette.h` mirror (64 colour + 49 scalar tokens).
+  - **Default & third-party Linux apps (GTK3 / GTK4 / Qt6 / Qt5):** `titan-theme` automatically renders live `@define-color` CSS for GTK3 (`adw-gtk-theme`) & GTK4/Libadwaita (`gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`) plus 22-role `Fusion` palettes for **Qt6 (`qt6ct`)** and **Qt5 (`qt5ct`)** via `QT_QPA_PLATFORMTHEME=qt6ct:qt5ct` with zero background RAM overhead.
+- **Enforced in CI:** Palette lint, C++/QML token parity (`palette-parity.py`), config-tree drift (`config-drift.py`), and WCAG 2.1 contrast audits (`contrast-audit.py`) run on every change (`.github/workflows/ui-consistency.yml`).
 - **Preview:** `cd titan-ui && ./build.sh && QML_IMPORT_PATH=build/qml ./build/titan-ui-gallery`.
 
 ---
@@ -120,9 +123,9 @@ ArchTitan provides a suite of native C++/Qt6 applications and system utilities b
 
 ### 1. Titan Package Manager (`tpac` / `titanpkg` & `tpac-tui`)
 * **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-pm/` ([GitGuru29/Titan-pm](https://github.com/GitGuru29/Titan-pm))
-* Pacman-inspired, zero-dependency package manager dedicated to the ArchTitan OS ecosystem (22 signed `.tpkg` manifests covering all first-party apps, shells, themes, and tools):
+* Pacman-inspired, **pure native C++20** package manager dedicated to the ArchTitan OS ecosystem (signed `.tpkg` manifests covering all first-party apps, shells, themes, tools, and optional curated **wallpaper packs** — zero Python runtime dependencies):
   - **CLI (`tpac` / `titanpkg`):** Familiar pacman flags (`tpac -Sy`, `tpac -Syu`, `tpac -Ss`, `tpac -S <pkg>`, `tpac -R <pkg>`, `tpac -Qi`, `tpac -Qk`, `tpac verify`).
-  - **Terminal UI (`tpac-tui` / `tpac tui`):** Built-in zero-dependency `curses` interactive package manager with live search, category/state filters, batch install/upgrade/remove, and a desktop entry.
+  - **Terminal UI (`tpac-tui` / `tpac tui`):** Native C++20 `ncursesw` interactive package manager with live search, category/state filters (including wallpaper packs), batch install/upgrade/remove, and a desktop entry.
   - **Unified OS Updates:** The shell `update` command runs `sudo pacman -Syu` followed automatically by `sudo tpac -Syu` (or run `tupdate` for ArchTitan ecosystem updates only).
   - **Security:** GPG-verified signed repository indexes hosted on GitHub Pages (`https://GitGuru29.github.io/Titan-pm`), allowed-prefix sandboxing, and protected core package guards.
 
@@ -143,8 +146,8 @@ ArchTitan provides a suite of native C++/Qt6 applications and system utilities b
 
 ### 4. ArchTitan Settings (`archtitan-settings`)
 * **Lead:** `@GitGuru29` | **Location:** `archtitan-settings/`
-* Unified C++/Qt6 system control center featuring:
-  - **Appearance:** Theme presets, Catppuccin Mocha palette controls, Titan Adaptive Wallpaper controls, panel opacity, and icon sets.
+* Unified C++/Qt6 system control center styled with **TDL 3.0 Obsidian-Indigo Liquid Glass** (matching Control Center) and RAM-hardened lazy wallpaper grids:
+  - **Appearance:** ArchTitan Signature (TDL 3.0), Catppuccin Mocha/Latte & curated theme presets, Titan Adaptive Wallpaper controls, live `glassOpacity` slider, and automatic GTK3/GTK4/Qt6/Qt5 sync via `titan-theme`.
   - **Display:** Brightness, Night Light (`wlsunset` / `hyprsunset`), resolution, and scaling.
   - **Audio:** Output/input volume and live PipeWire audio profile controls.
   - **Power Management:** Live D-Bus power profile sync (`org.freedesktop.UPower.PowerProfiles` / `net.hadess.PowerProfiles`) and hardware-aware cycling (`Super + P` / `Fn + P` via `titan-cycle-power`).
