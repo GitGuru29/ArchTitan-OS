@@ -27,6 +27,7 @@ BINARIES=(
     "quickshell"
     "titan-shell"
     "titan-quicksettings"
+    "titan-sysmon"
     "titan-qs-start"
     "titan-bar-daemon"
     "titan-browser-launch"
@@ -104,12 +105,36 @@ if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/Quickshell" ]; then
     sudo cp -rP "$REPO_DIR/airootfs/usr/lib/qt6/qml/Quickshell" "$PEN_ROOT/usr/lib/qt6/qml/"
     echo "  -> Installed Quickshell QML modules (legacy/optional)"
 fi
-# Native media HUD / workspace overview import ArchTitan.TitanUI at runtime.
+# Native media HUD / workspace overview / Control Center / Settings import ArchTitan.TitanUI at runtime.
+if [ -f "$REPO_DIR/airootfs/usr/lib/libTitanUI.so" ]; then
+    sudo mkdir -p "$PEN_ROOT/usr/lib"
+    sudo cp -f "$REPO_DIR/airootfs/usr/lib/libTitanUI.so" "$PEN_ROOT/usr/lib/libTitanUI.so"
+    echo "  -> Installed libTitanUI.so (TDL 3.0 C++ ThemeBackend)"
+fi
 if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/ArchTitan" ]; then
     sudo mkdir -p "$PEN_ROOT/usr/lib/qt6/qml"
+    sudo rm -rf "$PEN_ROOT/usr/lib/qt6/qml/ArchTitan"
     sudo cp -rP "$REPO_DIR/airootfs/usr/lib/qt6/qml/ArchTitan" "$PEN_ROOT/usr/lib/qt6/qml/"
-    echo "  -> Installed ArchTitan TitanUI QML modules"
+    echo "  -> Installed ArchTitan.TitanUI QML module (TDL 3.0)"
 fi
+if [ -f "$REPO_DIR/airootfs/usr/include/archtitan/TitanPalette.h" ]; then
+    sudo install -Dm644 "$REPO_DIR/airootfs/usr/include/archtitan/TitanPalette.h" \
+        "$PEN_ROOT/usr/include/archtitan/TitanPalette.h"
+    echo "  -> Installed TitanPalette.h"
+fi
+# Sync TDL 3.0 themes & Qt5/Qt6 color schemes
+if [ -d "$REPO_DIR/airootfs/usr/share/archtitan/themes" ]; then
+    sudo mkdir -p "$PEN_ROOT/usr/share/archtitan/themes"
+    sudo cp -f "$REPO_DIR/airootfs/usr/share/archtitan/themes/"*.json "$PEN_ROOT/usr/share/archtitan/themes/"
+    echo "  -> Synced ArchTitan theme presets (TDL 3.0 Obsidian-Indigo Signature)"
+fi
+for qtver in qt5ct qt6ct; do
+    if [ -d "$REPO_DIR/airootfs/usr/share/$qtver/colors" ]; then
+        sudo mkdir -p "$PEN_ROOT/usr/share/$qtver/colors"
+        sudo cp -f "$REPO_DIR/airootfs/usr/share/$qtver/colors/"*.conf "$PEN_ROOT/usr/share/$qtver/colors/"
+        echo "  -> Synced $qtver color schemes"
+    fi
+done
 # Quickshell's AI chat imports org.kde.syntaxhighlighting. Without this module
 # the whole shell config fails to load, so no global shortcuts or IPC handlers.
 if [ -d "$REPO_DIR/airootfs/usr/lib/qt6/qml/org/kde/syntaxhighlighting" ]; then
@@ -187,10 +212,9 @@ if [ -f "$PEN_ROOT/usr/lib/systemd/system/power-profiles-daemon.service" ]; then
     echo "  -> Enabled power-profiles-daemon.service in graphical.target.wants"
 fi
 
-# Sync Titan Package Manager (titanpkg / tpac)
-if [ -d "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" ]; then
+# Sync Titan Package Manager (native C++20 titanpkg / tpac / tpac-tui)
+if [ -x "$REPO_DIR/airootfs/usr/local/bin/titanpkg" ] || [ -d "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" ]; then
     sudo mkdir -p \
-        "$PEN_ROOT/usr/local/lib/titanpkg" \
         "$PEN_ROOT/etc/titanpkg/repos.d" \
         "$PEN_ROOT/var/lib/titanpkg" \
         "$PEN_ROOT/var/cache/titanpkg" \
@@ -198,31 +222,47 @@ if [ -d "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" ]; then
         "$PEN_ROOT/usr/share/fish/vendor_completions.d" \
         "$PEN_ROOT/usr/share/zsh/site-functions" \
         "$PEN_ROOT/usr/local/share/man/man1"
-    sudo rm -rf "$PEN_ROOT/usr/local/lib/titanpkg/titanpkg"
-    sudo cp -R "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" "$PEN_ROOT/usr/local/lib/titanpkg/"
+    if [ -d "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" ]; then
+        sudo mkdir -p "$PEN_ROOT/usr/local/lib/titanpkg"
+        sudo rm -rf "$PEN_ROOT/usr/local/lib/titanpkg/titanpkg"
+        sudo cp -R "$REPO_DIR/airootfs/usr/local/lib/titanpkg/titanpkg" "$PEN_ROOT/usr/local/lib/titanpkg/"
+    else
+        # Remove obsolete Python titanpkg runtime when native C++20 binary is staged
+        sudo rm -rf "$PEN_ROOT/usr/local/lib/titanpkg"
+    fi
     sudo install -m 0755 "$REPO_DIR/airootfs/usr/local/bin/titanpkg" "$PEN_ROOT/usr/local/bin/titanpkg"
     sudo ln -sfn titanpkg "$PEN_ROOT/usr/local/bin/tpac"
-    sudo install -m 0755 "$REPO_DIR/airootfs/usr/local/bin/tpac-tui" "$PEN_ROOT/usr/local/bin/tpac-tui"
-    sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/applications/titanpkg-tui.desktop" \
-        "$PEN_ROOT/usr/share/applications/titanpkg-tui.desktop"
+    [ -x "$REPO_DIR/airootfs/usr/local/bin/tpac-tui" ] && \
+        sudo install -m 0755 "$REPO_DIR/airootfs/usr/local/bin/tpac-tui" "$PEN_ROOT/usr/local/bin/tpac-tui"
+    [ -f "$REPO_DIR/airootfs/usr/share/applications/titanpkg-tui.desktop" ] && \
+        sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/applications/titanpkg-tui.desktop" \
+            "$PEN_ROOT/usr/share/applications/titanpkg-tui.desktop"
     # Preserve user edits to /etc/titanpkg configs if already present
     [ -f "$PEN_ROOT/etc/titanpkg/titanpkg.json" ] || \
         sudo install -m 0644 "$REPO_DIR/airootfs/etc/titanpkg/titanpkg.json" "$PEN_ROOT/etc/titanpkg/titanpkg.json"
     [ -f "$PEN_ROOT/etc/titanpkg/repos.d/archtitan.json" ] || \
         sudo install -m 0644 "$REPO_DIR/airootfs/etc/titanpkg/repos.d/archtitan.json" "$PEN_ROOT/etc/titanpkg/repos.d/archtitan.json"
-    sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/bash-completion/completions/titanpkg" \
-        "$PEN_ROOT/usr/share/bash-completion/completions/titanpkg"
-    sudo ln -sfn titanpkg "$PEN_ROOT/usr/share/bash-completion/completions/tpac"
-    sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/fish/vendor_completions.d/titanpkg.fish" \
-        "$PEN_ROOT/usr/share/fish/vendor_completions.d/titanpkg.fish"
-    sudo ln -sfn titanpkg.fish "$PEN_ROOT/usr/share/fish/vendor_completions.d/tpac.fish"
-    sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/zsh/site-functions/_titanpkg" \
-        "$PEN_ROOT/usr/share/zsh/site-functions/_titanpkg"
-    sudo install -m 0644 "$REPO_DIR/airootfs/usr/local/share/man/man1/titanpkg.1" \
-        "$PEN_ROOT/usr/local/share/man/man1/titanpkg.1"
-    sudo ln -sfn titanpkg.1 "$PEN_ROOT/usr/local/share/man/man1/tpac.1"
-    sudo install -Dm644 "$REPO_DIR/airootfs/usr/lib/tmpfiles.d/titanpkg.conf" \
-        "$PEN_ROOT/usr/lib/tmpfiles.d/titanpkg.conf"
+    [ -f "$REPO_DIR/airootfs/usr/share/bash-completion/completions/titanpkg" ] && {
+        sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/bash-completion/completions/titanpkg" \
+            "$PEN_ROOT/usr/share/bash-completion/completions/titanpkg"
+        sudo ln -sfn titanpkg "$PEN_ROOT/usr/share/bash-completion/completions/tpac"
+    }
+    [ -f "$REPO_DIR/airootfs/usr/share/fish/vendor_completions.d/titanpkg.fish" ] && {
+        sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/fish/vendor_completions.d/titanpkg.fish" \
+            "$PEN_ROOT/usr/share/fish/vendor_completions.d/titanpkg.fish"
+        sudo ln -sfn titanpkg.fish "$PEN_ROOT/usr/share/fish/vendor_completions.d/tpac.fish"
+    }
+    [ -f "$REPO_DIR/airootfs/usr/share/zsh/site-functions/_titanpkg" ] && \
+        sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/zsh/site-functions/_titanpkg" \
+            "$PEN_ROOT/usr/share/zsh/site-functions/_titanpkg"
+    [ -f "$REPO_DIR/airootfs/usr/local/share/man/man1/titanpkg.1" ] && {
+        sudo install -m 0644 "$REPO_DIR/airootfs/usr/local/share/man/man1/titanpkg.1" \
+            "$PEN_ROOT/usr/local/share/man/man1/titanpkg.1"
+        sudo ln -sfn titanpkg.1 "$PEN_ROOT/usr/local/share/man/man1/tpac.1"
+    }
+    [ -f "$REPO_DIR/airootfs/usr/lib/tmpfiles.d/titanpkg.conf" ] && \
+        sudo install -Dm644 "$REPO_DIR/airootfs/usr/lib/tmpfiles.d/titanpkg.conf" \
+            "$PEN_ROOT/usr/lib/tmpfiles.d/titanpkg.conf"
     echo "  -> Synced titanpkg / tpac runtime, configs, completions & manpage"
 fi
 
@@ -301,6 +341,48 @@ EOF
         echo "  -> Synced illogical-impulse config to user"
     fi
 
+    # Sync TDL 3.0 theme, GTK3/GTK4 CSS, Qt5/Qt6 configs, SwayNC/SwayOSD/Hyprlock/Kitty
+    sync_tdl_user_configs() {
+        local src_cfg="$1"
+        local dst_cfg="$2"
+        sudo mkdir -p \
+            "$dst_cfg/archtitan" \
+            "$dst_cfg/gtk-3.0" \
+            "$dst_cfg/gtk-4.0" \
+            "$dst_cfg/qt5ct" \
+            "$dst_cfg/qt6ct" \
+            "$dst_cfg/swaync" \
+            "$dst_cfg/swayosd" \
+            "$dst_cfg/hypr" \
+            "$dst_cfg/kitty"
+        sudo cp -f "$src_cfg/archtitan/theme.json"      "$dst_cfg/archtitan/theme.json"      2>/dev/null || true
+        sudo cp -f "$src_cfg/gtk-3.0/settings.ini"      "$dst_cfg/gtk-3.0/settings.ini"      2>/dev/null || true
+        sudo cp -f "$src_cfg/gtk-3.0/gtk.css"           "$dst_cfg/gtk-3.0/gtk.css"           2>/dev/null || true
+        sudo cp -f "$src_cfg/gtk-4.0/settings.ini"      "$dst_cfg/gtk-4.0/settings.ini"      2>/dev/null || true
+        sudo cp -f "$src_cfg/gtk-4.0/gtk.css"           "$dst_cfg/gtk-4.0/gtk.css"           2>/dev/null || true
+        sudo cp -f "$src_cfg/qt5ct/qt5ct.conf"          "$dst_cfg/qt5ct/qt5ct.conf"          2>/dev/null || true
+        sudo cp -f "$src_cfg/qt6ct/qt6ct.conf"          "$dst_cfg/qt6ct/qt6ct.conf"          2>/dev/null || true
+        sudo cp -f "$src_cfg/swaync/style.css"          "$dst_cfg/swaync/style.css"          2>/dev/null || true
+        sudo cp -f "$src_cfg/swayosd/style.css"         "$dst_cfg/swayosd/style.css"         2>/dev/null || true
+        sudo cp -f "$src_cfg/hypr/hyprlock.conf"        "$dst_cfg/hypr/hyprlock.conf"        2>/dev/null || true
+        sudo cp -f "$src_cfg/kitty/current-theme.conf"  "$dst_cfg/kitty/current-theme.conf"  2>/dev/null || true
+    }
+
+    sync_tdl_user_configs "$REPO_DIR/airootfs/home/archtitan/.config" "$TARGET_USER_HOME/.config"
+    echo "  -> Synced TDL 3.0 theme.json, GTK3/GTK4 CSS, Qt5/Qt6 & overlay configs"
+
+    # Also sync TDL 3.0 + Hyprland + Waybar configs to any other user home on the installed pen
+    for other_home in "$PEN_ROOT/home/"*; do
+        if [ -d "$other_home/.config" ] && [ "$other_home" != "$TARGET_USER_HOME" ]; then
+            sync_tdl_user_configs "$REPO_DIR/airootfs/etc/skel/.config" "$other_home/.config"
+            sudo mkdir -p "$other_home/.config/waybar"
+            sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/waybar/"* "$other_home/.config/waybar/" 2>/dev/null || true
+            uid_gid="$(stat -c '%u:%g' "$other_home")"
+            sudo chown -R "$uid_gid" "$other_home/.config" 2>/dev/null || true
+            echo "  -> Synced TDL 3.0 configs to $other_home"
+        fi
+    done
+
     # Fix ownership to 1000:1000
     sudo chown -R 1000:1000 "$TARGET_USER_HOME/.config" 2>/dev/null || true
     echo "  -> User config and systemd auto-start configured."
@@ -308,9 +390,30 @@ fi
 
 # Sync /etc/skel configs
 if [ -d "$PEN_ROOT/etc/skel" ]; then
-    sudo mkdir -p "$PEN_ROOT/etc/skel/.config/hypr" "$PEN_ROOT/etc/skel/.config/waybar" "$PEN_ROOT/etc/skel/.config/quickshell" "$PEN_ROOT/etc/skel/.config/illogical-impulse"
+    sudo mkdir -p \
+        "$PEN_ROOT/etc/skel/.config/archtitan" \
+        "$PEN_ROOT/etc/skel/.config/gtk-3.0" \
+        "$PEN_ROOT/etc/skel/.config/gtk-4.0" \
+        "$PEN_ROOT/etc/skel/.config/qt5ct" \
+        "$PEN_ROOT/etc/skel/.config/qt6ct" \
+        "$PEN_ROOT/etc/skel/.config/swaync" \
+        "$PEN_ROOT/etc/skel/.config/swayosd" \
+        "$PEN_ROOT/etc/skel/.config/kitty" \
+        "$PEN_ROOT/etc/skel/.config/hypr" \
+        "$PEN_ROOT/etc/skel/.config/waybar" \
+        "$PEN_ROOT/etc/skel/.config/quickshell" \
+        "$PEN_ROOT/etc/skel/.config/illogical-impulse"
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/archtitan/theme.json" "$PEN_ROOT/etc/skel/.config/archtitan/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/gtk-3.0/"* "$PEN_ROOT/etc/skel/.config/gtk-3.0/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/gtk-4.0/"* "$PEN_ROOT/etc/skel/.config/gtk-4.0/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/qt5ct/qt5ct.conf" "$PEN_ROOT/etc/skel/.config/qt5ct/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/qt6ct/qt6ct.conf" "$PEN_ROOT/etc/skel/.config/qt6ct/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/swaync/style.css" "$PEN_ROOT/etc/skel/.config/swaync/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/swayosd/style.css" "$PEN_ROOT/etc/skel/.config/swayosd/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/kitty/current-theme.conf" "$PEN_ROOT/etc/skel/.config/kitty/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.conf" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprlock.conf" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/waybar/"* "$PEN_ROOT/etc/skel/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/quickshell/"* "$PEN_ROOT/etc/skel/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/illogical-impulse/"* "$PEN_ROOT/etc/skel/.config/illogical-impulse/" 2>/dev/null || true
@@ -318,9 +421,14 @@ fi
 
 # Sync /root configs if present
 if [ -d "$PEN_ROOT/root" ]; then
-    sudo mkdir -p "$PEN_ROOT/root/.config/hypr" "$PEN_ROOT/root/.config/waybar" "$PEN_ROOT/root/.config/quickshell" "$PEN_ROOT/root/.config/illogical-impulse"
+    sudo mkdir -p "$PEN_ROOT/root/.config/archtitan" "$PEN_ROOT/root/.config/swaync" "$PEN_ROOT/root/.config/swayosd" "$PEN_ROOT/root/.config/kitty" "$PEN_ROOT/root/.config/hypr" "$PEN_ROOT/root/.config/waybar" "$PEN_ROOT/root/.config/quickshell" "$PEN_ROOT/root/.config/illogical-impulse"
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/archtitan/theme.json" "$PEN_ROOT/root/.config/archtitan/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/swaync/style.css" "$PEN_ROOT/root/.config/swaync/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/swayosd/style.css" "$PEN_ROOT/root/.config/swayosd/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/kitty/current-theme.conf" "$PEN_ROOT/root/.config/kitty/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.conf" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.lua" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprlock.conf" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/waybar/"* "$PEN_ROOT/root/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/quickshell/"* "$PEN_ROOT/root/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/illogical-impulse/"* "$PEN_ROOT/root/.config/illogical-impulse/" 2>/dev/null || true
