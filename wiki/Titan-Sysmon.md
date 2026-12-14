@@ -4,7 +4,7 @@
 
 # Titan System Monitor (`titan-sysmon`)
 
-The **ArchTitan System Monitor** (`titan-sysmon`) is a first-party, hardware-accelerated telemetry overlay built with C++20 and Qt6 Quick / LayerShellQt. Designed for developer workstations and real-time hardware inspection, it delivers 1 Hz live gauges, sparkline trends, THM workload telemetry, and a live D-Bus Power Profile badge — with **0% idle CPU usage** when hidden.
+The **ArchTitan System Monitor** (`titan-sysmon`, hosted inside the unified `titan-shell` daemon) is a first-party, hardware-accelerated telemetry overlay built with C++20 and Qt6 Quick / LayerShellQt on **TDL 3.0** (`ArchTitan.TitanUI`). Designed for developer workstations and real-time hardware inspection, it delivers 1 Hz live gauges, sparkline trends, THM workload telemetry, shared `SegmentedTabs` / `EmptyState` views, and a live D-Bus Power Profile badge — with **0% idle CPU usage** when hidden.
 
 Triggered via **<kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd>**, **`titan-sysmon --toggle`**, **left-center screen edge hotzone dwell**, Waybar telemetry clicks, or **Titan Menu** (*Panels › System monitor*).
 
@@ -75,7 +75,7 @@ graph TD
 - **Precision Geometry**: Fixed 450px width (`qMax(420, width)`) with smooth `QQC2.ScrollBar.vertical` scrolling for expanded workload lists.
 - **Proportional Hero Gauges**: Three GPU-accelerated `TitanArcItem` gauge rings (CPU, RAM, thermals) sharing balanced row geometry.
 - **Positioning**: Anchored to **Left**, **Top**, and **Bottom** margins (`LayerShellQt::Window::AnchorLeft | AnchorTop | AnchorBottom`).
-- **Compositor Blur**: Obsidian frosted glass backdrop matching TDL tokens with `ignore_alpha 0.05` Hyprland layer rule.
+- **Compositor Blur**: TDL 3.0 Obsidian-Indigo Liquid Glass backdrop (`Tokens.qml` → `ArchTitan.TitanUI`) with `ignore_alpha 0.05` Hyprland layer rule.
 - **Click-Away Dismiss**: Clicking outside the drawer or pressing <kbd>Escape</kbd> closes the panel cleanly.
 
 ---
@@ -99,5 +99,6 @@ titan-sysmon --hide
 ## Directory & File Locations
 
 - **Source Code**: [`subsystems/titan-sysmon/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-sysmon)
-- **Binary / Launcher**: `/usr/local/bin/titan-sysmon`
+- **Unified Shell Host**: [`subsystems/titan-shell/`](https://github.com/GitGuru29/ArchTitan-OS/tree/main/subsystems/titan-shell) (`/usr/local/bin/titan-shell`)
+- **Wrapper Shim**: `/usr/local/bin/titan-sysmon` (forwards to `titan-shell`)
 - **Permissions**: `0:0:755` (in `profiledef.sh`)

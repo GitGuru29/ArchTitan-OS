@@ -4,7 +4,7 @@
 
 # Titan Media HUD
 
-**Titan Media HUD** (`titan-media-hud`) is ArchTitan OS's desktop media control, hardware telemetry, and session overlay system. Built in Qt6/QML using the Titan Design Language (TDL), it brings a modern "Dynamic Island" style interactive overlay to the Wayland desktop, seamlessly integrated with the top Waybar status panel.
+**Titan Media HUD** (`titan-media-hud`, hosted inside the unified `titan-shell` daemon) is ArchTitan OS's native desktop media control, hardware telemetry, and session overlay system. Built in Qt6/QML on **Titan Design Language 3.0 (TDL 3.0)** (`ArchTitan.TitanUI`), it brings a modern "Dynamic Island" interactive media controls panel to the Wayland desktop, seamlessly integrated with the top Waybar status panel.
 
 ---
 
@@ -93,9 +93,8 @@ subsystems/titan-media-hud/
 
 ## Building & Installing
 
+Media HUD QML resources are bundled directly into the unified `titan-shell` daemon:
+
 ```bash
-cd subsystems/titan-media-hud
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j$(nproc)
-sudo cp build/titan-media-hud /usr/local/bin/titan-media-hud
+./subsystems/titan-shell/build.sh
 ```

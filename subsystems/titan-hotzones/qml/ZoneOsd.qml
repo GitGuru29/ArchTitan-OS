@@ -4,6 +4,7 @@
 // screen-edge frame that marks the workspace boundary for hot-zones.
 import QtQuick
 import QtQuick.Window
+import ArchTitan.TitanUI
 
 Window {
     id: root
@@ -23,17 +24,17 @@ Window {
     property real   progress: osd.progress
     property bool   frame:    osd.frame
 
-    readonly property color cSurface: "#F21E1E2E"
-    readonly property color cBorder:  "#3D89B4FA"
-    readonly property color cAccent:  "#89B4FA"
-    readonly property color cTrack:   "#313244"
-    readonly property color cText:    "#CDD6F4"
-    readonly property color cSubtext: "#7F849C"
+    readonly property color cSurface: TitanTheme.bgPanel
+    readonly property color cBorder:  TitanTheme.borderPanel
+    readonly property color cAccent:  TitanTheme.accentLight
+    readonly property color cTrack:   TitanTheme.bgTrack
+    readonly property color cText:    TitanTheme.textHigh
+    readonly property color cSubtext: TitanTheme.textLow
 
-    // Workspace frame colors: ArchTitan blue -> violet gradient
-    readonly property color cFrameA:  "#89B4FA"
-    readonly property color cFrameB:  "#CBA6F7"
-    readonly property color cGlow:    "#4089B4FA"
+    // Workspace frame colors: TDL 3.0 Electric Violet -> Laser Cyan gradient
+    readonly property color cFrameA:  TitanTheme.accent
+    readonly property color cFrameB:  TitanTheme.accent2
+    readonly property color cGlow:    TitanTheme.accentGlow
 
     readonly property int pillW: 236
     readonly property int pillH: 92

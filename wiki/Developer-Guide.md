@@ -172,12 +172,17 @@ git submodule update --init titan-hwm-v3
 ./install.sh
 ```
 
-### 6. Live ISO Testing via QEMU
+### 6. Live ISO Testing via QEMU & USB Pen Drive Sync
 
 ```bash
+# Build & test ISO in QEMU
 sudo rm -rf tmp-work out
 sudo mkarchiso -v -w tmp-work/ -o out/ ./
 ./run-vm.sh
+
+# Or sync compiled TitanUI, titan-shell, archtitan-settings, TDL 3.0 configs & tpac
+# directly onto a mounted ArchTitan USB pen drive (/run/media/$USER/ARCHTITAN):
+./scripts/sync-to-pen.sh
 ```
 
 ---

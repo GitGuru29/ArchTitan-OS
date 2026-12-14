@@ -15,6 +15,7 @@ This guide provides solutions for common issues encountered during **ISO buildin
 - [Calamares Installer Issues](#calamares-installer-issues)
 - [Shell Switching (Fish ↔ Bash) & Terminal Issues](#shell-switching-fish--bash--terminal-issues)
 - [Power Profile Synchronization Issues](#power-profile-synchronization-issues)
+- [TDL 3.0 Unified Theming (GTK3 / GTK4 / Qt6 / Qt5)](#tdl-30-unified-theming-gtk3--gtk4--qt6--qt5)
 - [Titan Package Manager (`tpac`) Issues](#titan-package-manager-tpac-issues)
 - [Hyprland & Wayland Issues](#hyprland--wayland-issues)
 - [Live ISO Boot & Immutability Guard Issues](#live-iso-boot--immutability-guard-issues)
@@ -119,6 +120,24 @@ shell .
    titan-cycle-power
    ```
    Control Center (`titan-quicksettings`), **ArchTitan Settings**, **Titan System Monitor**, and **Waybar** all subscribe to `org.freedesktop.UPower.PowerProfiles` / `net.hadess.PowerProfiles` and update live.
+
+---
+
+## TDL 3.0 Unified Theming (GTK3 / GTK4 / Qt6 / Qt5)
+
+### Default GTK or Qt6 Apps Don't Match the Active ArchTitan Theme
+
+**Solution**:
+1. Ensure `qt6ct` and `adw-gtk-theme` are installed (included by default in fresh ISOs; on older/USB pen installs, install them once):
+   ```bash
+   sudo pacman -S --needed qt6ct adw-gtk-theme
+   ```
+2. Verify `QT_QPA_PLATFORMTHEME` is exported as `qt6ct:qt5ct` in `~/.config/hypr/hyprland.lua` / `hyprland.conf`.
+3. Re-generate all GTK3/GTK4 CSS and Qt5/Qt6 active palettes immediately:
+   ```bash
+   titan-theme apply
+   ```
+   Restart any open GTK/Qt Widgets apps so they pick up the regenerated `~/.config/gtk-{3.0,4.0}/gtk.css` and `~/.config/qt{5,6}ct/colors/archtitan-active.conf`.
 
 ---
 

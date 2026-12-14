@@ -16,19 +16,19 @@ Rectangle {
     property bool simulateMusic: false
     property bool is24Hour: (typeof config !== "undefined" && config.clockFormat === "12h") ? false : true
 
-    // ── TDL tokens — Catppuccin Mocha baseline (mirrors titan-ui's TitanTheme.qml)
-    // SDDM is pre-login, so the shipped default palette is inlined here;
+    // ── TDL 3.0 tokens — ArchTitan Signature (Obsidian-Indigo + Electric Violet)
+    // SDDM is pre-login, so the shipped flagship palette is inlined here;
     // colour-lint keeps these on-palette with every other surface.
-    readonly property color tdlCrust   : "#11111B"
-    readonly property color tdlMantle  : "#181825"
-    readonly property color tdlBase    : "#1E1E2E"
-    readonly property color tdlSurface0: "#313244"
-    readonly property color tdlSurface1: "#45475A"
-    readonly property color tdlSurface3: "#6C7086"
-    readonly property color tdlTextHigh: "#CDD6F4"
-    readonly property color tdlTextLow : "#7F849C"
-    readonly property color tdlAccent  : "#89B4FA"
-    readonly property color tdlDanger  : "#F38BA8"
+    readonly property color tdlCrust   : "#0B0A18"
+    readonly property color tdlMantle  : "#111022"
+    readonly property color tdlBase    : "#16142B"
+    readonly property color tdlSurface0: "#221F3E"
+    readonly property color tdlSurface1: "#2F2B54"
+    readonly property color tdlSurface3: "#524E85"
+    readonly property color tdlTextHigh: "#F5F3FF"
+    readonly property color tdlTextLow : "#94A3B8"
+    readonly property color tdlAccent  : "#8555F5"
+    readonly property color tdlDanger  : "#F43F5E"
 
     // ── Background Atmosphere & Haze ─────────────────────────────────
     // Dark carbon background

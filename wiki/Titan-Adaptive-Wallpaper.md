@@ -73,6 +73,7 @@ flowchart TD
 
 | Theme | Characteristic Atmosphere & Palette |
 | :--- | :--- |
+| **ArchTitan Signature (TDL 3.0)** | Deep Obsidian-Indigo (`#0B0A18`, `#16142B`), Electric Violet (`#8555F5`), Laser Cyan (`#00D2FF`) |
 | **Catppuccin Mocha** | Lavender, purple, deep sapphire blue (`#89B4FA`, `#CBA6F7`) |
 | **Nord** | Arctic frost blue, icy cyan (`#88C0D0`, `#81A1C1`) |
 | **Tokyo Night** | Neon electric blue, violet (`#7AA2F7`, `#BB9AF7`) |
@@ -92,7 +93,7 @@ flowchart TD
   "autoSync": true,
   "intensity": 0.70,
   "originalWallpaper": "/usr/share/backgrounds/archtitan/wallpaper.png",
-  "activeThemeId": "mocha",
+  "activeThemeId": "archtitan",
   "manualPaletteOverride": "",
   "lastAdaptedWallpaper": "/home/user/.cache/archtitan/wallpapers/a3f1...e9.png"
 }

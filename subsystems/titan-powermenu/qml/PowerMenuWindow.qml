@@ -92,7 +92,7 @@ Window {
                     subtitle: "Lock Session"
                     iconGlyph: "󰌾"
                     keyHint: "L"
-                    accentColor: "#89B4FA"
+                    accentColor: TitanTheme.accent
                     isSelected: root.selectedIndex === 0
                     onTriggered: powerMenu.lockSession()
                 }
@@ -102,7 +102,7 @@ Window {
                     subtitle: "Sleep to RAM"
                     iconGlyph: "󰒲"
                     keyHint: "S"
-                    accentColor: "#A6E3A1"
+                    accentColor: TitanTheme.success
                     isSelected: root.selectedIndex === 1
                     onTriggered: powerMenu.suspendSession()
                 }
@@ -112,7 +112,7 @@ Window {
                     subtitle: "Exit Hyprland"
                     iconGlyph: "󰍃"
                     keyHint: "E"
-                    accentColor: "#F9E2AF"
+                    accentColor: TitanTheme.warning
                     isSelected: root.selectedIndex === 2
                     onTriggered: root.confirmingAction = "logout"
                 }
@@ -122,7 +122,7 @@ Window {
                     subtitle: "Reboot System"
                     iconGlyph: "󰑓"
                     keyHint: "R"
-                    accentColor: "#FAB387"
+                    accentColor: TitanTheme.peach
                     isSelected: root.selectedIndex === 3
                     onTriggered: root.confirmingAction = "restart"
                 }
@@ -132,40 +132,46 @@ Window {
                     subtitle: "Power Off"
                     iconGlyph: "󰐥"
                     keyHint: "P"
-                    accentColor: "#F38BA8"
+                    accentColor: TitanTheme.danger
                     isSelected: root.selectedIndex === 4
                     onTriggered: root.confirmingAction = "shutdown"
                 }
             }
 
-            // Confirmation Modal Card (Accidental Trigger Prevention)
+            // Confirmation Modal Card (TDL 3.0 Liquid Glass)
             Rectangle {
                 id: confirmCard
+                readonly property color actionColor: root.confirmingAction === "restart"
+                    ? TitanTheme.peach
+                    : (root.confirmingAction === "shutdown" ? TitanTheme.danger : TitanTheme.warning)
                 visible: root.confirmingAction !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 460
-                height: 220
-                radius: 26
-                color: TitanTheme.isDark ? "#D911111B" : "#F2FFFFFF"
+                height: 224
+                radius: TitanTheme.radiusPanel
+                color: TitanTheme.bgPanel
                 border.width: 1.5
-                border.color: {
-                    if (root.confirmingAction === "restart") return "#FAB387";
-                    if (root.confirmingAction === "shutdown") return "#F38BA8";
-                    return "#F9E2AF";
-                }
+                border.color: confirmCard.actionColor
                 clip: true
+
+                // Subtle 1px top specular rim
+                Rectangle {
+                    anchors {
+                        left: parent.left; right: parent.right; top: parent.top
+                        leftMargin: parent.radius; rightMargin: parent.radius; topMargin: 1
+                    }
+                    height: 1
+                    color: TitanTheme.borderTopSpec
+                    opacity: 0.75
+                }
 
                 // Glow halo
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -4
-                    radius: 30
+                    radius: parent.radius + 4
                     z: -1
-                    color: {
-                        if (root.confirmingAction === "restart") return Qt.rgba(0.98, 0.70, 0.53, 0.22);
-                        if (root.confirmingAction === "shutdown") return Qt.rgba(0.95, 0.55, 0.66, 0.22);
-                        return Qt.rgba(0.98, 0.89, 0.69, 0.22);
-                    }
+                    color: TitanTheme.alphaColor(confirmCard.actionColor, 0.22)
                 }
 
                 Column {
@@ -179,17 +185,9 @@ Window {
                         height: 54
                         radius: 27
                         anchors.horizontalCenter: parent.horizontalCenter
-                        color: {
-                            if (root.confirmingAction === "restart") return Qt.rgba(0.98, 0.70, 0.53, 0.18);
-                            if (root.confirmingAction === "shutdown") return Qt.rgba(0.95, 0.55, 0.66, 0.18);
-                            return Qt.rgba(0.98, 0.89, 0.69, 0.18);
-                        }
+                        color: TitanTheme.alphaColor(confirmCard.actionColor, 0.18)
                         border.width: 1
-                        border.color: {
-                            if (root.confirmingAction === "restart") return "#FAB387";
-                            if (root.confirmingAction === "shutdown") return "#F38BA8";
-                            return "#F9E2AF";
-                        }
+                        border.color: confirmCard.actionColor
 
                         Text {
                             anchors.centerIn: parent
@@ -200,11 +198,7 @@ Window {
                             }
                             font.family: TitanTheme.monoFamily
                             font.pixelSize: 26
-                            color: {
-                                if (root.confirmingAction === "restart") return "#FAB387";
-                                if (root.confirmingAction === "shutdown") return "#F38BA8";
-                                return "#F9E2AF";
-                            }
+                            color: confirmCard.actionColor
                         }
                     }
 
@@ -245,12 +239,8 @@ Window {
                         Rectangle {
                             width: 160
                             height: 40
-                            radius: 12
-                            color: {
-                                if (root.confirmingAction === "restart") return "#FAB387";
-                                if (root.confirmingAction === "shutdown") return "#F38BA8";
-                                return "#F9E2AF";
-                            }
+                            radius: TitanTheme.radiusLg
+                            color: confirmCard.actionColor
 
                             Row {
                                 anchors.centerIn: parent
@@ -265,7 +255,7 @@ Window {
                                     font.family: TitanTheme.fontFamily
                                     font.pixelSize: 13
                                     font.bold: true
-                                    color: "#11111B"
+                                    color: TitanTheme.crust
                                 }
 
                                 Rectangle {
@@ -281,7 +271,7 @@ Window {
                                         font.family: TitanTheme.monoFamily
                                         font.pixelSize: 11
                                         font.bold: true
-                                        color: "#11111B"
+                                        color: TitanTheme.crust
                                     }
                                 }
                             }
@@ -297,10 +287,10 @@ Window {
                         Rectangle {
                             width: 120
                             height: 40
-                            radius: 12
-                            color: cancelConfirmMa.containsMouse ? Qt.rgba(255, 255, 255, 0.16) : Qt.rgba(255, 255, 255, 0.08)
+                            radius: TitanTheme.radiusLg
+                            color: cancelConfirmMa.containsMouse ? TitanTheme.bgCardHover : TitanTheme.bgCard
                             border.width: 1
-                            border.color: Qt.rgba(255, 255, 255, 0.14)
+                            border.color: cancelConfirmMa.containsMouse ? TitanTheme.borderHover : TitanTheme.borderCard
 
                             Row {
                                 anchors.centerIn: parent
@@ -351,9 +341,9 @@ Window {
                 width: cancelRow.implicitWidth + 30
                 height: 38
                 radius: 19
-                color: cancelArea.containsMouse ? Qt.rgba(255, 255, 255, 0.16) : Qt.rgba(255, 255, 255, 0.08)
+                color: cancelArea.containsMouse ? TitanTheme.bgCardHover : TitanTheme.bgPanel
                 border.width: 1
-                border.color: Qt.rgba(255, 255, 255, 0.14)
+                border.color: cancelArea.containsMouse ? TitanTheme.borderHover : TitanTheme.borderPanel
 
                 Behavior on color { ColorAnimation { duration: 120 } }
 
