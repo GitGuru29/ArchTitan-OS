@@ -133,14 +133,15 @@ Gui::Gui(QWidget *parent) : QWidget(parent)
         QStringLiteral(
             "QWidget#root {"
             " background: %1;"
-            " border-radius: 18px;"
+            " border-radius: %5px;"
             " border: 1px solid %2;"
             "}"
             "QLabel { font-family: %3; color: %4; }"
-        ).arg(hxa(TitanPalette::crust(), 0.95),
-              hxa(TitanPalette::accent(), 0.3),
+        ).arg(TitanPalette::hexa(TitanPalette::bgPanel()),
+              TitanPalette::hexa(TitanPalette::borderPanel()),
               monoFont,
               hx(TitanPalette::textHigh()))
+         .arg(TitanPalette::radiusPanel())
     );
 
     auto *rootLayout = new QVBoxLayout(root);
@@ -157,11 +158,12 @@ Gui::Gui(QWidget *parent) : QWidget(parent)
         QStringLiteral(
             "QWidget#header {"
             " background: %1;"
-            " border-top-left-radius: 18px; border-top-right-radius: 18px;"
+            " border-top-left-radius: %3px; border-top-right-radius: %3px;"
             " border-bottom: 1px solid %2;"
             "}"
-        ).arg(hxa(TitanPalette::mantle(), 0.85),
-              hx(TitanPalette::border()))
+        ).arg(TitanPalette::hexa(TitanPalette::bgCard()),
+              TitanPalette::hexa(TitanPalette::borderCard()))
+         .arg(TitanPalette::radiusPanel())
     );
 
     auto *hdrLayout = new QHBoxLayout(header);

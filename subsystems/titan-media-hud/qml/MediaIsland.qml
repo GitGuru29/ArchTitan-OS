@@ -59,7 +59,7 @@ Window {
                 anchors.fill: parent
                 anchors.topMargin: 5
                 radius: root.cardRadius
-                color: "#6604080C"
+                color: Qt.rgba(0, 0, 0, 0.40)
             }
 
             Rectangle {
@@ -241,7 +241,7 @@ Window {
                             Layout.preferredHeight: 40
                             Layout.alignment: Qt.AlignVCenter
                             radius: (Mpris && Mpris.isPlaying) ? 20 : 13
-                            color: (Mpris && Mpris.isPlaying) ? accentColor : Qt.rgba(1, 1, 1, 0.07)
+                            color: (Mpris && Mpris.isPlaying) ? accentColor : TitanTheme.bgTrack
                             border.width: (Mpris && Mpris.isPlaying) ? 0 : 1
                             border.color: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.35)
 
@@ -253,7 +253,7 @@ Window {
                                 type: "playpause"
                                 isPlaying: Mpris && Mpris.isPlaying
                                 hitSize: 40
-                                glyphColor: (Mpris && Mpris.isPlaying) ? TitanTheme.textOnAccent : "#FFFFFF"
+                                glyphColor: (Mpris && Mpris.isPlaying) ? TitanTheme.textOnAccent : TitanTheme.textHigh
                                 onActivated: if (Mpris) Mpris.playPause()
                             }
                         }
@@ -316,7 +316,11 @@ Window {
                                     anchors.bottom: trackBg.bottom
                                     width: Math.max(0, Math.min(trackBg.width, trackBg.width * trackArea.scrubProgress))
                                     radius: 2.5
-                                    color: accentColor
+                                    gradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.0; color: TitanTheme.gradSliderStart }
+                                        GradientStop { position: 1.0; color: TitanTheme.gradSliderEnd }
+                                    }
                                 }
 
                                 Canvas {

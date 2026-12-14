@@ -1128,7 +1128,7 @@ def cmd_accent(hexv: str) -> None:
 
 
 def cmd_mode(mode: str) -> None:
-    target = {"dark": "archtitan", "light": "latte"}.get(mode)
+    target = {"dark": "archtitan", "light": "archtitan-light"}.get(mode)
     if target is None:
         die("mode must be 'dark' or 'light'")
     theme = read_state()

@@ -1,4 +1,5 @@
 import QtQuick
+import ArchTitan.TitanUI
 
 /**
  * FeaturePreview — Main Stage content for each guided feature step (03..09).
@@ -18,9 +19,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 22
-        color: "#D8181825"
+        color: TitanTheme.bgPanel
         border.width: 1
-        border.color: "#3800D2FF"
+        border.color: TitanTheme.borderPanel
         visible: root.featureId === "spotlight"
 
         Column {
@@ -157,9 +158,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 22
-        color: "#D8181825"
+        color: TitanTheme.bgPanel
         border.width: 1
-        border.color: "#3800D2FF"
+        border.color: TitanTheme.borderPanel
         visible: root.featureId === "workspace"
 
         property int activeWsPreview: 0
@@ -302,9 +303,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 22
-        color: "#D8181825"
+        color: TitanTheme.bgPanel
         border.width: 1
-        border.color: "#3800D2FF"
+        border.color: TitanTheme.borderPanel
         visible: root.featureId === "quicksettings"
 
         Column {
@@ -454,9 +455,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 22
-        color: "#D8181825"
+        color: TitanTheme.bgPanel
         border.width: 1
-        border.color: "#3800D2FF"
+        border.color: TitanTheme.borderPanel
         visible: root.featureId === "media"
 
         readonly property bool playerActive: typeof tourCtrl !== "undefined" ? tourCtrl.hasMediaPlayer : false
@@ -591,9 +592,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 22
-        color: "#D8181825"
+        color: TitanTheme.bgPanel
         border.width: 1
-        border.color: "#3800D2FF"
+        border.color: TitanTheme.borderPanel
         visible: root.featureId === "sysmon"
 
         readonly property int cpuPct: typeof tourCtrl !== "undefined" ? Math.round(tourCtrl.cpuUsage * 100) : 14
@@ -747,9 +748,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 22
-        color: "#D8181825"
+        color: TitanTheme.bgPanel
         border.width: 1
-        border.color: "#3800D2FF"
+        border.color: TitanTheme.borderPanel
         visible: root.featureId === "security"
 
         Column {
@@ -875,9 +876,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 22
-        color: "#D8181825"
+        color: TitanTheme.bgPanel
         border.width: 1
-        border.color: "#3800D2FF"
+        border.color: TitanTheme.borderPanel
         visible: root.featureId === "personalize"
 
         Column {

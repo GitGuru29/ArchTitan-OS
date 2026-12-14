@@ -362,7 +362,7 @@ Rectangle {
                                 color: isSelected ? TitanTheme.violet
                                      : (dayMa.containsMouse ? TitanTheme.bgCardHover : "transparent")
                                 border.width: isToday && !isSelected ? 1.3 : 0
-                                border.color: "#38BDF8"
+                                border.color: TitanTheme.cyan
 
                                 ColumnLayout {
                                     anchors.centerIn: parent
@@ -385,7 +385,7 @@ Rectangle {
                                         height: 5
                                         radius: 2.5
                                         visible: hasEv
-                                        color: isSelected ? "#FFFFFF" : "#38BDF8"
+                                        color: isSelected ? "#FFFFFF" : TitanTheme.cyan
                                     }
                                 }
 
@@ -478,13 +478,13 @@ Rectangle {
                             id: addEvRow
                             anchors.centerIn: parent
                             spacing: 4
-                            TitanIcon { name: root.showForm ? "close" : "plus"; size: 11; color: "#FFFFFF" }
+                            TitanIcon { name: root.showForm ? "close" : "plus"; size: 11; color: root.showForm ? TitanTheme.textPrimary : "#FFFFFF" }
                             Text {
                                 text: root.showForm ? "Close" : "Add Event"
                                 font.family: TitanTheme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
-                                color: "#FFFFFF"
+                                color: root.showForm ? TitanTheme.textPrimary : "#FFFFFF"
                                 renderType: Text.NativeRendering
                             }
                         }
@@ -542,7 +542,7 @@ Rectangle {
                             rightPadding: 10
                             background: Rectangle {
                                 radius: 8
-                                color: Qt.rgba(0.06, 0.055, 0.14, 0.85)
+                                color: TitanTheme.bgCard
                                 border.width: 1
                                 border.color: titleField.activeFocus ? TitanTheme.borderActive : TitanTheme.borderCard
                             }
@@ -558,7 +558,7 @@ Rectangle {
                                 Layout.preferredHeight: 26
                                 Layout.preferredWidth: 58
                                 radius: 7
-                                color: root.formAllDay ? TitanTheme.violet : Qt.rgba(1, 1, 1, 0.05)
+                                color: root.formAllDay ? TitanTheme.violet : TitanTheme.bgCard
                                 border.width: 1
                                 border.color: root.formAllDay ? TitanTheme.borderActive : TitanTheme.borderCard
                                 Text {
@@ -575,7 +575,7 @@ Rectangle {
                                 Layout.preferredHeight: 26
                                 Layout.preferredWidth: 52
                                 radius: 7
-                                color: !root.formAllDay ? TitanTheme.violet : Qt.rgba(1, 1, 1, 0.05)
+                                color: !root.formAllDay ? TitanTheme.violet : TitanTheme.bgCard
                                 border.width: 1
                                 border.color: !root.formAllDay ? TitanTheme.borderActive : TitanTheme.borderCard
                                 Text {
@@ -603,7 +603,7 @@ Rectangle {
                                 selectByMouse: true
                                 background: Rectangle {
                                     radius: 7
-                                    color: Qt.rgba(0.06, 0.055, 0.14, 0.85)
+                                    color: TitanTheme.bgCard
                                     border.width: 1
                                     border.color: timeField.activeFocus ? TitanTheme.borderActive : TitanTheme.borderCard
                                 }
@@ -653,7 +653,7 @@ Rectangle {
                                 rightPadding: 10
                                 background: Rectangle {
                                     radius: 8
-                                    color: Qt.rgba(0.06, 0.055, 0.14, 0.85)
+                                    color: TitanTheme.bgCard
                                     border.width: 1
                                     border.color: notesField.activeFocus ? TitanTheme.borderActive : TitanTheme.borderCard
                                 }
@@ -666,8 +666,8 @@ Rectangle {
                                 radius: 8
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "#8B5CF6" }
-                                    GradientStop { position: 1.0; color: "#6366F1" }
+                                    GradientStop { position: 0.0; color: TitanTheme.gradControlStart }
+                                    GradientStop { position: 1.0; color: TitanTheme.gradControlEnd }
                                 }
                                 border.width: 1
                                 border.color: TitanTheme.borderActive
@@ -730,7 +730,7 @@ Rectangle {
                                 Layout.preferredWidth: 8
                                 Layout.preferredHeight: 8
                                 radius: 4
-                                color: modelData.source === "ics" ? "#38BDF8" : TitanTheme.violetBright
+                                color: modelData.source === "ics" ? TitanTheme.cyan : TitanTheme.violetBright
                             }
 
                             ColumnLayout {
@@ -749,8 +749,8 @@ Rectangle {
                                     Rectangle {
                                         visible: modelData.source === "ics"
                                         width: 28; height: 14; radius: 4
-                                        color: Qt.rgba(0.22, 0.74, 0.97, 0.16)
-                                        Text { anchors.centerIn: parent; text: ".ics"; font.family: TitanTheme.monoFamily; font.pixelSize: 8; color: "#38BDF8" }
+                                        color: TitanTheme.accentFill
+                                        Text { anchors.centerIn: parent; text: ".ics"; font.family: TitanTheme.monoFamily; font.pixelSize: 8; color: TitanTheme.cyan }
                                     }
                                 }
 

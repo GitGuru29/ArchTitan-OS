@@ -31,6 +31,13 @@ QtObject {
     readonly property color accentHover:           ThemeBackend.accentHover
     readonly property color accentPressed:         ThemeBackend.accentPressed
 
+    // ── Signature Multi-Tone Gradient Controls ──────────────────────────────
+    readonly property color gradControlStart:      ThemeBackend.gradControlStart
+    readonly property color gradControlEnd:        ThemeBackend.gradControlEnd
+    readonly property color gradSliderStart:       ThemeBackend.gradSliderStart
+    readonly property color gradSliderEnd:         ThemeBackend.gradSliderEnd
+    readonly property color onGradControl:         ThemeBackend.onGradControl
+
     // ── Glass & Transparency ────────────────────────────────────────────────
     readonly property real glassOpacity: ThemeBackend.glassOpacity
     readonly property real glassFactor:  ThemeBackend.glassFactor

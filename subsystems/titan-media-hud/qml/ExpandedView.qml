@@ -96,7 +96,7 @@ Item {
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 14
                     font.weight: Font.Bold
-                    color: "#FFFFFF"
+                    color: TitanTheme.textHigh
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }

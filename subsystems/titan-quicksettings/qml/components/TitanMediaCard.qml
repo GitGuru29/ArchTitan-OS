@@ -64,8 +64,14 @@ Rectangle {
             border.width: 1
             border.color: root.isPlaying ? TitanTheme.borderActive : TitanTheme.borderCard
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0.36, 0.22, 0.72, 0.55) }
-                GradientStop { position: 1.0; color: Qt.rgba(0.10, 0.08, 0.22, 0.90) }
+                GradientStop {
+                    position: 0.0
+                    color: TitanTheme.isDark ? Qt.rgba(0.36, 0.22, 0.72, 0.55) : TitanTheme.accentFill
+                }
+                GradientStop {
+                    position: 1.0
+                    color: TitanTheme.isDark ? Qt.rgba(0.10, 0.08, 0.22, 0.90) : TitanTheme.bgInset
+                }
             }
 
             Image {
@@ -180,8 +186,8 @@ Rectangle {
                             radius: 2
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: TitanTheme.indigo }
-                                GradientStop { position: 1.0; color: TitanTheme.violetBright }
+                                GradientStop { position: 0.0; color: TitanTheme.gradSliderStart }
+                                GradientStop { position: 1.0; color: TitanTheme.gradSliderEnd }
                             }
                         }
                     }
@@ -247,8 +253,16 @@ Rectangle {
                 border.color: root.isPlaying ? TitanTheme.borderActive : TitanTheme.borderHover
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: root.isPlaying ? "#8B5CF6" : (playMa.containsMouse ? "#6D28D9" : Qt.rgba(0.24, 0.18, 0.48, 0.85)) }
-                    GradientStop { position: 1.0; color: root.isPlaying ? "#6366F1" : (playMa.containsMouse ? "#4F46E5" : Qt.rgba(0.16, 0.12, 0.36, 0.85)) }
+                    GradientStop {
+                        position: 0.0
+                        color: root.isPlaying ? TitanTheme.gradControlEnd
+                             : (playMa.containsMouse ? Qt.lighter(TitanTheme.gradControlStart, 1.08) : TitanTheme.gradControlStart)
+                    }
+                    GradientStop {
+                        position: 1.0
+                        color: root.isPlaying ? TitanTheme.gradControlStart
+                             : (playMa.containsMouse ? Qt.lighter(TitanTheme.gradControlEnd, 1.08) : TitanTheme.gradControlEnd)
+                    }
                 }
                 scale: playMa.pressed ? 0.92 : 1.0
                 Behavior on scale { NumberAnimation { duration: 90 } }

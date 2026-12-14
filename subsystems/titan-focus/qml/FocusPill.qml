@@ -53,22 +53,36 @@ Window {
         Behavior on opacity { NumberAnimation { duration: TitanTheme.durBase; easing.type: TitanTheme.easingStandard } }
         Behavior on y { NumberAnimation { duration: TitanTheme.durBase; easing.type: TitanTheme.easingStandard } }
 
-        // ── Frosted glass card ───────────────────────────────────────────────
+        // ── TDL 3.0 Liquid Glass panel ───────────────────────────────────────
         Rectangle {
             id: card
             anchors.fill: parent
-            radius: TitanTheme.radiusWindow
-            color: TitanTheme.glass
+            radius: TitanTheme.radiusPanel
+            color: TitanTheme.bgPanel
             border.width: 1
-            border.color: TitanTheme.border
+            border.color: TitanTheme.borderPanel
+            clip: true
 
+            // Subtle top ambient aura
             Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: card.radius - 1
-                color: "transparent"
-                border.width: 1
-                border.color: TitanTheme.borderSubtle
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
+                height: 72
+                radius: Math.max(0, card.radius - 1)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: TitanTheme.bgPanelTopTint }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+
+            // Crisp 1px top specular highlight
+            Rectangle {
+                anchors {
+                    left: parent.left; right: parent.right; top: parent.top
+                    leftMargin: card.radius; rightMargin: card.radius; topMargin: 1
+                }
+                height: 1
+                color: TitanTheme.borderTopSpec
+                opacity: 0.85
             }
 
             ColumnLayout {
@@ -146,10 +160,10 @@ Window {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 112
-                    radius: TitanTheme.radiusCard
-                    color: TitanTheme.bgInset
+                    radius: TitanTheme.radiusBento
+                    color: TitanTheme.bgCard
                     border.width: 1
-                    border.color: TitanTheme.borderSubtle
+                    border.color: TitanTheme.borderCard
 
                     RowLayout {
                         anchors.fill: parent

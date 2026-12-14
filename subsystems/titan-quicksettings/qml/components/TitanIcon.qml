@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import "../style"
 
 /**
  * TitanIcon — Razor-sharp GPU-rendered vector SVG icon set (Shape.CurveRenderer).
@@ -12,7 +13,7 @@ Item {
 
     property string name: ""
     property int size: 20
-    property color color: "#F5F3FF"
+    property color color: TitanTheme.textPrimary
     property real strokeWidth: 1.85
     property bool filled: false
 

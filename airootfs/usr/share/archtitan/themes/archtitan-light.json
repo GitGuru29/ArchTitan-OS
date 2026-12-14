@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "archtitan-light",
+  "name": "Spatial Daylight Frost",
+  "isDark": false,
+  "accent": "#7C3AED",
+  "accent2": "#0284C7",
+  "wallpaper": "/usr/share/backgrounds/archtitan/wallpaper.png",
+  "source": "archtitan/spatial-daylight",
+  "palette": {
+    "crust": "#EAF0FA",
+    "mantle": "#F3F6FC",
+    "base": "#FFFFFF",
+    "surface0": "#E2E8F0",
+    "surface1": "#CBD5E1",
+    "surface2": "#94A3B8",
+    "surface3": "#64748B",
+    "border": "#CBD5E1",
+    "textHigh": "#0F172A",
+    "textMid": "#334155",
+    "textLow": "#64748B",
+    "success": "#059669",
+    "warning": "#D97706",
+    "danger": "#E11D48",
+    "teal": "#0284C7",
+    "mauve": "#7C3AED",
+    "peach": "#EA580C",
+    "pink": "#DB2777"
+  }
+}
+

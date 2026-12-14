@@ -1453,12 +1453,57 @@ Module {
             lineNumber: 111
             isReadonly: true
         }
-        Signal { name: "changed"; lineNumber: 202 }
+        Property {
+            name: "gradControlStart"
+            type: "QColor"
+            read: "gradControlStart"
+            notify: "changed"
+            index: 69
+            lineNumber: 114
+            isReadonly: true
+        }
+        Property {
+            name: "gradControlEnd"
+            type: "QColor"
+            read: "gradControlEnd"
+            notify: "changed"
+            index: 70
+            lineNumber: 115
+            isReadonly: true
+        }
+        Property {
+            name: "gradSliderStart"
+            type: "QColor"
+            read: "gradSliderStart"
+            notify: "changed"
+            index: 71
+            lineNumber: 116
+            isReadonly: true
+        }
+        Property {
+            name: "gradSliderEnd"
+            type: "QColor"
+            read: "gradSliderEnd"
+            notify: "changed"
+            index: 72
+            lineNumber: 117
+            isReadonly: true
+        }
+        Property {
+            name: "onGradControl"
+            type: "QColor"
+            read: "onGradControl"
+            notify: "changed"
+            index: 73
+            lineNumber: 118
+            isReadonly: true
+        }
+        Signal { name: "changed"; lineNumber: 215 }
         Method {
             name: "contrastRatio"
             type: "double"
             isMethodConstant: true
-            lineNumber: 195
+            lineNumber: 208
             Parameter { name: "fg"; type: "QColor" }
             Parameter { name: "bg"; type: "QColor" }
         }
@@ -1466,7 +1511,7 @@ Module {
             name: "alphaColor"
             type: "QColor"
             isMethodConstant: true
-            lineNumber: 196
+            lineNumber: 209
             Parameter { name: "base"; type: "QColor" }
             Parameter { name: "a"; type: "double" }
         }
@@ -1474,7 +1519,7 @@ Module {
             name: "lighterColor"
             type: "QColor"
             isMethodConstant: true
-            lineNumber: 197
+            lineNumber: 210
             Parameter { name: "base"; type: "QColor" }
             Parameter { name: "factor"; type: "double" }
         }
@@ -1483,14 +1528,14 @@ Module {
             type: "QColor"
             isCloned: true
             isMethodConstant: true
-            lineNumber: 197
+            lineNumber: 210
             Parameter { name: "base"; type: "QColor" }
         }
         Method {
             name: "darkerColor"
             type: "QColor"
             isMethodConstant: true
-            lineNumber: 198
+            lineNumber: 211
             Parameter { name: "base"; type: "QColor" }
             Parameter { name: "factor"; type: "double" }
         }
@@ -1499,14 +1544,14 @@ Module {
             type: "QColor"
             isCloned: true
             isMethodConstant: true
-            lineNumber: 198
+            lineNumber: 211
             Parameter { name: "base"; type: "QColor" }
         }
         Method {
             name: "isAccessible"
             type: "bool"
             isMethodConstant: true
-            lineNumber: 199
+            lineNumber: 212
             Parameter { name: "fg"; type: "QColor" }
             Parameter { name: "bg"; type: "QColor" }
             Parameter { name: "minRatio"; type: "double" }
@@ -1516,7 +1561,7 @@ Module {
             type: "bool"
             isCloned: true
             isMethodConstant: true
-            lineNumber: 199
+            lineNumber: 212
             Parameter { name: "fg"; type: "QColor" }
             Parameter { name: "bg"; type: "QColor" }
         }

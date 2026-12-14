@@ -1,4 +1,5 @@
 import QtQuick
+import ArchTitan.TitanUI
 
 /**
  * CoachCapsule — reusable floating Titan Cinematic Glass panel explaining the
@@ -34,10 +35,21 @@ Rectangle {
 
     width: 420
     height: capsuleCol.implicitHeight + 44
-    radius: 20
-    color: "#E8181825"
+    radius: TitanTheme.radiusPanel
+    color: TitanTheme.bgPanel
     border.width: 1.5
-    border.color: liveActive ? "#8800D2FF" : "#33FFFFFF"
+    border.color: liveActive ? TitanTheme.borderActive : TitanTheme.borderPanel
+
+    // Crisp 1px top specular highlight
+    Rectangle {
+        anchors {
+            left: parent.left; right: parent.right; top: parent.top
+            leftMargin: parent.radius; rightMargin: parent.radius; topMargin: 1
+        }
+        height: 1
+        color: TitanTheme.borderTopSpec
+        opacity: 0.75
+    }
 
     // Adaptive placement when liveActive is true so we never cover avoidRect
     function computeSmartPosition() {

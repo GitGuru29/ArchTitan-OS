@@ -1,102 +1,94 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
 import QtQuick.Controls.Basic
 import ArchTitan.TitanUI
 import ArchTitanSettings
 
 /**
- * NavRailItem — Material 3 style navigation rail button.
- * Icon sits in a rounded "active indicator" pill with the label below it,
- * mirroring the host desktop's Quickshell settings navigation rail.
+ * NavRailItem — TDL 3.0 Spatial Glass sidebar row.
+ *
+ * Pairs a vivid color-coded 2-stop gradient squircle badge (TitanIconBadge)
+ * with a frosted glass active/hover capsule — eliminating flat monochrome
+ * icon rails while using zero GPU shader/FBO memory.
  */
 Item {
     id: root
-    height: 70
-    implicitHeight: 70
+    height: 44
+    implicitHeight: 44
 
+    property string category: "brand"
     property string iconSource: ""
     property string label: ""
     property bool active: false
-    property bool expanded: false
+    property bool expanded: true
 
     signal clicked()
 
-    // Active / hover indicator pill behind the icon
     Rectangle {
-        id: indicator
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: 5
-        width: root.expanded ? Math.min(root.width - 22, 148) : 48
-        height: 40
-        radius: 14
+        id: pill
+        anchors {
+            fill: parent
+            leftMargin: 6
+            rightMargin: 6
+            topMargin: 2
+            bottomMargin: 2
+        }
+        radius: 11
         color: root.active
-               ? TitanTheme.accentFill
-               : (hover.containsMouse ? TitanTheme.bgCardHover : "transparent")
+               ? (TitanTheme.isDark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(1, 1, 1, 0.92))
+               : (hover.containsMouse ? TitanTheme.stateHover : "transparent")
         border.width: root.active ? 1 : 0
-        border.color: TitanTheme.borderActive
+        border.color: TitanTheme.borderCard
         Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
-        Behavior on width { NumberAnimation { duration: TitanTheme.durFast } }
+
+        // Crisp 1px top specular highlight on active item
+        Rectangle {
+            visible: root.active
+            anchors {
+                left: parent.left; right: parent.right; top: parent.top
+                leftMargin: 10; rightMargin: 10; topMargin: 1
+            }
+            height: 1
+            color: TitanTheme.borderTopSpec
+            opacity: 0.65
+        }
     }
 
-    // Leading accent bar on the active item (M3 active indicator nuance)
-    Rectangle {
+    RowLayout {
         anchors {
-            left: parent.left
-            verticalCenter: indicator.verticalCenter
+            fill: pill
+            leftMargin: root.expanded ? 8 : 0
+            rightMargin: root.expanded ? 10 : 0
         }
-        width: 3
-        height: root.active ? 22 : 0
-        radius: 2
-        color: TitanTheme.accent
-        visible: root.active
-        Behavior on height { NumberAnimation { duration: TitanTheme.durBase } }
-    }
-
-    ColumnLayout {
-        anchors {
-            left: parent.left
-            right: parent.right
-            top: parent.top
-            topMargin: 5
-        }
-        spacing: 4
+        spacing: 11
 
         Item {
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 24
-            Layout.alignment: Qt.AlignHCenter
+            visible: !root.expanded
+            Layout.fillWidth: true
+        }
 
-            Image {
-                id: iconImg
-                anchors.fill: parent
-                source: root.iconSource
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                visible: false
-            }
-            MultiEffect {
-                anchors.fill: iconImg
-                source: iconImg
-                colorization: 1.0
-                colorizationColor: root.active
-                                   ? TitanTheme.accent
-                                   : (hover.containsMouse ? TitanTheme.textHigh : TitanTheme.textMid)
-                Behavior on colorizationColor { ColorAnimation { duration: TitanTheme.durFast } }
-            }
+        TitanIconBadge {
+            size: 28
+            category: root.category
+            iconSource: root.iconSource
+            Layout.alignment: Qt.AlignVCenter
+        }
+
+        Item {
+            visible: !root.expanded
+            Layout.fillWidth: true
         }
 
         Text {
-            text: root.label
             visible: root.expanded
+            text: root.label
             Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
+            Layout.alignment: Qt.AlignVCenter
             elide: Text.ElideRight
             font {
-                pixelSize: 11
+                pixelSize: 13
                 family: "Inter"
-                weight: root.active ? Font.Medium : Font.Normal
+                weight: root.active ? Font.DemiBold : Font.Medium
             }
             color: root.active
                    ? TitanTheme.textHigh

@@ -110,6 +110,13 @@ class ThemeBackend : public QObject
     Q_PROPERTY(QColor focusRing READ focusRing NOTIFY changed)
     Q_PROPERTY(QColor scrim READ scrim NOTIFY changed)
 
+    // TDL 3.0 Signature Multi-Tone Gradient stops
+    Q_PROPERTY(QColor gradControlStart READ gradControlStart NOTIFY changed)
+    Q_PROPERTY(QColor gradControlEnd READ gradControlEnd NOTIFY changed)
+    Q_PROPERTY(QColor gradSliderStart READ gradSliderStart NOTIFY changed)
+    Q_PROPERTY(QColor gradSliderEnd READ gradSliderEnd NOTIFY changed)
+    Q_PROPERTY(QColor onGradControl READ onGradControl NOTIFY changed)
+
 public:
     explicit ThemeBackend(QObject *parent = nullptr);
 
@@ -190,6 +197,12 @@ public:
     QColor stateSelected() const { return m_stateSelected; }
     QColor focusRing() const { return m_focusRing; }
     QColor scrim() const { return m_scrim; }
+
+    QColor gradControlStart() const { return m_gradControlStart; }
+    QColor gradControlEnd() const { return m_gradControlEnd; }
+    QColor gradSliderStart() const { return m_gradSliderStart; }
+    QColor gradSliderEnd() const { return m_gradSliderEnd; }
+    QColor onGradControl() const { return m_onGradControl; }
 
     // Fast C++ math & contrast helpers callable from QML
     Q_INVOKABLE qreal contrastRatio(const QColor &fg, const QColor &bg) const;
@@ -272,4 +285,10 @@ private:
     QColor m_stateSelected;
     QColor m_focusRing;
     QColor m_scrim;
+
+    QColor m_gradControlStart;
+    QColor m_gradControlEnd;
+    QColor m_gradSliderStart;
+    QColor m_gradSliderEnd;
+    QColor m_onGradControl;
 };

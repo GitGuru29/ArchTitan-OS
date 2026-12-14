@@ -47,7 +47,162 @@ ScrollView {
             }
         }
 
-        Item { height: 24 }
+        Item { height: 22 }
+
+        // ── Signature Spatial Glass Mode Cards (Dark / Light) ────
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 24; Layout.rightMargin: 24
+            spacing: 10
+
+            Text {
+                text: "ARCHTITAN APPEARANCE MODE"
+                font { pixelSize: 10; family: "Inter" }
+                font.weight: Font.DemiBold
+                font.letterSpacing: 1.2
+                color: root.textLow
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 14
+
+                Repeater {
+                    model: [
+                        {
+                            id: "archtitan",
+                            title: "Spatial Obsidian",
+                            subtitle: "Signature Dark Spatial Glass",
+                            isDarkCard: true,
+                            glassBg: "#14162B",
+                            cardBg: "#242848"
+                        },
+                        {
+                            id: "archtitan-light",
+                            title: "Spatial Daylight Frost",
+                            subtitle: "Signature Light Pearlescent Glass",
+                            isDarkCard: false,
+                            glassBg: "#F4F7FF",
+                            cardBg: "#FFFFFF"
+                        }
+                    ]
+
+                    delegate: Rectangle {
+                        readonly property bool selected:
+                            SettingsBackend.currentThemeId === modelData.id ||
+                            (modelData.isDarkCard && TitanTheme.isDark && SettingsBackend.currentThemeId === "") ||
+                            (!modelData.isDarkCard && !TitanTheme.isDark && SettingsBackend.currentThemeId === "latte")
+
+                        Layout.fillWidth: true
+                        height: 112
+                        radius: TitanTheme.radiusBento
+                        color: TitanTheme.bgCard
+                        border.width: selected ? 2 : 1
+                        border.color: selected ? TitanTheme.gradControlEnd : TitanTheme.borderCard
+                        Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                        RowLayout {
+                            anchors { fill: parent; margins: 14 }
+                            spacing: 14
+
+                            // Mini OS Spatial Glass Window Illustration
+                            Rectangle {
+                                width: 108; height: 78
+                                radius: 10
+                                color: modelData.glassBg
+                                border.width: 1
+                                border.color: modelData.isDarkCard ? Qt.rgba(1, 1, 1, 0.22) : "#CBD5E1"
+                                clip: true
+
+                                // Mini sidebar colorful icon pips
+                                Column {
+                                    x: 7; y: 10; spacing: 5
+                                    Rectangle { width: 9; height: 9; radius: 3; color: "#A855F7" }
+                                    Rectangle { width: 9; height: 9; radius: 3; color: "#00D2FF" }
+                                    Rectangle { width: 9; height: 9; radius: 3; color: "#10B981" }
+                                    Rectangle { width: 9; height: 9; radius: 3; color: "#F59E0B" }
+                                }
+
+                                // Mini content card + Cyan->Violet slider preview
+                                Rectangle {
+                                    x: 24; y: 10; width: 76; height: 58; radius: 7
+                                    color: modelData.cardBg
+                                    border.width: 1
+                                    border.color: modelData.isDarkCard ? Qt.rgba(1, 1, 1, 0.14) : "#E2E8F0"
+
+                                    Rectangle {
+                                        x: 8; y: 10; width: 42; height: 6; radius: 3
+                                        color: modelData.isDarkCard ? "#F4F6FF" : "#0F172A"
+                                    }
+                                    Rectangle {
+                                        x: 8; y: 21; width: 56; height: 4; radius: 2
+                                        color: modelData.isDarkCard ? "#8B93B8" : "#64748B"
+                                    }
+                                    // Mini Cyan -> Violet slider bar
+                                    Rectangle {
+                                        x: 8; y: 38; width: 58; height: 6; radius: 3
+                                        gradient: Gradient {
+                                            orientation: Gradient.Horizontal
+                                            GradientStop { position: 0.0; color: "#00D2FF" }
+                                            GradientStop { position: 1.0; color: "#8B5CF6" }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+
+                                RowLayout {
+                                    spacing: 8
+                                    Text {
+                                        text: modelData.title
+                                        font { pixelSize: 14; family: "Inter"; weight: Font.Bold }
+                                        color: root.textHigh
+                                    }
+                                    Rectangle {
+                                        visible: selected
+                                        height: 18; width: 52; radius: 9
+                                        gradient: Gradient {
+                                            orientation: Gradient.Horizontal
+                                            GradientStop { position: 0.0; color: TitanTheme.gradControlStart }
+                                            GradientStop { position: 1.0; color: TitanTheme.gradControlEnd }
+                                        }
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "ACTIVE"
+                                            font { pixelSize: 9; family: "Inter"; weight: Font.Bold }
+                                            color: "#FFFFFF"
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: modelData.subtitle
+                                    font { pixelSize: 12; family: "Inter" }
+                                    color: root.textLow
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                SettingsBackend.applyThemeTemplate(modelData.id);
+                                WallpaperManager.refresh();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Item { height: 22 }
 
         // ── Theme Templates Section ──────────────────────────────
         ColumnLayout {
@@ -87,17 +242,18 @@ ScrollView {
                     spacing: 12
 
                     readonly property var defaultThemes: [
-                        { id: "archtitan",  name: "ArchTitan Signature", accent: "#00D2FF", wallpaper: "/usr/share/backgrounds/archtitan/wallpaper.png", base: "#1E1E2E" },
-                        { id: "mocha",      name: "Catppuccin Mocha",    accent: "#89B4FA", wallpaper: "/usr/share/backgrounds/archtitan/titan-mocha.jpg", base: "#1E1E2E" },
-                        { id: "tokyonight", name: "Tokyo Night",         accent: "#7AA2F7", wallpaper: "/usr/share/backgrounds/archtitan/titan-tokyonight.jpg", base: "#24283B" },
-                        { id: "dracula",    name: "Dracula",             accent: "#BD93F9", wallpaper: "/usr/share/backgrounds/archtitan/titan-dracula.jpg", base: "#282A36" },
-                        { id: "gruvbox",    name: "Gruvbox",             accent: "#83A598", wallpaper: "/usr/share/backgrounds/archtitan/titan-gruvbox.jpg", base: "#282828" },
-                        { id: "everforest", name: "Everforest",          accent: "#A7C080", wallpaper: "/usr/share/backgrounds/archtitan/titan-everforest.jpg", base: "#2D353B" },
-                        { id: "kanagawa",   name: "Kanagawa",            accent: "#7E9CD8", wallpaper: "/usr/share/backgrounds/archtitan/titan-kanagawa.jpg", base: "#1F1F28" },
-                        { id: "rosepine",   name: "Rosé Pine",           accent: "#C4A7E7", wallpaper: "/usr/share/backgrounds/archtitan/titan-rosepine.jpg", base: "#1F1D2E" },
-                        { id: "nord",       name: "Nord",                accent: "#88C0D0", wallpaper: "/usr/share/backgrounds/archtitan/1-nord.png", base: "#3B4252" },
-                        { id: "latte",      name: "Catppuccin Latte",    accent: "#1E66F5", wallpaper: "/usr/share/backgrounds/archtitan/titan-latte.jpg", base: "#EFF1F5" },
-                        { id: "custom",     name: "ArchTitan Custom",    accent: "#00D2FF", wallpaper: "/usr/share/backgrounds/archtitan/titan-custom.jpg", base: "#1A1D27" }
+                        { id: "archtitan",       name: "Spatial Obsidian",       accent: "#8B5CF6", wallpaper: "/usr/share/backgrounds/archtitan/wallpaper.png", base: "#15182E" },
+                        { id: "archtitan-light", name: "Spatial Daylight Frost", accent: "#7C3AED", wallpaper: "/usr/share/backgrounds/archtitan/wallpaper.png", base: "#F6F9FF" },
+                        { id: "mocha",           name: "Catppuccin Mocha",       accent: "#89B4FA", wallpaper: "/usr/share/backgrounds/archtitan/titan-mocha.jpg", base: "#1E1E2E" },
+                        { id: "tokyonight",      name: "Tokyo Night",            accent: "#7AA2F7", wallpaper: "/usr/share/backgrounds/archtitan/titan-tokyonight.jpg", base: "#24283B" },
+                        { id: "dracula",         name: "Dracula",                accent: "#BD93F9", wallpaper: "/usr/share/backgrounds/archtitan/titan-dracula.jpg", base: "#282A36" },
+                        { id: "gruvbox",         name: "Gruvbox",                accent: "#83A598", wallpaper: "/usr/share/backgrounds/archtitan/titan-gruvbox.jpg", base: "#282828" },
+                        { id: "everforest",      name: "Everforest",             accent: "#A7C080", wallpaper: "/usr/share/backgrounds/archtitan/titan-everforest.jpg", base: "#2D353B" },
+                        { id: "kanagawa",        name: "Kanagawa",               accent: "#7E9CD8", wallpaper: "/usr/share/backgrounds/archtitan/titan-kanagawa.jpg", base: "#1F1F28" },
+                        { id: "rosepine",        name: "Rosé Pine",              accent: "#C4A7E7", wallpaper: "/usr/share/backgrounds/archtitan/titan-rosepine.jpg", base: "#1F1D2E" },
+                        { id: "nord",            name: "Nord",                   accent: "#88C0D0", wallpaper: "/usr/share/backgrounds/archtitan/1-nord.png", base: "#3B4252" },
+                        { id: "latte",           name: "Catppuccin Latte",       accent: "#1E66F5", wallpaper: "/usr/share/backgrounds/archtitan/titan-latte.jpg", base: "#EFF1F5" },
+                        { id: "custom",          name: "ArchTitan Custom",       accent: "#00D2FF", wallpaper: "/usr/share/backgrounds/archtitan/titan-custom.jpg", base: "#1A1D27" }
                     ]
 
                     Repeater {

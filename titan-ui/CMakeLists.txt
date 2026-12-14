@@ -32,6 +32,7 @@ qt_add_qml_module(TitanUI
         qml/TitanGalleryBody.qml
         qml/style/TitanTheme.qml
         qml/components/TitanIcon.qml
+        qml/components/TitanIconBadge.qml
         qml/components/TitanButton.qml
         qml/components/TitanSwitch.qml
         qml/components/TitanSlider.qml

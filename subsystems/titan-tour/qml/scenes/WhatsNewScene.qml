@@ -1,4 +1,5 @@
 import QtQuick
+import ArchTitan.TitanUI
 import "../components"
 
 /**
@@ -16,10 +17,10 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width - 72, 880)
         height: col.implicitHeight + 68
-        radius: 24
-        color: "#D8181825"
+        radius: TitanTheme.radiusPanel
+        color: TitanTheme.bgPanel
         border.width: 1.5
-        border.color: "#4400D2FF"
+        border.color: TitanTheme.borderPanel
 
         Column {
             id: col

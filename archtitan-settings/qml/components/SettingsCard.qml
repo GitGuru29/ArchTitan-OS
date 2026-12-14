@@ -14,7 +14,7 @@ Rectangle {
 
     Behavior on border.color { ColorAnimation { duration: TitanTheme.durFast } }
 
-    // Subtle 1px top specular hairline (matches Control Center bento cards)
+    // Subtle 1px top specular hairline (matches Control Center Spatial Glass bento cards)
     Rectangle {
         anchors {
             left: parent.left; right: parent.right; top: parent.top
@@ -22,7 +22,7 @@ Rectangle {
         }
         height: 1
         color: TitanTheme.borderTopSpec
-        opacity: 0.32
+        opacity: 0.55
     }
 
     default property alias content: col.children
