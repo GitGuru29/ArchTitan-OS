@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import ArchTitan.TitanUI
 
 /**
  * TourWindow — The floating dark obsidian card window matching Image 1 & Image 2.
@@ -23,24 +24,35 @@ Rectangle {
     signal continueRequested()
     signal stepRequested(int index)
 
-    radius: 18
-    color: "#060A12" // tdl-allow
+    radius: TitanTheme.radiusPanel
+    color: TitanTheme.bgPanel
     border.width: 1
-    border.color: "#2A3950" // tdl-allow
+    border.color: TitanTheme.borderPanel
     clip: true
 
-    // Interior deep obsidian gradient
+    // Interior deep obsidian-indigo gradient
     Rectangle {
         anchors.fill: parent
-        radius: 18
+        radius: parent.radius
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#080D18" } // tdl-allow
-            GradientStop { position: 0.5; color: "#050810" } // tdl-allow
-            GradientStop { position: 1.0; color: "#070D19" } // tdl-allow
+            GradientStop { position: 0.0; color: TitanTheme.mantle }
+            GradientStop { position: 0.5; color: TitanTheme.crust }
+            GradientStop { position: 1.0; color: TitanTheme.mantle }
         }
     }
 
-    // Feathered interior cyan nebula glow (no hard circle edges)
+    // Crisp 1px top specular highlight
+    Rectangle {
+        anchors {
+            left: parent.left; right: parent.right; top: parent.top
+            leftMargin: parent.radius; rightMargin: parent.radius; topMargin: 1
+        }
+        height: 1
+        color: TitanTheme.borderTopSpec
+        opacity: 0.85
+    }
+
+    // Feathered interior violet -> cyan nebula glow (no hard circle edges)
     Shape {
         anchors.fill: parent
 
@@ -53,8 +65,8 @@ Rectangle {
                 centerRadius: root.width * 0.44
                 focalX: centerX
                 focalY: centerY
-                GradientStop { position: 0.0; color: "#2200D2FF" }
-                GradientStop { position: 0.5; color: "#0D0284C7" }
+                GradientStop { position: 0.0; color: TitanTheme.alphaColor(TitanTheme.accent, 0.20) }
+                GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.accent2, 0.08) }
                 GradientStop { position: 1.0; color: "transparent" }
             }
             PathRectangle { x: 0; y: 0; width: root.width; height: root.height }

@@ -1,4 +1,5 @@
 import QtQuick
+import ArchTitan.TitanUI
 
 /**
  * ProgressIndicator — minimal step capsules + smoothly animated thin laser-cyan
@@ -17,17 +18,17 @@ Item {
     implicitWidth: 520
     implicitHeight: 38
 
-    // Floating dark glass pill housing the step dots and thin cyan rail
+    // Floating TDL 3.0 dark glass pill housing the step dots and luminous rail
     Rectangle {
         anchors.centerIn: parent
         width: Math.min(parent.width, pillRow.implicitWidth + 36)
         height: 36
         radius: 18
-        color: "#CC181825"
+        color: TitanTheme.bgPanel
         border.width: 1
-        border.color: "#2EFFFFFF"
+        border.color: TitanTheme.borderPanel
 
-        // Smooth thin cyan progress line along the bottom rim
+        // Smooth thin violet -> cyan progress line along the bottom rim
         Rectangle {
             id: railTrack
             anchors.left: parent.left
@@ -38,13 +39,17 @@ Item {
             anchors.bottomMargin: 5
             height: 2
             radius: 1
-            color: "#22FFFFFF"
+            color: TitanTheme.bgTrack
 
             Rectangle {
                 width: Math.max(8, parent.width * root.progress)
                 height: parent.height
                 radius: 1
-                color: "#00D2FF"
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: TitanTheme.accent }
+                    GradientStop { position: 1.0; color: TitanTheme.accent2 }
+                }
 
                 Behavior on width {
                     NumberAnimation {
