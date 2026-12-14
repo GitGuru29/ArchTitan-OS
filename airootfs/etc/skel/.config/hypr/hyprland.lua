@@ -291,7 +291,7 @@ hl.config({
         blur = {
             enabled           = true,
             size              = 8,
-            passes            = 2,
+            passes            = 3,
             new_optimizations = true,
             ignore_opacity    = true,
             noise             = 0.020,
@@ -388,8 +388,9 @@ hl.window_rule({
     name    = "archtitan-settings-float",
     match   = { class = "^archtitan-settings$" },
     float   = true,
-    size    = "960 620",
+    size    = "1060 680",
     center  = true,
+    opacity = "1.0 override 1.0 override",
 })
 
 hl.window_rule({

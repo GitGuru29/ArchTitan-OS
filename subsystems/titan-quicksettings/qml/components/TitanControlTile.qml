@@ -53,16 +53,25 @@ Rectangle {
 
     Behavior on border.color { ColorAnimation { duration: 140 } }
 
-    // Luminous diagonal violet-indigo gradient when active
+    // Luminous Indigo -> Electric Violet gradient when active
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
         visible: root.active
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: tileMa.containsMouse && !root.editMode ? "#9333EA" : "#8B5CF6" }
-            GradientStop { position: 0.55; color: "#6D28D9" }
-            GradientStop { position: 1.0; color: Qt.rgba(0.32, 0.14, 0.68, 0.90) }
+            GradientStop {
+                position: 0.0
+                color: tileMa.containsMouse && !root.editMode
+                       ? Qt.lighter(TitanTheme.gradControlStart, 1.08)
+                       : TitanTheme.gradControlStart
+            }
+            GradientStop {
+                position: 1.0
+                color: tileMa.containsMouse && !root.editMode
+                       ? Qt.lighter(TitanTheme.gradControlEnd, 1.08)
+                       : TitanTheme.gradControlEnd
+            }
         }
     }
 

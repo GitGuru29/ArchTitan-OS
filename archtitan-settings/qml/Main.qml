@@ -23,11 +23,11 @@ ApplicationWindow {
 
     readonly property color bg0:          TitanTheme.bg0
     readonly property color bg1:          TitanTheme.bg1
-    readonly property color bg2:          TitanTheme.bg2
-    readonly property color bg3:          TitanTheme.bg3
-    readonly property color bg4:          TitanTheme.bg4
-    readonly property color border0:      TitanTheme.border
-    readonly property color border1:      TitanTheme.borderSubtle
+    readonly property color bg2:          TitanTheme.bgCard
+    readonly property color bg3:          TitanTheme.bgCard
+    readonly property color bg4:          TitanTheme.bgTrack
+    readonly property color border0:      TitanTheme.borderCard
+    readonly property color border1:      TitanTheme.divider
     property color accent:                TitanTheme.accent
     readonly property color accentDim:    TitanTheme.accentSoft
     readonly property color textHigh:     TitanTheme.textHigh
@@ -38,14 +38,14 @@ ApplicationWindow {
     readonly property color orange:       TitanTheme.warning
     readonly property color purple:       TitanTheme.mauve
 
-    // Legacy page-body aliases (resolved up the component scope chain).
+    // Legacy page-body aliases (resolved up the component scope chain — mapped to Spatial Glass cards).
     readonly property color globalBg0:     TitanTheme.bg0
     readonly property color globalBg1:     TitanTheme.bg1
-    readonly property color globalBg2:     TitanTheme.bg2
-    readonly property color globalBg3:     TitanTheme.bg3
-    readonly property color globalBg4:     TitanTheme.bg4
-    readonly property color globalBorder0: TitanTheme.border
-    readonly property color globalBorder1: TitanTheme.borderSubtle
+    readonly property color globalBg2:     TitanTheme.bgCard
+    readonly property color globalBg3:     TitanTheme.bgCard
+    readonly property color globalBg4:     TitanTheme.bgTrack
+    readonly property color globalBorder0: TitanTheme.borderCard
+    readonly property color globalBorder1: TitanTheme.divider
 
     // TDL 3.0 Obsidian-Indigo Liquid Glass surfaces (unified with Control Center)
     readonly property color m3Background: TitanTheme.bgPanel
@@ -195,88 +195,145 @@ ApplicationWindow {
                 }
             }
 
-            // ── Body: navigation rail + content surface ───────────
+            // ── Body: Spatial Glass sidebar + airy content surface ───
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: TitanTheme.divider
+            }
+
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 8
+                spacing: 0
 
-                // Navigation rail
+                // Spatial Glass Navigation Sidebar
                 Item {
-                    Layout.preferredWidth: root.railExpanded ? 154 : 72
+                    Layout.preferredWidth: root.railExpanded ? 218 : 68
                     Layout.fillHeight: true
-                    Layout.leftMargin: 8
-                    Layout.bottomMargin: 8
+                    Behavior on Layout.preferredWidth {
+                        NumberAnimation { duration: TitanTheme.durBase; easing.type: Easing.OutCubic }
+                    }
 
                     ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 2
-
-                        // Brand FAB — tapping it jumps to About
-                        Rectangle {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.topMargin: 4
-                            Layout.bottomMargin: 6
-                            width: 46; height: 46
-                            radius: 23
-                            color: brandHover.containsMouse ? TitanTheme.accentHover : TitanTheme.accent
-                            border.width: 1
-                            border.color: TitanTheme.accentEdge
-                            Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 27; height: 27
-                                source: "qrc:/ArchTitanSettings/assets/icons/LOGO.png"
-                                fillMode: Image.PreserveAspectFit
-                                smooth: true
-                            }
-                            MouseArea {
-                                id: brandHover
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.currentPage = root.pages.length - 1
-                            }
-                            ToolTip { visible: brandHover.containsMouse; text: "About ArchTitan"; delay: 500 }
+                        anchors {
+                            fill: parent
+                            topMargin: 10
+                            bottomMargin: 10
+                            leftMargin: 4
+                            rightMargin: 4
                         }
+                        spacing: 3
 
-                        // Rail expand / collapse toggle
-                        Item {
+                        // Brand header + rail collapse button
+                        RowLayout {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 34
+                            Layout.leftMargin: 8
+                            Layout.rightMargin: 8
+                            Layout.bottomMargin: 8
+                            spacing: 10
+
                             Rectangle {
-                                anchors.centerIn: parent
-                                width: 30; height: 30
-                                radius: 15
-                                color: railHover.containsMouse ? root.bg4 : "transparent"
+                                width: 34; height: 34
+                                radius: 10
+                                color: brandHover.containsMouse ? TitanTheme.bgCardHover : TitanTheme.bgCard
+                                border.width: 1
+                                border.color: TitanTheme.borderCard
                                 Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 22; height: 22
+                                    source: "qrc:/ArchTitanSettings/assets/icons/LOGO.png"
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+                                }
+                                MouseArea {
+                                    id: brandHover
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.currentPage = root.pages.length - 1
+                                }
+                                ToolTip { visible: brandHover.containsMouse; text: "About ArchTitan"; delay: 500 }
+                            }
+
+                            ColumnLayout {
+                                visible: root.railExpanded
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                Text {
+                                    text: "ArchTitan"
+                                    font { pixelSize: 13; family: "Inter"; weight: Font.Bold }
+                                    color: root.textHigh
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                                Text {
+                                    text: "System Settings"
+                                    font { pixelSize: 11; family: "Inter"; weight: Font.Medium }
+                                    color: root.textLow
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+
+                            Rectangle {
+                                visible: root.railExpanded
+                                width: 26; height: 26
+                                radius: 8
+                                color: railHover.containsMouse ? TitanTheme.stateHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
-                                    text: root.railExpanded ? "‹" : "›"
-                                    font { pixelSize: 17; family: "Inter" }
+                                    text: "‹"
+                                    font { pixelSize: 16; family: "Inter" }
+                                    color: root.textMid
+                                }
+                                MouseArea {
+                                    id: railHover
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.railExpanded = false
+                                }
+                                ToolTip { visible: railHover.containsMouse; text: "Collapse sidebar"; delay: 500 }
+                            }
+                        }
+
+                        // Compact expand button when collapsed
+                        Item {
+                            visible: !root.railExpanded
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 28
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 28; height: 24
+                                radius: 7
+                                color: railExpandHover.containsMouse ? TitanTheme.stateHover : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "›"
+                                    font { pixelSize: 15; family: "Inter" }
                                     color: root.textMid
                                 }
                             }
                             MouseArea {
-                                id: railHover
+                                id: railExpandHover
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.railExpanded = !root.railExpanded
+                                onClicked: root.railExpanded = true
                             }
-                            ToolTip {
-                                visible: railHover.containsMouse
-                                text: root.railExpanded ? "Collapse rail" : "Expand rail"
-                                delay: 500
-                            }
+                            ToolTip { visible: railExpandHover.containsMouse; text: "Expand sidebar"; delay: 500 }
                         }
 
-                        // Nav destinations
+                        // Vivid color-coded Nav destinations
                         Repeater {
                             model: root.pages
                             delegate: NavRailItem {
                                 Layout.fillWidth: true
+                                category: modelData.icon
                                 iconSource: "qrc:/ArchTitanSettings/assets/icons/" + modelData.icon + ".svg"
                                 label: modelData.name
                                 active: root.currentPage === index
@@ -289,16 +346,17 @@ ApplicationWindow {
                     }
                 }
 
-                // Rounded content surface (TDL 3.0 frosted card container)
+                // Hairline glass divider between sidebar and content
                 Rectangle {
+                    Layout.fillHeight: true
+                    width: 1
+                    color: TitanTheme.divider
+                }
+
+                // Airy Spatial Glass content pane (no nested opaque outer box)
+                Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.rightMargin: 10
-                    Layout.bottomMargin: 10
-                    radius: TitanTheme.radiusBento
-                    color: root.m3Surface
-                    border.width: 1
-                    border.color: TitanTheme.borderCard
                     clip: true
 
                     Loader {

@@ -15,18 +15,27 @@ Rectangle {
     implicitWidth: 88
     implicitHeight: 88
     radius: TitanTheme.radiusTile
-    color: checked ? (activeColor === TitanTheme.accent ? TitanTheme.accentFill : Qt.rgba(activeColor.r, activeColor.g, activeColor.b, 0.22))
-                   : (tap.pressed ? TitanTheme.bgCardPressed : (hover.hovered ? TitanTheme.bgCardHover : TitanTheme.bgCard))
+    color: tap.pressed ? TitanTheme.bgCardPressed : (hover.hovered ? TitanTheme.bgCardHover : TitanTheme.bgCard)
     border.width: 1
-    border.color: checked
-        ? (activeColor === TitanTheme.accent ? TitanTheme.borderActive : Qt.rgba(activeColor.r, activeColor.g, activeColor.b, 0.65))
-        : (hover.hovered ? TitanTheme.borderHover : TitanTheme.borderCard)
+    border.color: checked ? Qt.rgba(1, 1, 1, 0.28) : (hover.hovered ? TitanTheme.borderHover : TitanTheme.borderCard)
     scale: tap.pressed ? TitanTheme.pressScale : 1.0
     opacity: enabled ? 1.0 : 0.45
     activeFocusOnTab: true
 
     Behavior on color { ColorAnimation { duration: TitanTheme.durBase } }
     Behavior on scale { NumberAnimation { duration: TitanTheme.durFast; easing.type: Easing.OutCubic } }
+
+    // Vivid Indigo -> Electric Violet active gradient surface
+    Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        opacity: root.checked ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: TitanTheme.durBase } }
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: TitanTheme.gradControlStart }
+            GradientStop { position: 1.0; color: TitanTheme.gradControlEnd }
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -44,17 +53,17 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.glyph
-            color: root.checked ? root.activeColor : TitanTheme.textHigh
+            color: root.checked ? TitanTheme.onGradControl : TitanTheme.textHigh
             font.family: TitanTheme.monoFamily
             font.pixelSize: 22
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.label
-            color: root.checked ? TitanTheme.textHigh : TitanTheme.textMid
+            color: root.checked ? TitanTheme.onGradControl : TitanTheme.textMid
             font.family: TitanTheme.fontFamily
             font.pixelSize: TitanTheme.sizeLabel
-            font.weight: TitanTheme.weightMedium
+            font.weight: root.checked ? TitanTheme.weightSemiBold : TitanTheme.weightMedium
         }
     }
 

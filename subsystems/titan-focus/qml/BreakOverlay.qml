@@ -19,10 +19,21 @@ Window {
 
     Rectangle {
         anchors.fill: parent
-        radius: TitanTheme.radiusWindow
-        color: TitanTheme.glass
+        radius: TitanTheme.radiusPanel
+        color: TitanTheme.bgPanel
         border.width: 1
         border.color: TitanTheme.success
+        clip: true
+
+        Rectangle {
+            anchors {
+                left: parent.left; right: parent.right; top: parent.top
+                leftMargin: parent.radius; rightMargin: parent.radius; topMargin: 1
+            }
+            height: 1
+            color: TitanTheme.borderTopSpec
+            opacity: 0.70
+        }
 
         RowLayout {
             anchors.fill: parent

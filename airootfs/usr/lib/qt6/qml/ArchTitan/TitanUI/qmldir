@@ -8,6 +8,7 @@ TitanGallery 1.0 qml/TitanGallery.qml
 TitanGalleryBody 1.0 qml/TitanGalleryBody.qml
 singleton TitanTheme 1.0 qml/style/TitanTheme.qml
 TitanIcon 1.0 qml/components/TitanIcon.qml
+TitanIconBadge 1.0 qml/components/TitanIconBadge.qml
 TitanButton 1.0 qml/components/TitanButton.qml
 TitanSwitch 1.0 qml/components/TitanSwitch.qml
 TitanSlider 1.0 qml/components/TitanSlider.qml

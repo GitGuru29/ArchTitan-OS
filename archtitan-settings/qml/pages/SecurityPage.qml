@@ -43,9 +43,9 @@ ScrollView {
         Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: 24; Layout.rightMargin: 24
-            height: 76; radius: 10
-            color: TitanTheme.bg3
-            border.width: 1; border.color: globalBorder1
+            height: 76; radius: TitanTheme.radiusBento
+            color: TitanTheme.bgCard
+            border.width: 1; border.color: TitanTheme.borderCard
 
             RowLayout {
                 anchors.fill: parent

@@ -59,8 +59,14 @@ RowLayout {
                     anchors.fill: parent
                     radius: 25
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(0.28, 0.22, 0.56, 0.55) }
-                        GradientStop { position: 1.0; color: Qt.rgba(0.08, 0.07, 0.16, 0.90) }
+                        GradientStop {
+                            position: 0.0
+                            color: TitanTheme.isDark ? Qt.rgba(0.28, 0.22, 0.56, 0.55) : TitanTheme.accentFill
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: TitanTheme.isDark ? Qt.rgba(0.08, 0.07, 0.16, 0.90) : Qt.rgba(1, 1, 1, 0.94)
+                        }
                     }
                     border.width: 1.5
                     border.color: identMa.containsMouse ? TitanTheme.borderActive : TitanTheme.borderPanel

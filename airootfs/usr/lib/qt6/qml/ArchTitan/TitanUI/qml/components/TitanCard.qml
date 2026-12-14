@@ -7,7 +7,7 @@ Rectangle {
 
     property string title: ""
     property string subtitle: ""
-    property bool glass: false
+    property bool glass: true
     default property alias content: body.data
 
     implicitWidth: 260

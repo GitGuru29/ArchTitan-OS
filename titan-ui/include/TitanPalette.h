@@ -157,9 +157,13 @@ inline QColor bgInset() { return isDark() ? QColor(crust().red(), crust().green(
 // ── Glass scalars ──────────────────────────────────────────────────────────
 inline double glassOpacity() { return detail::snap().glassOpacity; }
 inline double glassFactor()  { return detail::snap().glassOpacity / 0.35; }
-inline double panelAlpha()   { return std::clamp(0.82 + detail::snap().glassOpacity * 0.16, 0.86, 0.96); }
+inline double panelAlpha()   {
+    return isDark()
+        ? std::clamp(0.64 + detail::snap().glassOpacity * 0.24, 0.66, 0.88)
+        : std::clamp(0.70 + detail::snap().glassOpacity * 0.22, 0.72, 0.92);
+}
 
-// ── Frosted glass & TDL 3.0 Liquid Glass surfaces ───────────────────────────
+// ── Frosted glass & TDL 3.0 Spatial Glass surfaces ──────────────────────────
 inline QColor glass()     { return isDark() ? QColor(crust().red(), crust().green(), crust().blue(), 184)
                                             : QColor(255, 255, 255, 215); }  // crust @ 0.722 vs 0.84
 inline QColor glassAlt()  { return isDark() ? QColor(mantle().red(), mantle().green(), mantle().blue(), 112)
@@ -169,65 +173,69 @@ inline QColor glassCard() { return isDark() ? QColor(mantle().red(), mantle().gr
 inline QColor bgPanel() {
     const int a = int(std::lround(panelAlpha() * 255.0));
     return isDark() ? QColor(crust().red(), crust().green(), crust().blue(), a)
-                    : QColor(244, 244, 251, a);
+                    : QColor(246, 249, 255, a); // tdl-allow
 }
 inline QColor bgPanelTopTint() {
     const QColor a = detail::raw("accent");
-    return QColor(a.red(), a.green(), a.blue(), isDark() ? 46 : 18);
+    return isDark() ? QColor(a.red(), a.green(), a.blue(), 38)
+                    : QColor(0xFF, 0xFF, 0xFF, 150);
 }
 inline QColor bgCard() {
-    return isDark() ? QColor(base().red(), base().green(), base().blue(), 184)
-                    : QColor(255, 255, 255, 199);
+    const QColor s0 = surface0();
+    return isDark() ? QColor(std::min(255, s0.red() + 10),
+                             std::min(255, s0.green() + 12),
+                             std::min(255, s0.blue() + 18), 145)
+                    : QColor(255, 255, 255, 214);
 }
 inline QColor bgCardHover() {
-    const QColor a = detail::raw("accent");
-    return isDark() ? QColor(surface0().red(), surface0().green(), surface0().blue(), 194)
-                    : QColor(a.red(), a.green(), a.blue(), 26);
+    const QColor s0 = surface0();
+    return isDark() ? QColor(std::min(255, s0.red() + 22),
+                             std::min(255, s0.green() + 24),
+                             std::min(255, s0.blue() + 32), 173)
+                    : QColor(255, 255, 255, 238);
 }
 inline QColor bgCardPressed() {
-    const QColor a = detail::raw("accent");
-    return isDark() ? QColor(surface1().red(), surface1().green(), surface1().blue(), 214)
-                    : QColor(a.red(), a.green(), a.blue(), 41);
+    const QColor s1 = surface1();
+    return isDark() ? QColor(std::min(255, s1.red() + 18),
+                             std::min(255, s1.green() + 20),
+                             std::min(255, s1.blue() + 28), 194)
+                    : QColor(238, 242, 252, 235); // tdl-allow
 }
 inline QColor bgDock() {
-    const int a = int(std::lround(std::min(0.94, panelAlpha() + 0.06) * 255.0));
+    const int a = int(std::lround(std::min(0.92, panelAlpha() + 0.08) * 255.0));
     return isDark() ? QColor(mantle().red(), mantle().green(), mantle().blue(), a)
-                    : QColor(245, 245, 252, 235);
+                    : QColor(246, 249, 255, 230); // tdl-allow
 }
 inline QColor bgTrack() {
-    return isDark() ? QColor(0xFF, 0xFF, 0xFF, 28) : QColor(0x00, 0x00, 0x00, 31);
+    return isDark() ? QColor(0xFF, 0xFF, 0xFF, 31) : QColor(15, 23, 42, 26); // tdl-allow
 }
 
 // ── Borders & luminous rims ────────────────────────────────────────────────
-inline QColor border()       { return isDark() ? detail::raw("border") : QColor(0x00, 0x00, 0x00, 0x14); }
-inline QColor borderSubtle() { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 0x18)
-                                               : QColor(0x00, 0x00, 0x00, 0x10); }
+inline QColor border()       { return isDark() ? detail::raw("border") : QColor(15, 23, 42, 24); } // tdl-allow
+inline QColor borderSubtle() { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 0x1A)
+                                               : QColor(15, 23, 42, 18); } // tdl-allow
 inline QColor borderHover()  {
-    const QColor al = detail::raw("accent").lighter(122);
     const QColor a  = detail::raw("accent");
-    return isDark() ? QColor(al.red(), al.green(), al.blue(), 102)
-                    : QColor(a.red(), a.green(), a.blue(), 89);
+    return isDark() ? QColor(0xFF, 0xFF, 0xFF, 76)
+                    : QColor(a.red(), a.green(), a.blue(), 96);
 }
 inline QColor borderPanel()  {
-    const QColor al = detail::raw("accent").lighter(122);
-    return QColor(al.red(), al.green(), al.blue(), isDark() ? 87 : 61);
+    return isDark() ? QColor(0xFF, 0xFF, 0xFF, 56)
+                    : QColor(0xFF, 0xFF, 0xFF, 232);
 }
 inline QColor borderTopSpec() {
-    const QColor al = detail::raw("accent").lighter(122);
-    return isDark() ? QColor(std::min(255, (al.red()   + 255) / 2),
-                             std::min(255, (al.green() + 255) / 2),
-                             std::min(255, (al.blue()  + 255) / 2), 117)
-                    : QColor(0xFF, 0xFF, 0xFF, 242);
+    return isDark() ? QColor(0xFF, 0xFF, 0xFF, 115)
+                    : QColor(0xFF, 0xFF, 0xFF, 250);
 }
 inline QColor borderCard()   {
-    const QColor al = detail::raw("accent").lighter(122);
-    return QColor(al.red(), al.green(), al.blue(), isDark() ? 41 : 36);
+    return isDark() ? QColor(0xFF, 0xFF, 0xFF, 36)
+                    : QColor(15, 23, 42, 24); // tdl-allow
 }
 inline QColor borderActive() {
     const QColor al = detail::raw("accent").lighter(122);
     return QColor(al.red(), al.green(), al.blue(), 184);
 }
-inline QColor divider()      { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 23) : QColor(0x00, 0x00, 0x00, 23); }
+inline QColor divider()      { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 24) : QColor(15, 23, 42, 20); } // tdl-allow
 
 // ── Text ───────────────────────────────────────────────────────────────────
 inline QColor textHigh() { return detail::raw("textHigh"); }
@@ -286,9 +294,41 @@ inline QColor accentPressed() { return accent().darker(110); }
 inline QColor borderStrong()  { return accentEdge(); }
 inline QColor textOnAccent()  { return accentFg(); }
 
+// ── Signature Multi-Tone Gradient Controls ─────────────────────────────────
+inline QColor gradControlStart() {
+    const QString tid = id();
+    return (tid.startsWith(QLatin1String("archtitan")) || tid == QLatin1String("mocha"))
+        ? QColor("#6366F1") // tdl-allow
+        : accent().darker(106);
+}
+inline QColor gradControlEnd() {
+    const QString tid = id();
+    return (tid.startsWith(QLatin1String("archtitan")) || tid == QLatin1String("mocha"))
+        ? QColor("#8B5CF6") // tdl-allow
+        : (accent2().isValid() ? accent2() : accent().lighter(114));
+}
+inline QColor gradSliderStart() {
+    const QString tid = id();
+    return (tid.startsWith(QLatin1String("archtitan")) || tid == QLatin1String("mocha"))
+        ? QColor("#00D2FF") // tdl-allow
+        : (teal().isValid() ? teal() : accent2());
+}
+inline QColor gradSliderEnd() {
+    const QString tid = id();
+    return (tid.startsWith(QLatin1String("archtitan")) || tid == QLatin1String("mocha"))
+        ? QColor("#8B5CF6") // tdl-allow
+        : accent();
+}
+inline QColor onGradControl() {
+    const QString tid = id();
+    return (tid.startsWith(QLatin1String("archtitan")) || tid == QLatin1String("mocha"))
+        ? QColor(0xFF, 0xFF, 0xFF)
+        : accentFg();
+}
+
 // ── Interaction states ─────────────────────────────────────────────────────
-inline QColor stateHover()    { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 20) : QColor(0x00, 0x00, 0x00, 10); }
-inline QColor statePressed()  { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 31) : QColor(0x00, 0x00, 0x00, 20); }
+inline QColor stateHover()    { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 22) : QColor(15, 23, 42, 12); } // tdl-allow
+inline QColor statePressed()  { return isDark() ? QColor(0xFF, 0xFF, 0xFF, 34) : QColor(15, 23, 42, 22); } // tdl-allow
 inline QColor stateSelected() { return accentSoft(); }
 inline QColor focusRing()     { return accent(); }
 inline int focusRingWidth()   { return 2; }
@@ -383,6 +423,11 @@ inline QColor token(const QString &name)
         {QStringLiteral("accentGlow"), accentGlow()},
         {QStringLiteral("accentHover"), accentHover()},
         {QStringLiteral("accentPressed"), accentPressed()},
+        {QStringLiteral("gradControlStart"), gradControlStart()},
+        {QStringLiteral("gradControlEnd"), gradControlEnd()},
+        {QStringLiteral("gradSliderStart"), gradSliderStart()},
+        {QStringLiteral("gradSliderEnd"), gradSliderEnd()},
+        {QStringLiteral("onGradControl"), onGradControl()},
         {QStringLiteral("crust"), crust()},
         {QStringLiteral("mantle"), mantle()},
         {QStringLiteral("base"), base()},

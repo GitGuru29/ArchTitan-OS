@@ -118,17 +118,6 @@ Window {
             height: header.height + contentArea.height + footer.height + 2 * TitanTheme.space2
             radius: 20
             accentBorder: true
-            tint: TitanTheme.bg0
-            fillAlpha: TitanTheme.isDark ? 0.94 : 0.96
-
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: Qt.rgba(0, 0, 0, 0.7)
-                shadowBlur: 0.9
-                shadowVerticalOffset: 14
-                autoPaddingEnabled: true
-            }
 
             Behavior on height { NumberAnimation { duration: TitanTheme.durBase; easing.type: TitanTheme.easingStandard } }
 

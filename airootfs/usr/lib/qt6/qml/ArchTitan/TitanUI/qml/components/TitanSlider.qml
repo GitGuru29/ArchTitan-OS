@@ -6,7 +6,8 @@ Item {
     id: root
 
     property real value: 0.5          // 0.0 .. 1.0
-    property color fillColor: TitanTheme.accent
+    property color fillColor: TitanTheme.gradSliderEnd
+    property color startColor: TitanTheme.gradSliderStart
 
     signal moved(real value)
 
@@ -17,7 +18,7 @@ Item {
         id: track
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 7
+        height: 8
         radius: height / 2
         color: TitanTheme.bgTrack
         border.width: 1
@@ -29,8 +30,8 @@ Item {
             radius: height / 2
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: root.enabled ? root.fillColor : TitanTheme.surface2 }
-                GradientStop { position: 1.0; color: root.enabled ? TitanTheme.lighter(root.fillColor, 1.18) : TitanTheme.surface2 }
+                GradientStop { position: 0.0; color: root.enabled ? root.startColor : TitanTheme.surface2 }
+                GradientStop { position: 1.0; color: root.enabled ? root.fillColor : TitanTheme.surface2 }
             }
         }
     }
@@ -40,7 +41,7 @@ Item {
         width: 18
         height: 18
         radius: width / 2
-        color: TitanTheme.textHigh
+        color: "#FFFFFF"
         border.width: 2
         border.color: root.fillColor
         anchors.verticalCenter: parent.verticalCenter

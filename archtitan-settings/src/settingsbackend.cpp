@@ -108,7 +108,14 @@ void SettingsBackend::scanThemes() {
     }
     QDir d(themeDir);
     if (d.exists()) {
-        const QStringList files = d.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
+        QStringList files = d.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
+        // Always feature ArchTitan's signature Dark & Light Spatial Glass themes first
+        for (int i = 1; i >= 0; --i) {
+            const QString sig = (i == 0) ? QStringLiteral("archtitan.json")
+                                         : QStringLiteral("archtitan-light.json");
+            if (files.removeAll(sig) > 0)
+                files.prepend(sig);
+        }
         for (const QString &file : files) {
             QFile f(d.filePath(file));
             if (!f.open(QIODevice::ReadOnly))

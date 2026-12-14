@@ -81,10 +81,10 @@ ScrollView {
                 delegate: Rectangle {
                     Layout.fillWidth: true
                     height: 76
-                    radius: 10
-                    color: TitanTheme.bg3
+                    radius: TitanTheme.radiusCard
+                    color: TitanTheme.bgCard
                     border.width: 1
-                    border.color: globalBorder1
+                    border.color: TitanTheme.borderCard
 
                     ColumnLayout {
                         anchors.centerIn: parent
@@ -116,9 +116,9 @@ ScrollView {
         Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: 24; Layout.rightMargin: 24
-            radius: 10
-            color: TitanTheme.bg3
-            border.width: 1; border.color: globalBorder1
+            radius: TitanTheme.radiusBento
+            color: TitanTheme.bgCard
+            border.width: 1; border.color: TitanTheme.borderCard
             implicitHeight: sysInfoCol.implicitHeight + 36
 
             ColumnLayout {
@@ -258,9 +258,9 @@ ScrollView {
         Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: 24; Layout.rightMargin: 24
-            radius: 10
-            color: TitanTheme.bg3
-            border.width: 1; border.color: globalBorder1
+            radius: TitanTheme.radiusBento
+            color: TitanTheme.bgCard
+            border.width: 1; border.color: TitanTheme.borderCard
             implicitHeight: techStackCol.implicitHeight + 36
 
             ColumnLayout {
@@ -292,9 +292,9 @@ ScrollView {
                         delegate: Rectangle {
                             height: 30; radius: 15
                             width: chipLabel.implicitWidth + 24
-                            color: TitanTheme.surface0
+                            color: TitanTheme.bgTrack
                             border.width: 1
-                            border.color: globalBorder0
+                            border.color: TitanTheme.borderCard
 
                             Text {
                                 id: chipLabel
@@ -325,10 +325,10 @@ ScrollView {
                 ]
                 delegate: Rectangle {
                     Layout.fillWidth: true
-                    height: 48; radius: 8
-                    color: linkArea.containsMouse ? TitanTheme.surface1 : TitanTheme.bg3
+                    height: 48; radius: TitanTheme.radiusCard
+                    color: linkArea.containsMouse ? TitanTheme.bgCardHover : TitanTheme.bgCard
                     border.width: 1
-                    border.color: globalBorder1
+                    border.color: TitanTheme.borderCard
                     Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
 
                     Text {

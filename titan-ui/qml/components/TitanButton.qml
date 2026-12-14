@@ -26,21 +26,43 @@ Rectangle {
     activeFocusOnTab: true
 
     color: {
-        if (_primary)   return tap.pressed ? Qt.darker(root.accentColor, 1.15)
-                            : hover.hovered ? Qt.lighter(root.accentColor, 1.1)
-                            : root.accentColor
+        if (_primary)   return "transparent"
         if (_danger)    return tap.pressed ? TitanTheme.dangerPressed
                             : hover.hovered ? TitanTheme.dangerHover
                             : TitanTheme.danger
-        if (_secondary) return tap.pressed ? TitanTheme.surface1
-                            : hover.hovered ? TitanTheme.surface0
-                            : TitanTheme.bgInset
+        if (_secondary) return tap.pressed ? TitanTheme.bgCardPressed
+                            : hover.hovered ? TitanTheme.bgCardHover
+                            : TitanTheme.bgCard
         return tap.pressed ? TitanTheme.statePressed : hover.hovered ? TitanTheme.stateHover : "transparent"
     }
-    border.width: _ghost ? 1 : 0
-    border.color: hover.hovered ? TitanTheme.borderHover : TitanTheme.border
+    border.width: (_ghost || _secondary) ? 1 : 0
+    border.color: hover.hovered ? TitanTheme.borderHover : TitanTheme.borderCard
 
     Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
+
+    // Signature Indigo -> Violet fill for primary buttons
+    Rectangle {
+        visible: root._primary
+        anchors.fill: parent
+        radius: root.radius
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.25)
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop {
+                position: 0.0
+                color: tap.pressed ? Qt.darker(TitanTheme.gradControlStart, 1.12)
+                     : hover.hovered ? Qt.lighter(TitanTheme.gradControlStart, 1.08)
+                     : TitanTheme.gradControlStart
+            }
+            GradientStop {
+                position: 1.0
+                color: tap.pressed ? Qt.darker(TitanTheme.gradControlEnd, 1.12)
+                     : hover.hovered ? Qt.lighter(TitanTheme.gradControlEnd, 1.08)
+                     : TitanTheme.gradControlEnd
+            }
+        }
+    }
 
     scale: tap.pressed ? TitanTheme.pressScale : 1.0
     Behavior on scale { NumberAnimation { duration: TitanTheme.durFast; easing.type: TitanTheme.easingStandard } }
@@ -71,7 +93,7 @@ Rectangle {
             visible: root.glyph !== ""
             anchors.verticalCenter: parent.verticalCenter
             text: root.glyph
-            color: root._primary || root._danger ? TitanTheme.accentFg : TitanTheme.textHigh
+            color: root._primary ? TitanTheme.onGradControl : (root._danger ? "#FFFFFF" : TitanTheme.textHigh)
             font.family: TitanTheme.monoFamily
             font.pixelSize: 15
         }
@@ -79,7 +101,7 @@ Rectangle {
             visible: root.text !== ""
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
-            color: root._primary || root._danger ? TitanTheme.accentFg : TitanTheme.textHigh
+            color: root._primary ? TitanTheme.onGradControl : (root._danger ? "#FFFFFF" : TitanTheme.textHigh)
             font.family: TitanTheme.fontFamily
             font.pixelSize: TitanTheme.sizeBody
             font.weight: TitanTheme.weightSemiBold

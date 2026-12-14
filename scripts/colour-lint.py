@@ -29,6 +29,8 @@ BASELINE_THEME = (REPO / "airootfs" / "usr" / "share" / "archtitan"
                   / "themes" / "mocha.json")
 SIGNATURE_THEME = (REPO / "airootfs" / "usr" / "share" / "archtitan"
                    / "themes" / "archtitan.json")
+SIGNATURE_LIGHT_THEME = (REPO / "airootfs" / "usr" / "share" / "archtitan"
+                         / "themes" / "archtitan-light.json")
 LATTE_THEME = (REPO / "airootfs" / "usr" / "share" / "archtitan"
                / "themes" / "latte.json")
 
@@ -36,6 +38,14 @@ LATTE_THEME = (REPO / "airootfs" / "usr" / "share" / "archtitan"
 # runtime accent may be any colour, so any alpha of it is accepted in addition to the static palette.
 ACCENT_DEFAULT = "89B4FA".lower()
 TITAN_ACCENT = "00D2FF".lower()
+
+# Legacy Obsidian-Indigo signature palette (pre Spatial Glass). Still used verbatim
+# by surfaces intentionally left untouched by the Spatial Glass redesign (Waybar,
+# SDDM, GRUB, Calamares), so it remains an approved brand palette.
+LEGACY_SIGNATURE = {
+    "0b0a18", "111022", "16142b", "221f3e", "2f2b54", "3f3b6d", "524e85",
+    "2e2a55", "f5f3ff", "c4b5fd", "94a3b8", "e879f9", "8555f5", "a78bfa",
+}
 
 # Neutral overlays (white / black at any alpha) are always allowed.
 NEUTRALS = {"ffffff", "000000"}
@@ -69,7 +79,7 @@ def load_palette() -> set[str]:
         TOKEN_FILE.read_text(encoding="utf-8")
     )}
 
-    for theme_path in (BASELINE_THEME, SIGNATURE_THEME, LATTE_THEME):
+    for theme_path in (BASELINE_THEME, SIGNATURE_THEME, SIGNATURE_LIGHT_THEME, LATTE_THEME):
         if theme_path.exists():
             import json
 
@@ -84,6 +94,7 @@ def load_palette() -> set[str]:
 
     hexes.add(ACCENT_DEFAULT)
     hexes.add(TITAN_ACCENT)
+    hexes |= LEGACY_SIGNATURE
     return hexes
 
 

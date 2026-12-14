@@ -196,7 +196,7 @@ Rectangle {
                         color: isSelected ? TitanTheme.violet
                              : (dMa.containsMouse ? TitanTheme.bgCardHover : "transparent")
                         border.width: (isToday && !isSelected) ? 1 : 0
-                        border.color: "#38BDF8"
+                        border.color: TitanTheme.cyan
 
                         Text {
                             anchors.centerIn: parent
@@ -219,7 +219,7 @@ Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 1.5
-                            color: isSelected ? "#FFFFFF" : "#38BDF8"
+                            color: isSelected ? "#FFFFFF" : TitanTheme.cyan
                         }
 
                         MouseArea {
@@ -347,7 +347,7 @@ Rectangle {
                                 Layout.preferredWidth: 6
                                 Layout.preferredHeight: 6
                                 radius: 3
-                                color: index === 0 ? "#38BDF8" : TitanTheme.violetBright
+                                color: index === 0 ? TitanTheme.cyan : TitanTheme.violetBright
                             }
 
                             ColumnLayout {

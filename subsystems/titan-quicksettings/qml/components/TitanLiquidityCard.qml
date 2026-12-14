@@ -39,8 +39,8 @@ Rectangle {
 
     readonly property real loadEnergy: Math.max(0.12, Math.min(1.0, (cpuPct + ramPct + gpuPct) / 210.0))
     readonly property real targetMode: profile === "Power Saver" ? 0.0 : (profile === "Performance" ? 2.0 : 1.0)
-    readonly property color modeAccent: profile === "Power Saver" ? "#38BDF8"
-                                      : (profile === "Performance" ? "#E879F9" : TitanTheme.violetBright)
+    readonly property color modeAccent: profile === "Power Saver" ? TitanTheme.cyan
+                                      : (profile === "Performance" ? TitanTheme.pink : TitanTheme.violetBright)
 
     Layout.fillWidth: true
     implicitHeight: sizeMode === "compactPanel" ? 270 : (sizeMode === "compact" ? 168 : (sizeMode === "expanded" ? 236 : 190))

@@ -136,8 +136,8 @@ Rectangle {
                     radius: 3
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: root.muted ? TitanTheme.textMuted : TitanTheme.indigo }
-                        GradientStop { position: 1.0; color: root.muted ? TitanTheme.textMuted : TitanTheme.violetBright }
+                        GradientStop { position: 0.0; color: root.muted ? TitanTheme.textMuted : TitanTheme.gradSliderStart }
+                        GradientStop { position: 1.0; color: root.muted ? TitanTheme.textMuted : TitanTheme.gradSliderEnd }
                     }
                     Behavior on width {
                         enabled: !trackMa.pressed
@@ -157,7 +157,7 @@ Rectangle {
                 x: Math.max(0, Math.min(trackHit.width - width, trackHit.width * root.norm - width / 2))
                 color: "#FFFFFF"
                 border.width: 2
-                border.color: root.muted ? TitanTheme.textMuted : TitanTheme.violet
+                border.color: root.muted ? TitanTheme.textMuted : TitanTheme.gradSliderEnd
 
                 Behavior on width { NumberAnimation { duration: 100 } }
                 Behavior on x {

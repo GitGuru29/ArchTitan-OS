@@ -7,29 +7,35 @@ Rectangle {
 
     property string glyph: ""
     property string label: ""
+    property string badgeCategory: ""
+    property url iconSource: ""
     property bool active: false
 
     signal clicked()
 
     implicitWidth: 200
     implicitHeight: 40
-    radius: TitanTheme.radiusMd
-    color: active ? TitanTheme.accentSoft : (hover.hovered ? TitanTheme.stateHover : "transparent")
+    radius: TitanTheme.radiusLg
+    color: active ? TitanTheme.bgCardHover : (hover.hovered ? TitanTheme.stateHover : "transparent")
+    border.width: active ? 1 : 0
+    border.color: TitanTheme.borderCard
     Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
 
-    Rectangle {
-        visible: root.active
-        width: 3
-        height: 18
-        radius: 2
-        color: TitanTheme.accent
-        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-    }
-
     Row {
-        anchors { left: parent.left; leftMargin: TitanTheme.space3; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: TitanTheme.space2 + 2; verticalCenter: parent.verticalCenter }
         spacing: TitanTheme.space3
+
+        TitanIconBadge {
+            visible: root.badgeCategory !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            size: 26
+            category: root.badgeCategory
+            glyph: root.glyph
+            iconSource: root.iconSource
+        }
+
         Text {
+            visible: root.badgeCategory === ""
             anchors.verticalCenter: parent.verticalCenter
             text: root.glyph
             color: root.active ? TitanTheme.accent : TitanTheme.textMid

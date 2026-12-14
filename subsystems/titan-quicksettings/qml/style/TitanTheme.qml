@@ -28,17 +28,24 @@ QtObject {
     readonly property color bgDock:         TDL.TitanTheme.bgDock
     readonly property color bgTrack:        TDL.TitanTheme.bgTrack
 
-    // ── Adaptive Accent Illumination ────────────────────────────────────────
-    readonly property color violet:        TDL.TitanTheme.accent
-    readonly property color violetBright:  TDL.TitanTheme.accentLight
-    readonly property color violetDeep:    TDL.TitanTheme.accentPressed
-    readonly property color indigo:        TDL.TitanTheme.darker(TDL.TitanTheme.accent, 1.18)
-    readonly property color accent:        TDL.TitanTheme.accent
-    readonly property color accent2:       TDL.TitanTheme.accent2
-    readonly property color accentLight:   TDL.TitanTheme.accentLight
-    readonly property color accentFg:      TDL.TitanTheme.accentFg
-    readonly property color accentFill:    TDL.TitanTheme.accentFill
-    readonly property color accentGlow:    TDL.TitanTheme.accentGlow
+    // ── Adaptive Accent Illumination & Multi-Tone Gradients ─────────────────
+    readonly property color violet:           TDL.TitanTheme.accent
+    readonly property color violetBright:     TDL.TitanTheme.isDark ? TDL.TitanTheme.accentLight : TDL.TitanTheme.accent
+    readonly property color violetDeep:       TDL.TitanTheme.accentPressed
+    readonly property color indigo:           TDL.TitanTheme.darker(TDL.TitanTheme.accent, 1.18)
+    readonly property color cyan:             TDL.TitanTheme.teal
+    readonly property color pink:             TDL.TitanTheme.pink
+    readonly property color accent:           TDL.TitanTheme.accent
+    readonly property color accent2:          TDL.TitanTheme.accent2
+    readonly property color accentLight:      TDL.TitanTheme.accentLight
+    readonly property color accentFg:         TDL.TitanTheme.accentFg
+    readonly property color accentFill:       TDL.TitanTheme.accentFill
+    readonly property color accentGlow:       TDL.TitanTheme.accentGlow
+    readonly property color gradControlStart: TDL.TitanTheme.gradControlStart
+    readonly property color gradControlEnd:   TDL.TitanTheme.gradControlEnd
+    readonly property color gradSliderStart:  TDL.TitanTheme.gradSliderStart
+    readonly property color gradSliderEnd:    TDL.TitanTheme.gradSliderEnd
+    readonly property color onGradControl:    TDL.TitanTheme.onGradControl
 
     // ── Luminous Translucent Borders ────────────────────────────────────────
     readonly property color borderPanel:   TDL.TitanTheme.borderPanel
