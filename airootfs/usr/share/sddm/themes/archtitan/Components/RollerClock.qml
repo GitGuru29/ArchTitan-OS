@@ -10,15 +10,15 @@ Item {
     property string timeStr: ""
     property string dateStr: ""
 
-    // ── TDL tokens — Catppuccin Mocha baseline (mirrors titan-ui's TitanTheme.qml)
-    // SDDM is pre-login, so the shipped default palette is inlined here;
+    // ── TDL 3.0 tokens — ArchTitan Signature (Obsidian-Indigo + Electric Violet)
+    // SDDM is pre-login, so the shipped flagship palette is inlined here;
     // colour-lint keeps these on-palette with every other surface.
-    readonly property color tdlCrust   : "#11111B"
-    readonly property color tdlMantle  : "#181825"
-    readonly property color tdlSurface0: "#313244"
-    readonly property color tdlTextHigh: "#CDD6F4"
-    readonly property color tdlTextMid : "#A6ADC8"
-    readonly property color tdlTextLow : "#7F849C"
+    readonly property color tdlCrust   : "#0B0A18"
+    readonly property color tdlMantle  : "#111022"
+    readonly property color tdlSurface0: "#221F3E"
+    readonly property color tdlTextHigh: "#F5F3FF"
+    readonly property color tdlTextMid : "#C4B5FD"
+    readonly property color tdlTextLow : "#94A3B8"
 
     function updateTime() {
         var now = new Date()

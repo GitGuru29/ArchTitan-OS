@@ -25,22 +25,29 @@ Item {
     Rectangle {
         id: bgCard
         anchors.fill: parent
-        radius: 26
-        color: TitanTheme.isDark
-               ? (isSelected || mouseArea.containsMouse
-                  ? TitanTheme.alphaColor(accentColor, 0.18)
-                  : TitanTheme.alphaColor(TitanTheme.crust, cardRoot.glassAlpha))
-               : (isSelected || mouseArea.containsMouse
-                  ? TitanTheme.alphaColor(accentColor, 0.15)
-                  : TitanTheme.alphaColor(TitanTheme.surface0, Math.max(0.55, cardRoot.glassAlpha)))
+        radius: TitanTheme.radiusPanel
+        color: (isSelected || mouseArea.containsMouse)
+               ? TitanTheme.alphaColor(accentColor, TitanTheme.isDark ? 0.20 : 0.15)
+               : TitanTheme.bgPanel
 
-        border.width: (isSelected || mouseArea.containsMouse) ? 2 : 1
+        border.width: (isSelected || mouseArea.containsMouse) ? 1.5 : 1
         border.color: (isSelected || mouseArea.containsMouse)
                       ? accentColor
-                      : Qt.rgba(255, 255, 255, 0.10)
+                      : TitanTheme.borderPanel
 
-        Behavior on color { ColorAnimation { duration: 120 } }
-        Behavior on border.color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
+        Behavior on border.color { ColorAnimation { duration: TitanTheme.durFast } }
+
+        // Crisp 1px top specular rim
+        Rectangle {
+            anchors {
+                left: parent.left; right: parent.right; top: parent.top
+                leftMargin: parent.radius; rightMargin: parent.radius; topMargin: 1
+            }
+            height: 1
+            color: TitanTheme.borderTopSpec
+            opacity: (isSelected || mouseArea.containsMouse) ? 0.85 : 0.45
+        }
 
         // Glow halo on selection/hover
         Rectangle {

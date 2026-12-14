@@ -243,9 +243,9 @@ Item {
             ctx.lineTo(cx - 22, midY + 10)
             ctx.closePath()
             var g1 = ctx.createLinearGradient(cx - 48, topY, cx, botY)
-            g1.addColorStop(0.0, "#11111B")  // crust
-            g1.addColorStop(0.5, "#181825")  // mantle
-            g1.addColorStop(1.0, "#11111B")  // crust
+            g1.addColorStop(0.0, "#0B0A18")  // crust
+            g1.addColorStop(0.5, "#111022")  // mantle
+            g1.addColorStop(1.0, "#0B0A18")  // crust
             ctx.fillStyle = g1
             ctx.fill()
 
@@ -260,13 +260,13 @@ Item {
             ctx.lineTo(cx, topY + 90)
             ctx.closePath()
             var g2 = ctx.createLinearGradient(cx - 22, topY, cx, botY)
-            g2.addColorStop(0.0, "#181825")  // mantle
-            g2.addColorStop(0.4, "#1E1E2E")  // base
-            g2.addColorStop(1.0, "#11111B")  // crust
+            g2.addColorStop(0.0, "#111022")  // mantle
+            g2.addColorStop(0.4, "#16142B")  // base
+            g2.addColorStop(1.0, "#0B0A18")  // crust
             ctx.fillStyle = g2
             ctx.fill()
 
-            // Facet 3: Center Recessed Trench / Spine (Black Obsidian)
+            // Facet 3: Center Recessed Trench / Spine (Obsidian-Indigo)
             ctx.beginPath()
             ctx.moveTo(cx, topY + 90)
             ctx.lineTo(cx - 7, midY + 30)
@@ -275,9 +275,9 @@ Item {
             ctx.lineTo(cx + 7, midY + 30)
             ctx.closePath()
             var g3 = ctx.createLinearGradient(cx, topY, cx, botY)
-            g3.addColorStop(0.0, "#11111B")  // crust
-            g3.addColorStop(0.5, "#11111B")  // crust
-            g3.addColorStop(1.0, "#11111B")  // crust
+            g3.addColorStop(0.0, "#0B0A18")  // crust
+            g3.addColorStop(0.5, "#0B0A18")  // crust
+            g3.addColorStop(1.0, "#0B0A18")  // crust
             ctx.fillStyle = g3
             ctx.fill()
 
@@ -292,10 +292,10 @@ Item {
             ctx.lineTo(cx, topY + 90)
             ctx.closePath()
             var g4 = ctx.createLinearGradient(cx, topY, cx + 26, botY)
-            g4.addColorStop(0.0, "#45475A")  // surface1
-            g4.addColorStop(0.3, "#313244")  // surface0
-            g4.addColorStop(0.7, "#1E1E2E")  // base
-            g4.addColorStop(1.0, "#181825")  // mantle
+            g4.addColorStop(0.0, "#2F2B54")  // surface1
+            g4.addColorStop(0.3, "#221F3E")  // surface0
+            g4.addColorStop(0.7, "#16142B")  // base
+            g4.addColorStop(1.0, "#111022")  // mantle
             ctx.fillStyle = g4
             ctx.fill()
 
@@ -308,9 +308,9 @@ Item {
             ctx.lineTo(cx + 22, midY + 10)
             ctx.closePath()
             var g5 = ctx.createLinearGradient(cx + 22, topY, cx + 56, botY)
-            g5.addColorStop(0.0, "#313244")  // surface0
-            g5.addColorStop(0.5, "#1E1E2E")  // base
-            g5.addColorStop(1.0, "#11111B")  // crust
+            g5.addColorStop(0.0, "#221F3E")  // surface0
+            g5.addColorStop(0.5, "#16142B")  // base
+            g5.addColorStop(1.0, "#0B0A18")  // crust
             ctx.fillStyle = g5
             ctx.fill()
 

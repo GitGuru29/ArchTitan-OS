@@ -39,6 +39,10 @@ BINARIES=(
     "titan-wallpaper-restore"
     "titan-wallpaper-picker"
     "titan-media-hud"
+    "titan-powermenu"
+    "titan-focus"
+    "titan-hotzones"
+    "titan-zone-osd"
     "titan-theme"
     "titan-tour"
     "titan-ai"
@@ -264,6 +268,18 @@ if [ -x "$REPO_DIR/airootfs/usr/local/bin/titanpkg" ] || [ -d "$REPO_DIR/airootf
         sudo install -Dm644 "$REPO_DIR/airootfs/usr/lib/tmpfiles.d/titanpkg.conf" \
             "$PEN_ROOT/usr/lib/tmpfiles.d/titanpkg.conf"
     echo "  -> Synced titanpkg / tpac runtime, configs, completions & manpage"
+fi
+
+# Sync updated SDDM & GRUB TDL 3.0 themes
+if [ -d "$REPO_DIR/airootfs/usr/share/sddm/themes/archtitan" ]; then
+    sudo mkdir -p "$PEN_ROOT/usr/share/sddm/themes/archtitan"
+    sudo cp -r "$REPO_DIR/airootfs/usr/share/sddm/themes/archtitan/." "$PEN_ROOT/usr/share/sddm/themes/archtitan/"
+    echo "  -> Synced SDDM TDL 3.0 theme"
+fi
+if [ -f "$REPO_DIR/airootfs/usr/share/grub/themes/archtitan/theme.txt" ]; then
+    sudo mkdir -p "$PEN_ROOT/usr/share/grub/themes/archtitan"
+    sudo cp -f "$REPO_DIR/airootfs/usr/share/grub/themes/archtitan/theme.txt" "$PEN_ROOT/usr/share/grub/themes/archtitan/theme.txt"
+    echo "  -> Synced GRUB TDL 3.0 theme.txt"
 fi
 
 # Sync updated Plymouth boot logos

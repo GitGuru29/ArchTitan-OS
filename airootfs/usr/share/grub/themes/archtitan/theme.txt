@@ -1,13 +1,13 @@
 # ────────────────────────────────────────────────────────────
-#  ArchTitan GRUB Theme (Titan Design Language)
+#  ArchTitan GRUB Theme (TDL 3.0 Obsidian-Indigo)
 #  Applied on the installed system by Calamares (bootloader.conf)
-#  Background: 1920×1080 dark splash — Catppuccin Mocha surfaces
+#  Background: 1920×1080 dark splash — TDL 3.0 Obsidian-Indigo surfaces
 #  Assets: 9-slice PNGs (select_bkg/, progress_bar/, progress_highlight/,
 #  scrollbar_thumb/, items/) ship alongside this file.
 # ────────────────────────────────────────────────────────────
 
 title-text: ""
-desktop-color: "#11111b"
+desktop-color: "#0b0a18"
 
 # ── Boot menu box ──────────────────────────────────────────
 + boot_menu {
@@ -17,14 +17,14 @@ desktop-color: "#11111b"
     height = 35%
 
     item_font         = "Unifont Regular 14"
-    item_color        = "#cdd6f4"
+    item_color        = "#f5f3ff"
     item_height       = 36
     item_padding      = 8
     item_spacing      = 4
     item_icon_space   = 0
     item_pixmap_style = "items/*.png"
 
-    selected_item_color      = "#89b4fa"
+    selected_item_color      = "#a78bfa"
     selected_item_pixmap_style = "select_bkg/*.png"
 
     scrollbar               = false
@@ -41,7 +41,7 @@ desktop-color: "#11111b"
 + label {
     text  = "Use ↑↓ to navigate • Enter to boot • 'e' to edit"
     font  = "Unifont Regular 12"
-    color = "#a6adc8"
+    color = "#c4b5fd"
     align = "center"
     left  = 0%
     top   = 91%
