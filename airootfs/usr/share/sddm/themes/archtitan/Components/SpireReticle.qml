@@ -13,7 +13,7 @@ Item {
     // ── TDL tokens — Catppuccin Mocha baseline (mirrors titan-ui's TitanTheme.qml)
     // SDDM is pre-login, so the shipped default palette is inlined here;
     // colour-lint keeps these on-palette with every other surface.
-    readonly property color tdlAccent: "#89B4FA"
+    readonly property color tdlAccent: "#00D2FF"
     property real audioPulse: 1.0
 
     // Internal rotation for RGB chromatic animation
@@ -243,9 +243,9 @@ Item {
             ctx.lineTo(cx - 22, midY + 10)
             ctx.closePath()
             var g1 = ctx.createLinearGradient(cx - 48, topY, cx, botY)
-            g1.addColorStop(0.0, "#0B0A18")  // crust
-            g1.addColorStop(0.5, "#111022")  // mantle
-            g1.addColorStop(1.0, "#0B0A18")  // crust
+            g1.addColorStop(0.0, "#101223")  // crust
+            g1.addColorStop(0.5, "#15182D")  // mantle
+            g1.addColorStop(1.0, "#101223")  // crust
             ctx.fillStyle = g1
             ctx.fill()
 
@@ -260,9 +260,9 @@ Item {
             ctx.lineTo(cx, topY + 90)
             ctx.closePath()
             var g2 = ctx.createLinearGradient(cx - 22, topY, cx, botY)
-            g2.addColorStop(0.0, "#111022")  // mantle
-            g2.addColorStop(0.4, "#16142B")  // base
-            g2.addColorStop(1.0, "#0B0A18")  // crust
+            g2.addColorStop(0.0, "#15182D")  // mantle
+            g2.addColorStop(0.4, "#1A1E38")  // base
+            g2.addColorStop(1.0, "#101223")  // crust
             ctx.fillStyle = g2
             ctx.fill()
 
@@ -275,9 +275,9 @@ Item {
             ctx.lineTo(cx + 7, midY + 30)
             ctx.closePath()
             var g3 = ctx.createLinearGradient(cx, topY, cx, botY)
-            g3.addColorStop(0.0, "#0B0A18")  // crust
-            g3.addColorStop(0.5, "#0B0A18")  // crust
-            g3.addColorStop(1.0, "#0B0A18")  // crust
+            g3.addColorStop(0.0, "#101223")  // crust
+            g3.addColorStop(0.5, "#101223")  // crust
+            g3.addColorStop(1.0, "#101223")  // crust
             ctx.fillStyle = g3
             ctx.fill()
 
@@ -292,10 +292,10 @@ Item {
             ctx.lineTo(cx, topY + 90)
             ctx.closePath()
             var g4 = ctx.createLinearGradient(cx, topY, cx + 26, botY)
-            g4.addColorStop(0.0, "#2F2B54")  // surface1
-            g4.addColorStop(0.3, "#221F3E")  // surface0
-            g4.addColorStop(0.7, "#16142B")  // base
-            g4.addColorStop(1.0, "#111022")  // mantle
+            g4.addColorStop(0.0, "#313761")  // surface1
+            g4.addColorStop(0.3, "#24294A")  // surface0
+            g4.addColorStop(0.7, "#1A1E38")  // base
+            g4.addColorStop(1.0, "#15182D")  // mantle
             ctx.fillStyle = g4
             ctx.fill()
 
@@ -308,9 +308,9 @@ Item {
             ctx.lineTo(cx + 22, midY + 10)
             ctx.closePath()
             var g5 = ctx.createLinearGradient(cx + 22, topY, cx + 56, botY)
-            g5.addColorStop(0.0, "#221F3E")  // surface0
-            g5.addColorStop(0.5, "#16142B")  // base
-            g5.addColorStop(1.0, "#0B0A18")  // crust
+            g5.addColorStop(0.0, "#24294A")  // surface0
+            g5.addColorStop(0.5, "#1A1E38")  // base
+            g5.addColorStop(1.0, "#101223")  // crust
             ctx.fillStyle = g5
             ctx.fill()
 

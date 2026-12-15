@@ -19,14 +19,14 @@ Rectangle {
     // ── TDL 3.0 tokens — ArchTitan Signature (Obsidian-Indigo + Electric Violet)
     // SDDM is pre-login, so the shipped flagship palette is inlined here;
     // colour-lint keeps these on-palette with every other surface.
-    readonly property color tdlCrust   : "#0B0A18"
-    readonly property color tdlMantle  : "#111022"
-    readonly property color tdlBase    : "#16142B"
-    readonly property color tdlSurface0: "#221F3E"
-    readonly property color tdlTextHigh: "#F5F3FF"
-    readonly property color tdlTextMid : "#C4B5FD"
+    readonly property color tdlCrust   : "#101223"
+    readonly property color tdlMantle  : "#15182D"
+    readonly property color tdlBase    : "#1A1E38"
+    readonly property color tdlSurface0: "#24294A"
+    readonly property color tdlTextHigh: "#F8FAFC"
+    readonly property color tdlTextMid : "#CBD5E1"
     readonly property color tdlTextLow : "#94A3B8"
-    readonly property color tdlAccent  : "#8555F5"
+    readonly property color tdlAccent  : "#8B5CF6"
 
     signal ringModeChanged(string mode)
     signal accentColorChanged(color col)
