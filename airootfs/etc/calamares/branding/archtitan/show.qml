@@ -16,7 +16,7 @@ Presentation {
     Slide {
         Rectangle {
             anchors.fill: parent
-            color: "#0B0A18"
+            color: "#101223"
 
             Image {
                 anchors.fill: parent
@@ -32,7 +32,7 @@ Presentation {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.35; color: "#8555F5" }
+                    GradientStop { position: 0.35; color: "#8B5CF6" }
                     GradientStop { position: 0.65; color: "#00D2FF" }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
@@ -69,7 +69,7 @@ Presentation {
                     Rectangle {
                         anchors.centerIn: parent
                         width: 112; height: 112; radius: 56
-                        color: "rgba(133,85,245,0.10)"
+                        color: "rgba(139,92,246,0.10)"
                         border.width: 1
                         border.color: "rgba(167,139,250,0.20)"
                     }
@@ -87,7 +87,7 @@ Presentation {
                     width: parent.width
                     height: 76
                     radius: 16
-                    color: "rgba(22,20,43,0.72)"
+                    color: "rgba(26,30,56,0.72)"
                     border.width: 1
                     border.color: "rgba(167,139,250,0.28)"
 
@@ -99,7 +99,7 @@ Presentation {
                             text: "WELCOME TO ARCHTITAN OS"
                             font.pointSize: 18
                             font.weight: Font.Bold
-                            color: "#F5F3FF"
+                            color: "#F8FAFC"
                             font.letterSpacing: 3
                         }
                         Text {
@@ -116,7 +116,7 @@ Presentation {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "A powerful, developer-focused Wayland Linux distribution\nbuilt for performance, Liquid Glass cohesion, and speed."
                     font.pointSize: 11
-                    color: "#C4B5FD"
+                    color: "#CBD5E1"
                     horizontalAlignment: Text.AlignHCenter
                     lineHeight: 1.65
                     wrapMode: Text.WordWrap
@@ -133,14 +133,14 @@ Presentation {
                         Rectangle {
                             height: 26; radius: 13
                             width: tagText.implicitWidth + 24
-                            color: "rgba(133,85,245,0.16)"
+                            color: "rgba(139,92,246,0.16)"
                             border.width: 1
                             border.color: "rgba(167,139,250,0.35)"
                             Text {
                                 id: tagText
                                 anchors.centerIn: parent
                                 text: modelData
-                                color: "#F5F3FF"
+                                color: "#F8FAFC"
                                 font.pointSize: 8
                                 font.letterSpacing: 1
                             }
@@ -155,7 +155,7 @@ Presentation {
     Slide {
         Rectangle {
             anchors.fill: parent
-            color: "#0B0A18"
+            color: "#101223"
 
             Image {
                 anchors.fill: parent
@@ -207,7 +207,7 @@ Presentation {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "A blazing-fast Wayland compositor with GPU-accelerated\nanimations, dynamic tiling, and unified Liquid Glass overlays."
                     font.pointSize: 11
-                    color: "#C4B5FD"
+                    color: "#CBD5E1"
                     horizontalAlignment: Text.AlignHCenter
                     lineHeight: 1.6
                     wrapMode: Text.WordWrap
@@ -226,14 +226,14 @@ Presentation {
                         ]
                         Rectangle {
                             width: 120; height: 74; radius: 12
-                            color: "rgba(22,20,43,0.72)"
+                            color: "rgba(26,30,56,0.72)"
                             border.width: 1
                             border.color: "rgba(167,139,250,0.24)"
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 4
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.icon; font.pointSize: 18; color: "#00D2FF" }
-                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.title; font.pointSize: 9; font.weight: Font.Bold; color: "#F5F3FF" }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.title; font.pointSize: 9; font.weight: Font.Bold; color: "#F8FAFC" }
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.sub; font.pointSize: 8; color: "#94A3B8" }
                             }
                         }
@@ -247,7 +247,7 @@ Presentation {
     Slide {
         Rectangle {
             anchors.fill: parent
-            color: "#0B0A18"
+            color: "#101223"
 
             Image {
                 anchors.fill: parent
@@ -299,7 +299,7 @@ Presentation {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Pre-configured with a complete development environment.\nCode from the moment you log in — zero setup required."
                     font.pointSize: 11
-                    color: "#C4B5FD"
+                    color: "#CBD5E1"
                     horizontalAlignment: Text.AlignHCenter
                     lineHeight: 1.6
                     wrapMode: Text.WordWrap
@@ -322,14 +322,14 @@ Presentation {
                         ]
                         Rectangle {
                             width: 104; height: 52; radius: 10
-                            color: "rgba(22,20,43,0.72)"
+                            color: "rgba(26,30,56,0.72)"
                             border.width: 1
                             border.color: "rgba(52,211,153,0.24)"
                             Row {
                                 anchors.centerIn: parent
                                 spacing: 8
                                 Text { text: modelData.icon; font.pointSize: 14; color: "#34D399"; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: modelData.name; font.pointSize: 9; font.weight: Font.Bold; color: "#F5F3FF"; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: modelData.name; font.pointSize: 9; font.weight: Font.Bold; color: "#F8FAFC"; anchors.verticalCenter: parent.verticalCenter }
                             }
                         }
                     }
@@ -342,7 +342,7 @@ Presentation {
     Slide {
         Rectangle {
             anchors.fill: parent
-            color: "#0B0A18"
+            color: "#101223"
 
             Image {
                 anchors.fill: parent
@@ -357,7 +357,7 @@ Presentation {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.5; color: "#8555F5" }
+                    GradientStop { position: 0.5; color: "#8B5CF6" }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -370,7 +370,7 @@ Presentation {
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 72; height: 72; radius: 36
-                    color: "rgba(133,85,245,0.14)"
+                    color: "rgba(139,92,246,0.14)"
                     border.width: 1
                     border.color: "rgba(167,139,250,0.42)"
                     Text {
@@ -394,7 +394,7 @@ Presentation {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Titan Hardware Manager, Landlock sandboxing, and BTRFS\nsnapshots keep your workstation fast, isolated, and recoverable."
                     font.pointSize: 11
-                    color: "#C4B5FD"
+                    color: "#CBD5E1"
                     horizontalAlignment: Text.AlignHCenter
                     lineHeight: 1.6
                     wrapMode: Text.WordWrap
@@ -413,7 +413,7 @@ Presentation {
                         ]
                         Rectangle {
                             width: 118; height: 74; radius: 12
-                            color: "rgba(22,20,43,0.72)"
+                            color: "rgba(26,30,56,0.72)"
                             border.width: 1
                             border.color: "rgba(167,139,250,0.24)"
                             Column {

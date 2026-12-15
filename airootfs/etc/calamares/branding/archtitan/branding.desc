@@ -27,7 +27,7 @@ slideshowAPI:            2
 stylesheet:              "stylesheet.qss"
 
 style:
-    sidebarBackground:    "#0B0A18"
+    sidebarBackground:    "#101223"
     sidebarText:          "#94A3B8"
-    sidebarTextSelect:    "#8555F5"
-    sidebarTextHighlight: "#F5F3FF"
+    sidebarTextSelect:    "#8B5CF6"
+    sidebarTextHighlight: "#F8FAFC"

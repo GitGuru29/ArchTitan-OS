@@ -4,18 +4,18 @@
 
 /* ── Base ── */
 QWidget {
-    background-color: #0B0A18;
-    color: #F5F3FF;
+    background-color: #101223;
+    color: #F8FAFC;
     font-family: "Inter", "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
     font-size: 11pt;
 }
 
 QDialog {
-    background-color: #0B0A18;
+    background-color: #101223;
 }
 
 QLabel {
-    color: #F5F3FF;
+    color: #F8FAFC;
     background: transparent;
 }
 
@@ -41,7 +41,7 @@ QLabel {
 #sidebarApp QListView {
     background: transparent;
     border: none;
-    color: #C4B5FD;
+    color: #CBD5E1;
     font-size: 10pt;
     padding: 6px 0px;
     outline: none;
@@ -51,29 +51,29 @@ QLabel {
     padding: 11px 18px;
     border-left: 3px solid transparent;
     margin: 1px 0;
-    color: #C4B5FD;
+    color: #CBD5E1;
     border-radius: 0px;
 }
 
 #sidebarApp QListView::item:selected {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 rgba(133, 85, 245, 0.22),
+        stop:0 rgba(139, 92, 246, 0.22),
         stop:1 transparent);
     color: #A78BFA;
-    border-left: 3px solid #8555F5;
+    border-left: 3px solid #8B5CF6;
     font-weight: bold;
 }
 
 #sidebarApp QListView::item:hover {
-    background: rgba(133, 85, 245, 0.10);
-    color: #F5F3FF;
+    background: rgba(139, 92, 246, 0.10);
+    color: #F8FAFC;
     border-left: 3px solid rgba(167, 139, 250, 0.40);
 }
 
 /* ── Navigation Buttons ── */
 QPushButton {
-    background-color: #16142B;
-    color: #F5F3FF;
+    background-color: #1A1E38;
+    color: #F8FAFC;
     border: 1px solid rgba(167, 139, 250, 0.35);
     border-radius: 8px;
     padding: 7px 16px;
@@ -92,27 +92,27 @@ QPushButton#aboutButton {
 }
 
 QPushButton:hover {
-    background-color: #221F3E;
-    color: #F5F3FF;
+    background-color: #24294A;
+    color: #F8FAFC;
     border: 1px solid #A78BFA;
 }
 
 QPushButton:pressed {
-    background-color: #2F2B54;
-    color: #F5F3FF;
-    border: 1px solid #8555F5;
+    background-color: #313761;
+    color: #F8FAFC;
+    border: 1px solid #8B5CF6;
 }
 
 QPushButton:disabled {
-    background-color: #0B0A18;
+    background-color: #101223;
     color: #94A3B8;
-    border: 1px solid #221F3E;
+    border: 1px solid #24294A;
 }
 
 /* Next / Primary action button */
 QPushButton#nextButton {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #8555F5,
+        stop:0 #8B5CF6,
         stop:1 #A78BFA);
     color: #FFFFFF;
     border: none;
@@ -125,28 +125,28 @@ QPushButton#nextButton:hover {
         stop:0 #A78BFA,
         stop:1 #00D2FF);
     border: 1px solid rgba(167, 139, 250, 0.65);
-    color: #0B0A18;
+    color: #101223;
 }
 
 QPushButton#nextButton:disabled {
-    background: rgba(133, 85, 245, 0.14);
-    color: #524E85;
+    background: rgba(139, 92, 246, 0.14);
+    color: #5B649E;
     border: none;
 }
 
 /* ── Input Fields ── */
 QLineEdit, QSpinBox, QComboBox {
-    background: rgba(17, 16, 34, 0.85);
+    background: rgba(21, 24, 45, 0.85);
     border: 1px solid rgba(167, 139, 250, 0.22);
     border-radius: 8px;
     padding: 7px 12px;
-    color: #F5F3FF;
-    selection-background-color: rgba(133, 85, 245, 0.35);
+    color: #F8FAFC;
+    selection-background-color: rgba(139, 92, 246, 0.35);
 }
 
 QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
-    border: 1px solid #8555F5;
-    background: rgba(22, 20, 43, 0.92);
+    border: 1px solid #8B5CF6;
+    background: rgba(26, 30, 56, 0.92);
 }
 
 QLineEdit:hover, QSpinBox:hover, QComboBox:hover {
@@ -166,26 +166,26 @@ QComboBox::down-arrow {
 }
 
 QComboBox QAbstractItemView {
-    background: #111022;
+    background: #15182D;
     border: 1px solid rgba(167, 139, 250, 0.28);
     border-radius: 8px;
-    selection-background-color: rgba(133, 85, 245, 0.22);
-    selection-color: #F5F3FF;
+    selection-background-color: rgba(139, 92, 246, 0.22);
+    selection-color: #F8FAFC;
     outline: none;
 }
 
 QComboBox QAbstractItemView::item {
     padding: 6px 12px;
-    color: #C4B5FD;
+    color: #CBD5E1;
 }
 
 /* ── Progress Bar ── */
 QProgressBar {
-    background: rgba(17, 16, 34, 0.78);
+    background: rgba(21, 24, 45, 0.78);
     border: 1px solid rgba(167, 139, 250, 0.22);
     border-radius: 8px;
     text-align: center;
-    color: #F5F3FF;
+    color: #F8FAFC;
     font-weight: bold;
     font-size: 9pt;
     min-height: 18px;
@@ -193,7 +193,7 @@ QProgressBar {
 
 QProgressBar::chunk {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #8555F5,
+        stop:0 #8B5CF6,
         stop:0.6 #A78BFA,
         stop:1 #00D2FF);
     border-radius: 7px;
@@ -201,7 +201,7 @@ QProgressBar::chunk {
 
 /* ── Checkboxes & Radio Buttons ── */
 QCheckBox, QRadioButton {
-    color: #C4B5FD;
+    color: #CBD5E1;
     spacing: 8px;
 }
 
@@ -210,7 +210,7 @@ QCheckBox::indicator, QRadioButton::indicator {
     height: 16px;
     border-radius: 4px;
     border: 1px solid rgba(167, 139, 250, 0.35);
-    background: rgba(17, 16, 34, 0.85);
+    background: rgba(21, 24, 45, 0.85);
 }
 
 QRadioButton::indicator {
@@ -222,12 +222,12 @@ QCheckBox::indicator:hover, QRadioButton::indicator:hover {
 }
 
 QCheckBox::indicator:checked {
-    background: #8555F5;
+    background: #8B5CF6;
     border: 1px solid #A78BFA;
 }
 
 QRadioButton::indicator:checked {
-    background: #8555F5;
+    background: #8B5CF6;
     border: 1px solid #A78BFA;
 }
 
@@ -237,7 +237,7 @@ QGroupBox {
     border-radius: 12px;
     margin-top: 14px;
     padding-top: 12px;
-    background: rgba(22, 20, 43, 0.55);
+    background: rgba(26, 30, 56, 0.55);
 }
 
 QGroupBox::title {
@@ -253,7 +253,7 @@ QGroupBox::title {
 /* ── Scrollbars ── */
 QScrollBar:vertical {
     border: none;
-    background: rgba(11, 10, 24, 0.3);
+    background: rgba(16, 18, 35, 0.3);
     width: 6px;
     margin: 0px;
     border-radius: 3px;
@@ -276,7 +276,7 @@ QScrollBar::sub-line:vertical {
 
 QScrollBar:horizontal {
     border: none;
-    background: rgba(11, 10, 24, 0.3);
+    background: rgba(16, 18, 35, 0.3);
     height: 6px;
     border-radius: 3px;
 }
@@ -289,8 +289,8 @@ QScrollBar::handle:horizontal {
 
 /* ── Tooltips ── */
 QToolTip {
-    background: rgba(11, 10, 24, 0.96);
-    color: #F5F3FF;
+    background: rgba(16, 18, 35, 0.96);
+    color: #F8FAFC;
     border: 1px solid rgba(167, 139, 250, 0.35);
     border-radius: 6px;
     padding: 5px 10px;
@@ -299,31 +299,31 @@ QToolTip {
 
 /* ── Tables, Lists, Trees ── */
 QListView, QTreeView, QTableView {
-    background: rgba(17, 16, 34, 0.65);
+    background: rgba(21, 24, 45, 0.65);
     border: 1px solid rgba(167, 139, 250, 0.16);
     border-radius: 10px;
     outline: none;
-    alternate-background-color: rgba(133, 85, 245, 0.04);
+    alternate-background-color: rgba(139, 92, 246, 0.04);
 }
 
 QListView::item, QTreeView::item {
     padding: 5px 8px;
-    color: #C4B5FD;
+    color: #CBD5E1;
     border-radius: 6px;
 }
 
 QListView::item:selected, QTreeView::item:selected {
-    background: rgba(133, 85, 245, 0.22);
-    color: #F5F3FF;
+    background: rgba(139, 92, 246, 0.22);
+    color: #F8FAFC;
 }
 
 QListView::item:hover, QTreeView::item:hover {
-    background: rgba(133, 85, 245, 0.10);
-    color: #F5F3FF;
+    background: rgba(139, 92, 246, 0.10);
+    color: #F8FAFC;
 }
 
 QHeaderView::section {
-    background: rgba(11, 10, 24, 0.85);
+    background: rgba(16, 18, 35, 0.85);
     color: #A78BFA;
     padding: 6px 10px;
     border: none;
@@ -337,11 +337,11 @@ QHeaderView::section {
 QTabWidget::pane {
     border: 1px solid rgba(167, 139, 250, 0.18);
     border-radius: 10px;
-    background: rgba(17, 16, 34, 0.55);
+    background: rgba(21, 24, 45, 0.55);
 }
 
 QTabBar::tab {
-    background: rgba(22, 20, 43, 0.65);
+    background: rgba(26, 30, 56, 0.65);
     border: 1px solid rgba(167, 139, 250, 0.12);
     border-radius: 6px;
     padding: 7px 18px;
@@ -351,15 +351,15 @@ QTabBar::tab {
 }
 
 QTabBar::tab:selected {
-    background: rgba(133, 85, 245, 0.22);
-    color: #F5F3FF;
+    background: rgba(139, 92, 246, 0.22);
+    color: #F8FAFC;
     border-color: rgba(167, 139, 250, 0.45);
     font-weight: bold;
 }
 
 QTabBar::tab:hover {
-    background: rgba(133, 85, 245, 0.10);
-    color: #F5F3FF;
+    background: rgba(139, 92, 246, 0.10);
+    color: #F8FAFC;
 }
 
 /* ── Frame / Panels ── */
@@ -375,11 +375,11 @@ QFrame[frameShape="5"] {
 
 /* ── Spin Box Buttons ── */
 QSpinBox::up-button, QSpinBox::down-button {
-    background: rgba(133, 85, 245, 0.14);
+    background: rgba(139, 92, 246, 0.14);
     border: none;
     width: 16px;
 }
 
 QSpinBox::up-button:hover, QSpinBox::down-button:hover {
-    background: rgba(133, 85, 245, 0.30);
+    background: rgba(139, 92, 246, 0.30);
 }
