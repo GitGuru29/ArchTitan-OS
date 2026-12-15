@@ -374,7 +374,7 @@ Rectangle {
                                         font.family: TitanTheme.monoFamily
                                         font.pixelSize: 12
                                         font.weight: (isSelected || isToday) ? Font.DemiBold : Font.Normal
-                                        color: isSelected ? "#FFFFFF"
+                                        color: isSelected ? TitanTheme.accentFg
                                              : (modelData.inMonth ? TitanTheme.textPrimary : Qt.rgba(0.58, 0.64, 0.72, 0.38))
                                         renderType: Text.NativeRendering
                                     }
@@ -385,7 +385,7 @@ Rectangle {
                                         height: 5
                                         radius: 2.5
                                         visible: hasEv
-                                        color: isSelected ? "#FFFFFF" : TitanTheme.cyan
+                                        color: isSelected ? TitanTheme.accentFg : TitanTheme.cyan
                                     }
                                 }
 
@@ -478,13 +478,13 @@ Rectangle {
                             id: addEvRow
                             anchors.centerIn: parent
                             spacing: 4
-                            TitanIcon { name: root.showForm ? "close" : "plus"; size: 11; color: root.showForm ? TitanTheme.textPrimary : "#FFFFFF" }
+                            TitanIcon { name: root.showForm ? "close" : "plus"; size: 11; color: root.showForm ? TitanTheme.textPrimary : TitanTheme.accentFg }
                             Text {
                                 text: root.showForm ? "Close" : "Add Event"
                                 font.family: TitanTheme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
-                                color: root.showForm ? TitanTheme.textPrimary : "#FFFFFF"
+                                color: root.showForm ? TitanTheme.textPrimary : TitanTheme.accentFg
                                 renderType: Text.NativeRendering
                             }
                         }
@@ -565,7 +565,7 @@ Rectangle {
                                     anchors.centerIn: parent
                                     text: "All Day"
                                     font.family: TitanTheme.fontFamily; font.pixelSize: 10; font.weight: Font.Medium
-                                    color: root.formAllDay ? "#FFFFFF" : TitanTheme.textSecondary
+                                    color: root.formAllDay ? TitanTheme.accentFg : TitanTheme.textSecondary
                                     renderType: Text.NativeRendering
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.formAllDay = true }
@@ -582,7 +582,7 @@ Rectangle {
                                     anchors.centerIn: parent
                                     text: "Time"
                                     font.family: TitanTheme.fontFamily; font.pixelSize: 10; font.weight: Font.Medium
-                                    color: !root.formAllDay ? "#FFFFFF" : TitanTheme.textSecondary
+                                    color: !root.formAllDay ? TitanTheme.accentFg : TitanTheme.textSecondary
                                     renderType: Text.NativeRendering
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.formAllDay = false }
@@ -678,7 +678,7 @@ Rectangle {
                                     font.family: TitanTheme.fontFamily
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
-                                    color: "#FFFFFF"
+                                    color: TitanTheme.accentFg
                                     renderType: Text.NativeRendering
                                 }
                                 MouseArea {

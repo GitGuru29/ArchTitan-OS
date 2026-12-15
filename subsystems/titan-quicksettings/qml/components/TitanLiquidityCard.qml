@@ -259,7 +259,7 @@ Rectangle {
                             font.family: TitanTheme.fontFamily
                             font.pixelSize: TitanTheme.sizeSmall
                             font.weight: isSelected ? Font.DemiBold : Font.Medium
-                            color: isSelected ? "#FFFFFF" : TitanTheme.textPrimary
+                            color: isSelected ? TitanTheme.accentFg : TitanTheme.textPrimary
                             renderType: Text.NativeRendering
                         }
 

@@ -467,7 +467,18 @@ def reload_waybar() -> None:
 
 def main(argv: list[str]) -> int:
     no_reload = "--no-reload" in argv
-    args = [a for a in argv if a != "--no-reload"]
+    css_path = STYLE_CSS
+    args: list[str] = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--no-reload":
+            i += 1
+        elif argv[i] == "--css" and i + 1 < len(argv):
+            css_path = argv[i + 1]
+            i += 2
+        else:
+            args.append(argv[i])
+            i += 1
 
     if args:
         wallpaper = args[0]
@@ -484,14 +495,14 @@ def main(argv: list[str]) -> int:
         log("default wallpaper missing too; nothing to do")
         return 0
 
-    if not os.path.isfile(STYLE_CSS):
-        log(f"{STYLE_CSS} not found; nothing to do")
+    if not os.path.isfile(css_path):
+        log(f"{css_path} not found; nothing to do")
         return 0
 
     palette = build_palette(sample_wallpaper(wallpaper), load_theme())
-    changed = patch_css(STYLE_CSS, palette)
+    changed = patch_css(css_path, palette)
 
-    log(f"{os.path.basename(STYLE_CSS)} {'updated' if changed else 'already current'}")
+    log(f"{os.path.basename(css_path)} {'updated' if changed else 'already current'}")
     if changed and not no_reload:
         reload_waybar()
 

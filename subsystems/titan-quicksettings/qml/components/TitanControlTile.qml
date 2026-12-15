@@ -99,7 +99,7 @@ Rectangle {
             Layout.preferredHeight: 22
             name: root.iconName
             size: 21
-            color: root.active ? "#FFFFFF" : TitanTheme.violetBright
+            color: root.active ? TitanTheme.onGradControl : TitanTheme.violetBright
         }
 
         // Control name + current state
@@ -113,7 +113,7 @@ Rectangle {
                 font.family: TitanTheme.fontFamily
                 font.pixelSize: TitanTheme.sizeHeading
                 font.weight: Font.DemiBold
-                color: root.active ? "#FFFFFF" : TitanTheme.textPrimary
+                color: root.active ? TitanTheme.onGradControl : TitanTheme.textPrimary
                 elide: Text.ElideRight
                 renderType: Text.NativeRendering
             }
@@ -123,7 +123,7 @@ Rectangle {
                 text: root.busy ? "Updating..." : root.subtitle
                 font.family: TitanTheme.fontFamily
                 font.pixelSize: TitanTheme.sizeSmall
-                color: root.active ? Qt.rgba(1, 1, 1, 0.82) : TitanTheme.textMuted
+                color: root.active ? Qt.rgba(TitanTheme.onGradControl.r, TitanTheme.onGradControl.g, TitanTheme.onGradControl.b, 0.82) : TitanTheme.textMuted
                 elide: Text.ElideRight
                 renderType: Text.NativeRendering
             }
@@ -141,7 +141,7 @@ Rectangle {
                 anchors.centerIn: parent
                 name: "chevron-right"
                 size: 13
-                color: root.active ? Qt.rgba(1, 1, 1, 0.85) : TitanTheme.textMuted
+                color: root.active ? Qt.rgba(TitanTheme.onGradControl.r, TitanTheme.onGradControl.g, TitanTheme.onGradControl.b, 0.85) : TitanTheme.textMuted
             }
 
             MouseArea {

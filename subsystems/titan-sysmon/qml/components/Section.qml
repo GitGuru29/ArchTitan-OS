@@ -16,24 +16,24 @@ Rectangle {
     property color  accentColor: TitanTheme.accent
     property bool   liquidGlass: true
     property real   glassAlpha: 0.45
+    property bool   clickable: false
+    signal clicked()
 
     default property alias content: body.data
 
     color: root.liquidGlass
-           ? (TitanTheme.isDark
-              ? TitanTheme.alphaColor(TitanTheme.surface0, Math.max(0.20, root.glassAlpha * 0.48))
-              : TitanTheme.alphaColor(TitanTheme.base, Math.max(0.32, root.glassAlpha * 0.56)))
+           ? TitanTheme.bgCard
            : (TitanTheme.isDark
               ? TitanTheme.alphaColor(TitanTheme.surface0, 0.72)
               : TitanTheme.alphaColor(TitanTheme.base, 0.92))
 
     radius: Tokens.radiusLg
     border.width: 1
-    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, root.liquidGlass ? (TitanTheme.isDark ? 0.10 : 0.24) : (TitanTheme.isDark ? 0.08 : 0.12))
+    border.color: (root.clickable && sectionMa.containsMouse) ? TitanTheme.borderHover : TitanTheme.borderCard
     clip: true
 
     implicitWidth: 0
-    implicitHeight: layout.implicitHeight + (Tokens.space4 * 2)
+    implicitHeight: layout.implicitHeight + (Tokens.sp12 * 2)
     Layout.fillWidth: true
     Layout.minimumWidth: 0
 
@@ -46,9 +46,19 @@ Rectangle {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.textHigh, root.liquidGlass ? 0.16 : 0.09) }
+            GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.borderTopSpec, root.liquidGlass ? 0.55 : 0.25) }
             GradientStop { position: 1.0; color: "transparent" }
         }
+    }
+
+    MouseArea {
+        id: sectionMa
+        anchors.fill: parent
+        enabled: root.clickable
+        visible: root.clickable
+        hoverEnabled: root.clickable
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
     }
 
     ColumnLayout {
@@ -57,7 +67,7 @@ Rectangle {
             left: parent.left
             right: parent.right
             top: parent.top
-            margins: Tokens.space4
+            margins: Tokens.sp12
         }
         spacing: 10
 

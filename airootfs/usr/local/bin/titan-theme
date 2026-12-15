@@ -956,14 +956,87 @@ def notify(title: str, body: str) -> None:
 
 # ── Commands ─────────────────────────────────────────────────────────────────
 
+def _gsettings_set_if_changed(schema: str, key: str, value: str) -> None:
+    """Only invoke gsettings set when the value actually changed (avoids extra GTK3/Waybar redraws)."""
+    if not shutil.which("gsettings"):
+        return
+    try:
+        cur = subprocess.run(
+            ["gsettings", "get", schema, key],
+            capture_output=True, text=True, timeout=0.5,
+        )
+        if cur.returncode == 0 and cur.stdout.strip().strip("'\"") == value:
+            return
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    run_quiet(["gsettings", "set", schema, key, value], timeout=1.0)
+
+
+def _sync_waybar_css_atomic(theme: dict) -> None:
+    """Update both the titan-theme marker block AND @titan-adapt tokens in ONE atomic replace.
+
+    Waybar uses `reload_style_on_change: true`; writing style.css twice (first for
+    @define-color, then 500ms later for @titan-adapt) causes a visible two-phase
+    shattered/laggy repaint when switching between Dark and Light mode.
+    """
+    try:
+        with open(WAYBAR_CSS, "r", encoding="utf-8") as fh:
+            original = fh.read()
+    except OSError as exc:
+        log(f"skip {WAYBAR_CSS}: {exc}")
+        return
+
+    body = waybar_body(theme)
+    i = original.find(CSS_BEGIN)
+    j = original.find(CSS_END, i + len(CSS_BEGIN)) if i >= 0 else -1
+    if i >= 0 and j >= 0:
+        staged = original[:i] + CSS_BEGIN + "\n" + body + "\n" + CSS_END + original[j + len(CSS_END):]
+    else:
+        log(f"warning: markers not found in {WAYBAR_CSS}; leaving marker block alone")
+        staged = original
+
+    stage_path = os.path.join(os.path.dirname(WAYBAR_CSS), ".style.css.stage")
+    try:
+        with open(stage_path, "w", encoding="utf-8") as fh:
+            fh.write(staged)
+        os.chmod(stage_path, 0o644)
+
+        # Apply wallpaper-adaptive @titan-adapt tokens onto the hidden staging file
+        # so Waybar never sees a half-dark / half-light intermediate stylesheet.
+        run_quiet(["titan-waybar-theme", "--no-reload", "--css", stage_path], timeout=2.0)
+
+        with open(stage_path, "r", encoding="utf-8") as fh:
+            final_css = fh.read()
+        if final_css != original:
+            os.replace(stage_path, WAYBAR_CSS)
+        else:
+            os.unlink(stage_path)
+    except OSError as exc:
+        log(f"waybar atomic sync failed: {exc}")
+        try:
+            os.unlink(stage_path)
+        except OSError:
+            pass
+
+
 def cmd_apply() -> None:
     """Startup/sync pass: bring every non-Qt seam to the active theme."""
     theme = read_state()
 
     apply_hyprctl(theme)
 
-    # Marker blocks — regenerated verbatim from the palette.
-    replace_block(WAYBAR_CSS, CSS_BEGIN, CSS_END, waybar_body(theme))
+    # Sync GTK portal gsettings BEFORE the single atomic Waybar CSS swap,
+    # skipping keys that are already at the target value.
+    scheme = "prefer-dark" if theme["isDark"] else "prefer-light"
+    gtk_theme = "adw-gtk3-dark" if theme["isDark"] else "adw-gtk3"
+    icon_theme = "Papirus-Dark" if theme["isDark"] else "Papirus"
+    _gsettings_set_if_changed("org.gnome.desktop.interface", "color-scheme", scheme)
+    _gsettings_set_if_changed("org.gnome.desktop.interface", "gtk-theme", gtk_theme)
+    _gsettings_set_if_changed("org.gnome.desktop.interface", "icon-theme", icon_theme)
+    _gsettings_set_if_changed("org.gnome.desktop.interface", "font-name", "Inter 11")
+
+    # Single atomic Waybar CSS update (marker block + @titan-adapt combined).
+    _sync_waybar_css_atomic(theme)
     # If running interactively in dev/source tree (not a sandboxed XDG_CONFIG_HOME run),
     # keep repo waybar css in sync across all profile trees.
     if not os.environ.get("XDG_CONFIG_HOME"):
@@ -993,17 +1066,6 @@ def cmd_apply() -> None:
     patch_qtct(QT5CT_CONF, QT5CT_ACTIVE_SCHEME, theme)
     patch_qtct(QT6CT_CONF, QT6CT_ACTIVE_SCHEME, theme)
 
-    # Sync GTK portal gsettings
-    scheme = "prefer-dark" if theme["isDark"] else "prefer-light"
-    gtk_theme = "adw-gtk3-dark" if theme["isDark"] else "adw-gtk3"
-    icon_theme = "Papirus-Dark" if theme["isDark"] else "Papirus"
-    run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme], timeout=1.0)
-    run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", gtk_theme], timeout=1.0)
-    run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icon_theme], timeout=1.0)
-    run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "font-name", "Inter 11"], timeout=1.0)
-
-    # Waybar: theme-driven @titan-adapt repatch (without redundant reload).
-    run_quiet(["titan-waybar-theme", "--no-reload"], timeout=2.0)
     reload_shell()
 
 

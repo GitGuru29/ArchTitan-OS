@@ -254,13 +254,9 @@ void SystemController::setThemeDark(bool dark)
     m_themeSwitching = true;
     m_themeSwitchingTime = QDateTime::currentMSecsSinceEpoch();
 
-    // Switch OS theme via ArchTitan central theme engine
+    // Switch OS theme via ArchTitan central theme engine (titan-theme owns
+    // theme.json, Waybar CSS, and gsettings atomically to avoid double repaints).
     QProcess::startDetached("titan-theme", {"mode", dark ? "dark" : "light"});
-
-    QString scheme = dark ? "prefer-dark" : "prefer-light";
-    QString gtkTheme = dark ? "adw-gtk3-dark" : "adw-gtk3";
-    QProcess::startDetached("gsettings", {"set", "org.gnome.desktop.interface", "color-scheme", scheme});
-    QProcess::startDetached("gsettings", {"set", "org.gnome.desktop.interface", "gtk-theme", gtkTheme});
 
     QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
     QSettings settings(cfgDir + "/archtitan/settings.ini", QSettings::IniFormat);

@@ -88,10 +88,10 @@ void ThemeBackend::computeDerivedColors()
     const QColor s1 = surface1();
     const QColor d = danger();
 
-    // True Spatial Glass translucency so Hyprland GPU blur & wallpaper color breathe through
+    // True Spatial Glass translucency with guaranteed text legibility over any wallpaper
     m_panelAlpha = m_isDark
-        ? std::clamp(0.64 + m_glassOpacity * 0.24, 0.66, 0.88)
-        : std::clamp(0.70 + m_glassOpacity * 0.22, 0.72, 0.92);
+        ? std::clamp(0.70 + m_glassOpacity * 0.22, 0.72, 0.90)
+        : std::clamp(0.76 + m_glassOpacity * 0.18, 0.78, 0.94);
     m_accentFg = computeAccentFg(a);
     m_accentLight = lighterColor(a, 1.22);
 
@@ -136,12 +136,12 @@ void ThemeBackend::computeDerivedColors()
                                 : QColor(0xFF, 0xFF, 0xFF, 150);
     m_bgCard         = m_isDark ? QColor(std::min(255, s0.red() + 10),
                                          std::min(255, s0.green() + 12),
-                                         std::min(255, s0.blue() + 18), 145)
-                                : QColor(255, 255, 255, 214);
+                                         std::min(255, s0.blue() + 18), 178)
+                                : QColor(255, 255, 255, 228);
     m_bgCardHover    = m_isDark ? QColor(std::min(255, s0.red() + 22),
                                          std::min(255, s0.green() + 24),
-                                         std::min(255, s0.blue() + 32), 173)
-                                : QColor(255, 255, 255, 238);
+                                         std::min(255, s0.blue() + 32), 204)
+                                : QColor(255, 255, 255, 244);
     m_bgCardPressed  = m_isDark ? QColor(std::min(255, s1.red() + 18),
                                          std::min(255, s1.green() + 20),
                                          std::min(255, s1.blue() + 28), 194)

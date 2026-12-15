@@ -71,10 +71,10 @@ Rectangle {
                     id: addRow
                     anchors.centerIn: parent
                     spacing: 4
-                    TitanIcon { name: "plus"; size: 11; color: "#FFFFFF" }
+                    TitanIcon { name: "plus"; size: 11; color: TitanTheme.accentFg }
                     Text {
                         text: "Add" + (root.hiddenKeys.length > 0 ? (" (" + root.hiddenKeys.length + ")") : "")
-                        font.family: TitanTheme.fontFamily; font.pixelSize: 11; font.weight: Font.Medium; color: "#FFFFFF"
+                        font.family: TitanTheme.fontFamily; font.pixelSize: 11; font.weight: Font.Medium; color: TitanTheme.accentFg
                         renderType: Text.NativeRendering
                     }
                 }
@@ -138,7 +138,7 @@ Rectangle {
                 radius: 8
                 color: TitanTheme.violet
 
-                Text { anchors.centerIn: parent; text: "Save"; font.family: TitanTheme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold; color: "#FFFFFF"; renderType: Text.NativeRendering }
+                Text { anchors.centerIn: parent; text: "Save"; font.family: TitanTheme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold; color: TitanTheme.accentFg; renderType: Text.NativeRendering }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                     onClicked: {
@@ -193,7 +193,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: root.reducedMot ? "Reduced Motion: On" : "Reduced Motion: Off"
                     font.pixelSize: 11
-                    color: root.reducedMot ? "#FFFFFF" : TitanTheme.textSecondary
+                    color: root.reducedMot ? TitanTheme.accentFg : TitanTheme.textSecondary
                     renderType: Text.NativeRendering
                 }
 

@@ -82,7 +82,7 @@ ColumnLayout {
                 width: 16; height: 16; radius: 8
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.wifiOn ? parent.width - width - 3 : 3
-                color: "#FFFFFF"
+                color: TitanTheme.accentFg
                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             }
 
@@ -163,7 +163,7 @@ ColumnLayout {
                     Layout.preferredHeight: 34
                     radius: 9
                     color: TitanTheme.violet
-                    Text { anchors.centerIn: parent; text: "Connect"; font.pixelSize: 12; font.weight: Font.DemiBold; color: "#FFFFFF" }
+                    Text { anchors.centerIn: parent; text: "Connect"; font.pixelSize: 12; font.weight: Font.DemiBold; color: TitanTheme.accentFg }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: {

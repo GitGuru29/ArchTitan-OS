@@ -205,7 +205,7 @@ Rectangle {
                             font.family: TitanTheme.monoFamily
                             font.pixelSize: 10
                             font.weight: (isSelected || isToday) ? Font.DemiBold : Font.Normal
-                            color: isSelected ? "#FFFFFF"
+                            color: isSelected ? TitanTheme.accentFg
                                  : (modelData.inMonth ? TitanTheme.textPrimary : Qt.rgba(0.58, 0.64, 0.72, 0.34))
                             renderType: Text.NativeRendering
                         }
@@ -219,7 +219,7 @@ Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 1.5
-                            color: isSelected ? "#FFFFFF" : TitanTheme.cyan
+                            color: isSelected ? TitanTheme.accentFg : TitanTheme.cyan
                         }
 
                         MouseArea {
@@ -284,7 +284,7 @@ Rectangle {
                         font.family: TitanTheme.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
-                        color: addMa.containsMouse ? "#FFFFFF" : TitanTheme.violetBright
+                        color: addMa.containsMouse ? TitanTheme.accentFg : TitanTheme.violetBright
                         renderType: Text.NativeRendering
                     }
                     MouseArea {

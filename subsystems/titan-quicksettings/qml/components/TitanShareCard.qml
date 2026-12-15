@@ -293,7 +293,7 @@ Rectangle {
                     Layout.preferredHeight: 24
                     radius: 7
                     color: TitanTheme.violet
-                    Text { anchors.centerIn: parent; text: "Send"; font.pixelSize: 11; font.weight: Font.DemiBold; color: "#FFFFFF" }
+                    Text { anchors.centerIn: parent; text: "Send"; font.pixelSize: 11; font.weight: Font.DemiBold; color: TitanTheme.accentFg }
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor

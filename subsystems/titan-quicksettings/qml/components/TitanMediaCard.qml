@@ -272,7 +272,7 @@ Rectangle {
                     anchors.horizontalCenterOffset: root.isPlaying ? 0 : 1
                     name: root.isPlaying ? "pause" : "play"
                     size: 15
-                    color: "#FFFFFF"
+                    color: TitanTheme.onGradControl
                     filled: true
                 }
 

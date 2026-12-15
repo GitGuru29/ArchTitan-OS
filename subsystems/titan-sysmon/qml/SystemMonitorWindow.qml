@@ -38,7 +38,7 @@ Window {
                                         ? AppearanceSettings.glassmorphism
                                         : true
     readonly property real glassAlpha: liquidGlass
-                                       ? Math.max(0.36, Math.min(0.88, TitanTheme.glassOpacity * 1.15))
+                                       ? TitanTheme.panelAlpha
                                        : 0.96
 
     function openPanel() {
@@ -159,8 +159,8 @@ Window {
                 radius: glassCard.radius
                 visible: root.liquidGlass
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.08 : 0.34) }
-                    GradientStop { position: 0.18; color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.02 : 0.08) }
+                    GradientStop { position: 0.0; color: TitanTheme.bgPanelTopTint }
+                    GradientStop { position: 0.28; color: "transparent" }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -182,12 +182,8 @@ Window {
                 color: "transparent"
                 border.width: 1
                 border.color: root.liquidGlass
-                              ? (TitanTheme.isDark
-                                 ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.20)
-                                 : TitanTheme.alphaColor(TitanTheme.textHigh, 0.65))
-                              : (TitanTheme.isDark
-                                 ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
-                                 : TitanTheme.borderStrong)
+                              ? TitanTheme.borderPanel
+                              : TitanTheme.borderStrong
                 z: 20
             }
 
@@ -216,7 +212,7 @@ Window {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.textHigh, root.liquidGlass ? 0.34 : 0.16) }
+                    GradientStop { position: 0.5; color: TitanTheme.alphaColor(TitanTheme.borderTopSpec, root.liquidGlass ? 0.72 : 0.32) }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -741,6 +737,8 @@ Window {
                             accentColor: sysmon.thmAvailable ? TitanTheme.accent : TitanTheme.textLow
                             liquidGlass: root.liquidGlass
                             glassAlpha: root.glassAlpha
+                            clickable: true
+                            onClicked: root.activeTab = 2
                             subtitle: sysmon.thmAvailable ? (sysmon.thmActiveWorkloads + " active ›") : "offline"
 
                             RowLayout {
@@ -791,12 +789,6 @@ Window {
                                 color: TitanTheme.textLow
                                 font.family: TitanTheme.fontFamily
                                 font.pixelSize: 10
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.activeTab = 2
                             }
                         }
                     }

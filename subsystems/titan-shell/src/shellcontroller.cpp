@@ -4,6 +4,7 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <QProcess>
+#include <QDateTime>
 #include <LayerShellQt/window.h>
 #include <iostream>
 
@@ -346,6 +347,21 @@ void ShellController::registerSysmonWindow(QObject *obj)
         window->setWidth(panelWidth);
         window->setHeight(targetHeight);
     }
+
+    // Dismiss on click-away (layer surface only focuses after click; arm on activation
+    // and close on the first deactivation after a short grace period for mapping flicker).
+    QObject::connect(window, &QQuickWindow::activeChanged, window, [window]() {
+        constexpr qint64 graceMs = 400;
+        if (window->isActive()) {
+            window->setProperty("titanFocusArmedAt", QDateTime::currentMSecsSinceEpoch());
+            return;
+        }
+        const qint64 armedAt = window->property("titanFocusArmedAt").toLongLong();
+        if (armedAt > 0 && QDateTime::currentMSecsSinceEpoch() - armedAt >= graceMs) {
+            window->setProperty("titanFocusArmedAt", QVariant(0));
+            QMetaObject::invokeMethod(window, "closePanel");
+        }
+    });
 }
 
 void ShellController::registerMenuWindow(QObject *obj)
