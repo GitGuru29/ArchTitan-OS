@@ -16,18 +16,18 @@ Rectangle {
     property bool simulateMusic: false
     property bool is24Hour: (typeof config !== "undefined" && config.clockFormat === "12h") ? false : true
 
-    // ── TDL 3.0 tokens — ArchTitan Signature (Obsidian-Indigo + Electric Violet)
+    // ── TDL 3.0 tokens — ArchTitan Spatial Obsidian (Electric Violet + Laser Cyan)
     // SDDM is pre-login, so the shipped flagship palette is inlined here;
     // colour-lint keeps these on-palette with every other surface.
-    readonly property color tdlCrust   : "#0B0A18"
-    readonly property color tdlMantle  : "#111022"
-    readonly property color tdlBase    : "#16142B"
-    readonly property color tdlSurface0: "#221F3E"
-    readonly property color tdlSurface1: "#2F2B54"
-    readonly property color tdlSurface3: "#524E85"
-    readonly property color tdlTextHigh: "#F5F3FF"
+    readonly property color tdlCrust   : "#101223"
+    readonly property color tdlMantle  : "#15182D"
+    readonly property color tdlBase    : "#1A1E38"
+    readonly property color tdlSurface0: "#24294A"
+    readonly property color tdlSurface1: "#313761"
+    readonly property color tdlSurface3: "#5B649E"
+    readonly property color tdlTextHigh: "#F8FAFC"
     readonly property color tdlTextLow : "#94A3B8"
-    readonly property color tdlAccent  : "#8555F5"
+    readonly property color tdlAccent  : "#8B5CF6"
     readonly property color tdlDanger  : "#F43F5E"
 
     // ── Background Atmosphere & Haze ─────────────────────────────────
@@ -98,9 +98,9 @@ Rectangle {
         width: 350
         height: 320
         radius: 16
-        color: Qt.rgba(tdlBase.r, tdlBase.g, tdlBase.b, 0.78)
+        color: Qt.rgba(tdlBase.r, tdlBase.g, tdlBase.b, 0.74)
         border.width: 1
-        border.color: Qt.rgba(tdlAccent.r, tdlAccent.g, tdlAccent.b, 0.28)
+        border.color: Qt.rgba(1, 1, 1, 0.22)
 
         Column {
             anchors.fill: parent
