@@ -5,6 +5,7 @@ import QtQuick.Layouts
 
 import "components"
 import "style"
+import "qrc:/ui"
 
 /**
  * QuickSettingsWindow — ArchTitan OS Control Center (v3.4-R1).
