@@ -96,14 +96,11 @@ end
 -- Bind each action chord exactly ONCE. Hyprland resolves key names case-insensitively
 -- and by keycode, so "space"/"Space" and "Tab"/"tab"/"ISO_Left_Tab" all match
 -- the same physical key. Binding more than one variant runs the command twice
--- and `--toggle` closes the window it just opened. The
--- searchToggleReleaseInterrupt binds below are release guards, not actions.
+-- and `--toggle` closes the window it just opened.
 superBind(mainMod .. " + Space", hl.dsp.exec_cmd("titan-spotlight --toggle"))  -- Super+Space: Titan Spotlight (only binding)
--- Suppress Quickshell's bare-Super release toggle, otherwise the overview
--- opened here is closed again as soon as Super is released.
-hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:searchToggleReleaseInterrupt"), { description = "Shell: Keep overview open on Super release" })
--- Route through the wrapper: it starts Quickshell if needed and falls back to
--- its IPC handler when a global shortcut handler is unavailable.
+-- Super+Tab toggles the native titan-shell overview through the wrapper.
+-- Keep exactly ONE bind here: a second direct titan-shell --workspace-hud bind
+-- toggles the panel twice and makes the shortcut appear dead.
 superBind(mainMod .. " + Tab", hl.dsp.exec_cmd("titan-workspace-hud --toggle"), { description = "Shell: Toggle overview" })
 hl.bind(mainMod .. " + D", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Window: Maximize" })
 superBind(mainMod .. " + slash", hl.dsp.exec_cmd("titan-menu --toggle"))        -- Help & Shortcuts Cheat Sheet (Super+/)
@@ -479,10 +476,9 @@ hl.layer_rule({ match = { namespace = "quickshell:overview" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:mediaControls" }, ignore_alpha = 1 })
 hl.layer_rule({ match = { namespace = "quickshell:popup" }, ignore_alpha = 1 })
 
--- Host Quickshell Media Controls -- SUPER+M toggle
--- Same release guard for the media chord.
-hl.bind(mainMod .. " + M", hl.dsp.global("quickshell:searchToggleReleaseInterrupt"), { description = "Shell: Keep media controls clean on Super release" })
--- Same wrapper approach for media controls (IPC-first, global fallback).
+-- Super+M toggles the native titan-shell media HUD through the wrapper.
+-- Keep exactly ONE bind here: a second direct titan-shell --media-toggle bind
+-- toggles the panel twice and makes the shortcut appear dead.
 superBind(mainMod .. " + M", hl.dsp.exec_cmd("titan-media-hud --toggle"), { description = "Shell: Toggle media controls" })
 -- Media keys & shortcuts (Matched to Host OS)
 hl.bind(mainMod .. " + ALT + P", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play/pause media" })
