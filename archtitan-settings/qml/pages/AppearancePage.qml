@@ -7,7 +7,17 @@ import ArchTitanSettings
 ScrollView {
     id: root
     contentWidth: -1
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
     ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+    Component.onCompleted: {
+        if (contentItem) {
+            contentItem.boundsBehavior = Flickable.StopAtBounds
+            contentItem.pixelAligned = true
+            contentItem.flickDeceleration = 3200
+            contentItem.maximumFlickVelocity = 2600
+        }
+    }
 
     property color textHigh:  TitanTheme.textHigh
     property color textMid:   TitanTheme.textMid
@@ -228,118 +238,114 @@ ScrollView {
                 }
             }
 
-            ScrollView {
+            ListView {
+                id: themeListView
                 Layout.fillWidth: true
                 implicitHeight: 124
-                contentWidth: themeRow.implicitWidth
-                contentHeight: 124
-                ScrollBar.horizontal.policy: ScrollBar.AsNeeded
-                ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+                orientation: ListView.Horizontal
+                spacing: 12
                 clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.HorizontalFlick
+                ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                RowLayout {
-                    id: themeRow
-                    spacing: 12
+                readonly property var defaultThemes: [
+                    { id: "archtitan",       name: "Spatial Obsidian",       accent: "#8B5CF6", wallpaper: "/usr/share/backgrounds/archtitan/wallpaper.png", base: "#15182E" },
+                    { id: "archtitan-light", name: "Spatial Daylight Frost", accent: "#7C3AED", wallpaper: "/usr/share/backgrounds/archtitan/wallpaper.png", base: "#F6F9FF" },
+                    { id: "mocha",           name: "Catppuccin Mocha",       accent: "#89B4FA", wallpaper: "/usr/share/backgrounds/archtitan/titan-mocha.jpg", base: "#1E1E2E" },
+                    { id: "tokyonight",      name: "Tokyo Night",            accent: "#7AA2F7", wallpaper: "/usr/share/backgrounds/archtitan/titan-tokyonight.jpg", base: "#24283B" },
+                    { id: "dracula",         name: "Dracula",                accent: "#BD93F9", wallpaper: "/usr/share/backgrounds/archtitan/titan-dracula.jpg", base: "#282A36" },
+                    { id: "gruvbox",         name: "Gruvbox",                accent: "#83A598", wallpaper: "/usr/share/backgrounds/archtitan/titan-gruvbox.jpg", base: "#282828" },
+                    { id: "everforest",      name: "Everforest",             accent: "#A7C080", wallpaper: "/usr/share/backgrounds/archtitan/titan-everforest.jpg", base: "#2D353B" },
+                    { id: "kanagawa",        name: "Kanagawa",               accent: "#7E9CD8", wallpaper: "/usr/share/backgrounds/archtitan/titan-kanagawa.jpg", base: "#1F1F28" },
+                    { id: "rosepine",        name: "Rosé Pine",              accent: "#C4A7E7", wallpaper: "/usr/share/backgrounds/archtitan/titan-rosepine.jpg", base: "#1F1D2E" },
+                    { id: "nord",            name: "Nord",                   accent: "#88C0D0", wallpaper: "/usr/share/backgrounds/archtitan/1-nord.png", base: "#3B4252" },
+                    { id: "latte",           name: "Catppuccin Latte",       accent: "#1E66F5", wallpaper: "/usr/share/backgrounds/archtitan/titan-latte.jpg", base: "#EFF1F5" },
+                    { id: "custom",          name: "ArchTitan Custom",       accent: "#00D2FF", wallpaper: "/usr/share/backgrounds/archtitan/titan-custom.jpg", base: "#1A1D27" }
+                ]
 
-                    readonly property var defaultThemes: [
-                        { id: "archtitan",       name: "Spatial Obsidian",       accent: "#8B5CF6", wallpaper: "/usr/share/backgrounds/archtitan/wallpaper.png", base: "#15182E" },
-                        { id: "archtitan-light", name: "Spatial Daylight Frost", accent: "#7C3AED", wallpaper: "/usr/share/backgrounds/archtitan/wallpaper.png", base: "#F6F9FF" },
-                        { id: "mocha",           name: "Catppuccin Mocha",       accent: "#89B4FA", wallpaper: "/usr/share/backgrounds/archtitan/titan-mocha.jpg", base: "#1E1E2E" },
-                        { id: "tokyonight",      name: "Tokyo Night",            accent: "#7AA2F7", wallpaper: "/usr/share/backgrounds/archtitan/titan-tokyonight.jpg", base: "#24283B" },
-                        { id: "dracula",         name: "Dracula",                accent: "#BD93F9", wallpaper: "/usr/share/backgrounds/archtitan/titan-dracula.jpg", base: "#282A36" },
-                        { id: "gruvbox",         name: "Gruvbox",                accent: "#83A598", wallpaper: "/usr/share/backgrounds/archtitan/titan-gruvbox.jpg", base: "#282828" },
-                        { id: "everforest",      name: "Everforest",             accent: "#A7C080", wallpaper: "/usr/share/backgrounds/archtitan/titan-everforest.jpg", base: "#2D353B" },
-                        { id: "kanagawa",        name: "Kanagawa",               accent: "#7E9CD8", wallpaper: "/usr/share/backgrounds/archtitan/titan-kanagawa.jpg", base: "#1F1F28" },
-                        { id: "rosepine",        name: "Rosé Pine",              accent: "#C4A7E7", wallpaper: "/usr/share/backgrounds/archtitan/titan-rosepine.jpg", base: "#1F1D2E" },
-                        { id: "nord",            name: "Nord",                   accent: "#88C0D0", wallpaper: "/usr/share/backgrounds/archtitan/1-nord.png", base: "#3B4252" },
-                        { id: "latte",           name: "Catppuccin Latte",       accent: "#1E66F5", wallpaper: "/usr/share/backgrounds/archtitan/titan-latte.jpg", base: "#EFF1F5" },
-                        { id: "custom",          name: "ArchTitan Custom",       accent: "#00D2FF", wallpaper: "/usr/share/backgrounds/archtitan/titan-custom.jpg", base: "#1A1D27" }
-                    ]
+                model: (SettingsBackend.installedThemes && SettingsBackend.installedThemes.length > 0)
+                       ? SettingsBackend.installedThemes
+                       : themeListView.defaultThemes
 
-                    Repeater {
-                        model: (SettingsBackend.installedThemes && SettingsBackend.installedThemes.length > 0)
-                               ? SettingsBackend.installedThemes
-                               : themeRow.defaultThemes
+                delegate: Rectangle {
+                    required property var modelData
+                    width: 148
+                    height: 114
+                    radius: 10
+                    color: globalBg3
+                    border.width: SettingsBackend.currentThemeId === modelData.id ? 2 : 1
+                    border.color: SettingsBackend.currentThemeId === modelData.id
+                                  ? root.accent : globalBorder0
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
 
-                        delegate: Rectangle {
-                            width: 148
-                            height: 114
-                            radius: 10
-                            color: globalBg3
-                            border.width: SettingsBackend.currentThemeId === modelData.id ? 2 : 1
-                            border.color: SettingsBackend.currentThemeId === modelData.id
-                                          ? root.accent : globalBorder0
-                            Behavior on border.color { ColorAnimation { duration: 150 } }
+                    ColumnLayout {
+                        anchors { fill: parent; margins: 8 }
+                        spacing: 6
 
-                            ColumnLayout {
-                                anchors { fill: parent; margins: 8 }
-                                spacing: 6
+                        // Mini wallpaper / theme preview
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 58
+                            radius: 6
+                            clip: true
+                            color: modelData.base || "#1A1D27"
+                            border.width: 1; border.color: globalBorder0
 
-                                // Mini wallpaper / theme preview
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    height: 58
-                                    radius: 6
-                                    clip: true
-                                    color: modelData.base || "#1A1D27"
-                                    border.width: 1; border.color: globalBorder0
+                            Image {
+                                anchors.fill: parent
+                                source: modelData.wallpaper ? "file://" + modelData.wallpaper : ""
+                                sourceSize: Qt.size(264, 116)
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                cache: true
+                                smooth: true
+                                opacity: 0.95
+                            }
 
-                                    Image {
-                                        anchors.fill: parent
-                                        source: modelData.wallpaper ? "file://" + modelData.wallpaper : ""
-                                        sourceSize: Qt.size(264, 116)
-                                        fillMode: Image.PreserveAspectCrop
-                                        asynchronous: true
-                                        cache: false
-                                        smooth: true
-                                        opacity: 0.95
-                                    }
+                            // Accent color indicator pip
+                            Rectangle {
+                                anchors { right: parent.right; top: parent.top; margins: 5 }
+                                width: 12; height: 12; radius: 6
+                                color: modelData.accent || root.accent
+                                border.width: 1.5; border.color: "#FFFFFF"
+                            }
 
-                                    // Accent color indicator pip
-                                    Rectangle {
-                                        anchors { right: parent.right; top: parent.top; margins: 5 }
-                                        width: 12; height: 12; radius: 6
-                                        color: modelData.accent || root.accent
-                                        border.width: 1.5; border.color: "#FFFFFF"
-                                    }
-
-                                    // Active checkmark badge
-                                    Rectangle {
-                                        visible: SettingsBackend.currentThemeId === modelData.id
-                                        anchors { left: parent.left; top: parent.top; margins: 5 }
-                                        width: 18; height: 18; radius: 9
-                                        color: root.accent
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "\uf00c"
-                                            font.pixelSize: 10
-                                            color: "#FFFFFF"
-                                        }
-                                    }
-                                }
+                            // Active checkmark badge
+                            Rectangle {
+                                visible: SettingsBackend.currentThemeId === modelData.id
+                                anchors { left: parent.left; top: parent.top; margins: 5 }
+                                width: 18; height: 18; radius: 9
+                                color: root.accent
 
                                 Text {
-                                    text: modelData.name
-                                    Layout.alignment: Qt.AlignHCenter
-                                    Layout.fillWidth: true
-                                    horizontalAlignment: Text.AlignHCenter
-                                    elide: Text.ElideRight
-                                    font { pixelSize: 11; family: "Inter" }
-                                    font.weight: SettingsBackend.currentThemeId === modelData.id ? Font.DemiBold : Font.Normal
-                                    color: SettingsBackend.currentThemeId === modelData.id ? root.textHigh : root.textMid
+                                    anchors.centerIn: parent
+                                    text: "\uf00c"
+                                    font.pixelSize: 10
+                                    color: "#FFFFFF"
                                 }
                             }
+                        }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    SettingsBackend.applyThemeTemplate(modelData.id);
-                                    WallpaperManager.refresh();
-                                }
-                            }
+                        Text {
+                            text: modelData.name
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            font { pixelSize: 11; family: "Inter" }
+                            font.weight: SettingsBackend.currentThemeId === modelData.id ? Font.DemiBold : Font.Normal
+                            color: SettingsBackend.currentThemeId === modelData.id ? root.textHigh : root.textMid
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            SettingsBackend.applyThemeTemplate(modelData.id);
+                            WallpaperManager.refresh();
                         }
                     }
                 }
@@ -410,7 +416,7 @@ ScrollView {
                         sourceSize: Qt.size(260, 168)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        cache: false
+                        cache: true
                         smooth: true
                     }
 

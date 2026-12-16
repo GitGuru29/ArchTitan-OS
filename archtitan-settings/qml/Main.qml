@@ -86,17 +86,6 @@ ApplicationWindow {
             }
         }
 
-        // Crisp 1px top specular highlight
-        Rectangle {
-            anchors {
-                left: parent.left; right: parent.right; top: parent.top
-                leftMargin: parent.radius; rightMargin: parent.radius; topMargin: 1
-            }
-            height: 1
-            color: TitanTheme.borderTopSpec
-            opacity: 0.85
-        }
-
         ColumnLayout {
             anchors.fill: parent
             spacing: 0
@@ -196,12 +185,6 @@ ApplicationWindow {
             }
 
             // ── Body: Spatial Glass sidebar + airy content surface ───
-            Rectangle {
-                Layout.fillWidth: true
-                height: 1
-                color: TitanTheme.divider
-            }
-
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -237,16 +220,16 @@ ApplicationWindow {
                                 width: 34; height: 34
                                 radius: 10
                                 color: brandHover.containsMouse ? TitanTheme.bgCardHover : TitanTheme.bgCard
-                                border.width: 1
-                                border.color: TitanTheme.borderCard
+                                border.width: 0
                                 Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
 
                                 Image {
                                     anchors.centerIn: parent
-                                    width: 22; height: 22
+                                    width: 24; height: 24
                                     source: "qrc:/ArchTitanSettings/assets/icons/LOGO.png"
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
+                                    mipmap: true
                                 }
                                 MouseArea {
                                     id: brandHover
@@ -344,13 +327,6 @@ ApplicationWindow {
 
                         Item { Layout.fillHeight: true }
                     }
-                }
-
-                // Hairline glass divider between sidebar and content
-                Rectangle {
-                    Layout.fillHeight: true
-                    width: 1
-                    color: TitanTheme.divider
                 }
 
                 // Airy Spatial Glass content pane (no nested opaque outer box)

@@ -7,7 +7,17 @@ import ArchTitanSettings
 ScrollView {
     id: root
     contentWidth: -1
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
     ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+    Component.onCompleted: {
+        if (contentItem) {
+            contentItem.boundsBehavior = Flickable.StopAtBounds
+            contentItem.pixelAligned = true
+            contentItem.flickDeceleration = 3200
+            contentItem.maximumFlickVelocity = 2600
+        }
+    }
 
     property color textHigh: TitanTheme.textHigh
     property color textMid:  TitanTheme.textMid
@@ -238,7 +248,7 @@ ScrollView {
                     RowLayout {
                         spacing: 12
                         TitanSlider {
-                            width: 160; from: 0.5; to: 3.0; stepSize: 0.25
+                            Layout.preferredWidth: 160; from: 0.5; to: 3.0; stepSize: 0.25
                             value: DisplayManager.scaleFactor
                             onMoved: DisplayManager.scaleFactor = value
                             fillColor: root.accent

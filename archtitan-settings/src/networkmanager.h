@@ -5,6 +5,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QTimer>
+#include <atomic>
 
 class NetworkManager : public QObject {
     Q_OBJECT
@@ -89,6 +90,7 @@ public:
     Q_INVOKABLE void forgetNetwork(const QString &ssid);
     Q_INVOKABLE void copyToClipboard(const QString &text);
     Q_INVOKABLE void toggleSpeedTest();
+    Q_INVOKABLE void setPageActive(bool active);
 
 signals:
     void wifiEnabledChanged();
@@ -167,6 +169,8 @@ private:
     QTimer *m_speedTimer = nullptr;
     bool m_isCheckingPing = false;
     bool m_isSpeedTestRunning = false;
+    bool m_pageActive = false;
+    std::atomic<bool> m_isRefreshing{false};
 
     QString formatBytesPerSec(double bytesPerSec) const;
 };

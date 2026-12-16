@@ -2,6 +2,7 @@
 #include <QObject>
 #include <QTimer>
 #include <QProcess>
+#include <atomic>
 
 class AudioBackend : public QObject {
     Q_OBJECT
@@ -19,6 +20,7 @@ class AudioBackend : public QObject {
 
 public:
     explicit AudioBackend(QObject *parent = nullptr);
+    ~AudioBackend() override;
     int masterVolume() const;
     void setMasterVolume(int v);
     bool masterMuted() const;
@@ -32,6 +34,7 @@ public:
     QString activeEqProfile() const;
     void setActiveEqProfile(const QString &profile);
     Q_INVOKABLE void openMixer();
+    Q_INVOKABLE void setVisualizerActive(bool active);
 
     QVariantList customGains() const;
     void setCustomGains(const QVariantList &v);
@@ -66,6 +69,8 @@ private:
     QProcess m_monitorProcess;
     QProcess m_cavaProcess;
     QTimer m_debounceTimer;
+    bool m_visualizerActive = false;
+    std::atomic<bool> m_isSyncing{false};
     int m_masterVolume = 70;
     bool m_masterMuted = false;
     int m_micVolume = 80;
