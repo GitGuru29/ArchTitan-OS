@@ -4,7 +4,11 @@
 
 # Titan Wallpaper Picker
 
-**Titan Wallpaper Picker** is the first-party visual wallpaper management suite in ArchTitan OS. It provides an instantaneous, fluid thumbnail browser for switching desktop backgrounds, paired with a persistence daemon and seamless integration with **Titan Adaptive Wallpaper (TAW)**.
+**Titan Wallpaper Picker** is the first-party visual wallpaper management suite in ArchTitan OS. It provides an instantaneous, fluid 3D Coverflow browser for switching desktop backgrounds, paired with a persistence daemon and seamless integration with **Titan Adaptive Wallpaper (TAW)**.
+
+| Spatial Obsidian (Dark Mode) | Spatial Daylight Frost (Light Mode) |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/wallpaper-picker-dark.png" alt="Wallpaper Picker — Dark Mode" width="100%" /> | <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/wallpaper-picker-light.png" alt="Wallpaper Picker — Light Mode" width="100%" /> |
 
 ---
 
