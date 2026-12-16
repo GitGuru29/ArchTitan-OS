@@ -11,7 +11,14 @@ mkdir -p "$TARGET_DIR"
 
 TIMESTAMP="$(date +'%Y-%m-%d_%H-%M-%S')"
 FILE="${TARGET_DIR}/Screenshot_${TIMESTAMP}.png"
-MODE="${1:---area}"
+if [[ -e "$FILE" ]]; then
+    n=1
+    while [[ -e "${TARGET_DIR}/Screenshot_${TIMESTAMP}_${n}.png" ]]; do
+        ((n++))
+    done
+    FILE="${TARGET_DIR}/Screenshot_${TIMESTAMP}_${n}.png"
+fi
+MODE="${1:---full}"
 
 play_shutter() {
     local snd="/usr/share/sounds/freedesktop/stereo/camera-shutter.oga"
@@ -26,11 +33,13 @@ play_shutter() {
 
 notify_success() {
     local target="$1"
+    local name
+    name="$(basename "$target")"
     notify-send -u low \
         -i "$target" \
         -a "ArchTitan" \
         "Screenshot Captured" \
-        "Saved to ~/Pictures/Screenshots & copied to clipboard" 2>/dev/null || true
+        "Saved ${name} & copied to clipboard" 2>/dev/null || true
 }
 
 case "$MODE" in
@@ -46,6 +55,15 @@ case "$MODE" in
     --full|-f)
         grim "$FILE"
         ;;
+    --monitor|-m)
+        # Grab focused monitor output via hyprctl, falling back to full desktop
+        OUTPUT="$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true) | .name' 2>/dev/null | head -n1 || true)"
+        if [[ -n "$OUTPUT" ]]; then
+            grim -o "$OUTPUT" "$FILE"
+        else
+            grim "$FILE"
+        fi
+        ;;
     --window|-w)
         # Grab active window geometry via hyprctl
         GEOM="$(hyprctl activewindow -j 2>/dev/null | jq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' 2>/dev/null || true)"
@@ -56,13 +74,13 @@ case "$MODE" in
         fi
         ;;
     *)
-        echo "Usage: titan-screenshot [--area|--full|--window]" >&2
+        echo "Usage: titan-screenshot [--full|--area|--window|--monitor]" >&2
         exit 1
         ;;
 esac
 
 if [[ -f "$FILE" ]]; then
-    wl-copy -t image/png < "$FILE" 2>/dev/null || true
+    wl-copy -t image/png < "$FILE" >/dev/null 2>&1 || true
     play_shutter
     notify_success "$FILE"
 fi

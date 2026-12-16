@@ -266,7 +266,8 @@ mindmap
 | <kbd>Super</kbd> + <kbd>E</kbd> | File Manager | Opens Ranger terminal file manager |
 | <kbd>Super</kbd> + <kbd>P</kbd> / <kbd>Fn</kbd> + <kbd>P</kbd> | Power Profile | Cycles hardware-aware power profiles (`Power Saver` ➔ `Balanced` ➔ `Performance`) |
 | <kbd>Super</kbd> + <kbd>V</kbd> | Clipboard History | Opens clipboard history picker (`titan-spotlight --clipboard`) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> / <kbd>Print</kbd> | Screenshot | Interactive area snip copied to clipboard (`grim` + `slurp`) |
+| <kbd>Print</kbd> / <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>S</kbd> | Fullscreen Screenshot | One-shot full screen capture saved to `~/Pictures/Screenshots` & copied (`titan-screenshot --full`) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> / <kbd>Shift</kbd> + <kbd>Print</kbd> | Area Screenshot | Interactive area snip saved & copied to clipboard (`titan-screenshot --area`) |
 | <kbd>Ctrl</kbd> + <kbd>Super</kbd> + <kbd>V</kbd> | Volume Mixer | Launches PipeWire volume control (`pavucontrol`) |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Esc</kbd> | Task Manager | Launches terminal task monitor (`btop`) |
 | <kbd>Super</kbd> + <kbd>L</kbd> | Lock Screen | Locks session (`hyprlock`; disabled on live ISO) |
