@@ -10,6 +10,14 @@ The **ArchTitan Control Center** (`titan-quicksettings`, hosted inside the unifi
 
 ## Visual & Functional Layout
 
+| Expanded — Spatial Obsidian (Dark) | Expanded — Spatial Daylight Frost (Light) |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/quicksettings-dark.png" alt="Control Center Expanded — Dark" width="100%" /> | <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/quicksettings-light.png" alt="Control Center Expanded — Light" width="100%" /> |
+
+| Compact Mode (Dark) | Compact Mode (Light) | Notification Center |
+| :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/quicksettings-compact-dark.png" alt="Compact Quick Settings — Dark" width="100%" /> | <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/quicksettings-compact-light.png" alt="Compact Quick Settings — Light" width="100%" /> | <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/notifications-light.png" alt="Notification Center — Light" width="100%" /> |
+
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ [▲] username  Titan Identity · Rise, Titan.         Tue, Dec 8  9:41 AM │
