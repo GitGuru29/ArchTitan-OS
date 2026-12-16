@@ -86,17 +86,6 @@ ApplicationWindow {
             }
         }
 
-        // Crisp 1px top specular highlight
-        Rectangle {
-            anchors {
-                left: parent.left; right: parent.right; top: parent.top
-                leftMargin: parent.radius; rightMargin: parent.radius; topMargin: 1
-            }
-            height: 1
-            color: TitanTheme.borderTopSpec
-            opacity: 0.85
-        }
-
         ColumnLayout {
             anchors.fill: parent
             spacing: 0
@@ -196,12 +185,6 @@ ApplicationWindow {
             }
 
             // ── Body: Spatial Glass sidebar + airy content surface ───
-            Rectangle {
-                Layout.fillWidth: true
-                height: 1
-                color: TitanTheme.divider
-            }
-
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -344,13 +327,6 @@ ApplicationWindow {
 
                         Item { Layout.fillHeight: true }
                     }
-                }
-
-                // Hairline glass divider between sidebar and content
-                Rectangle {
-                    Layout.fillHeight: true
-                    width: 1
-                    color: TitanTheme.divider
                 }
 
                 // Airy Spatial Glass content pane (no nested opaque outer box)

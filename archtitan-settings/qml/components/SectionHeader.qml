@@ -20,17 +20,5 @@ Item {
             font.letterSpacing: 1.2
             color: TitanTheme.textLow
         }
-
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: {
-                var pw = parent.parent.parent.width
-                var tw = parent.parent.text.length * 8 + 16
-                return Math.max(0, pw - tw - 16)
-            }
-            height: 1
-            color: TitanTheme.borderSubtle
-            visible: parent.parent.text !== ""
-        }
     }
 }
