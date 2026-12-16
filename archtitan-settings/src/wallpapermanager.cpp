@@ -13,11 +13,20 @@
 WallpaperManager::WallpaperManager(QObject *parent) : QObject(parent) {
     loadAdaptiveConfig();
 
-    // Try to read current wallpaper from archtitan config file or swww fallback
-    QProcess p;
-    p.start("bash", {"-c", "sed -n '1p' ~/.config/archtitan/wallpaper 2>/dev/null || cat ~/.config/swww/current 2>/dev/null || echo ''"});
-    p.waitForFinished(500);
-    m_currentWallpaper = p.readAllStandardOutput().trimmed();
+    // Read current wallpaper directly from config files (no blocking bash spawn)
+    const QString home = QDir::homePath();
+    for (const QString &candidate : {
+             home + QStringLiteral("/.config/archtitan/wallpaper"),
+             home + QStringLiteral("/.config/swww/current")}) {
+        QFile f(candidate);
+        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            const QString line = QString::fromUtf8(f.readLine()).trimmed();
+            if (!line.isEmpty()) {
+                m_currentWallpaper = line;
+                break;
+            }
+        }
+    }
 
     if (m_originalWallpaper.isEmpty()) {
         m_originalWallpaper = m_currentWallpaper;

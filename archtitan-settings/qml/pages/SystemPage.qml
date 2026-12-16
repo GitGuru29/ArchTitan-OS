@@ -7,7 +7,17 @@ import ArchTitanSettings
 ScrollView {
     id: root
     contentWidth: -1
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
     ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+    Component.onCompleted: {
+        if (contentItem) {
+            contentItem.boundsBehavior = Flickable.StopAtBounds
+            contentItem.pixelAligned = true
+            contentItem.flickDeceleration = 3200
+            contentItem.maximumFlickVelocity = 2600
+        }
+    }
 
     property color textHigh: TitanTheme.textHigh
     property color textMid:  TitanTheme.textMid

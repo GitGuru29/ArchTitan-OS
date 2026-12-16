@@ -8,27 +8,183 @@
 #include <QFile>
 #include <QTextStream>
 #include <QDateTime>
+#include <QPointer>
+#include <QMetaObject>
+#include <QtConcurrent/QtConcurrentRun>
 #include <algorithm>
+
+namespace {
+struct NetworkSnapshot {
+    QString connectedSsid;
+    bool isConnected = false;
+    bool wifiEnabled = true;
+    bool ethernetConnected = false;
+    QString ethernetInterface;
+    QString primaryConnectionType = QStringLiteral("none");
+    QString ethernetIpAddress;
+    QString ethernetLinkSpeed;
+    QString ipAddress;
+    QString ipv6Address;
+    QString macAddress;
+    QString linkSpeed = QStringLiteral("—");
+    int signalStrength = 0;
+    QString gatewayAddress;
+    QString dnsServers;
+    QStringList savedNetworks;
+};
+
+static QString runShellOut(const QString &cmd, int timeoutMs = 1000) {
+    QProcess proc;
+    proc.start(QStringLiteral("bash"), {QStringLiteral("-c"), cmd});
+    if (!proc.waitForFinished(timeoutMs)) {
+        proc.kill();
+        proc.waitForFinished(100);
+        return {};
+    }
+    return QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
+}
+
+static QString readFirstLine(const QString &path) {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return {};
+    return QString::fromUtf8(f.readLine()).trimmed();
+}
+
+static NetworkSnapshot collectNetworkSnapshot() {
+    NetworkSnapshot snap;
+
+    // 1. Wi-Fi status & active SSID
+    QString wifiOut = runShellOut(
+        QStringLiteral("nmcli -g DEVICE,TYPE,STATE,CONNECTION dev status 2>/dev/null | grep ':wifi:connected:'"), 1500);
+    if (wifiOut.isEmpty()) {
+        wifiOut = runShellOut(
+            QStringLiteral("nmcli -t -f NAME,TYPE,STATE con show --active 2>/dev/null | grep -iE 'wireless|wifi'"), 1000);
+    }
+    if (!wifiOut.isEmpty()) {
+        const QStringList parts = wifiOut.split(':');
+        if (parts.size() >= 4 && !parts[3].trimmed().isEmpty()) {
+            snap.connectedSsid = parts[3].trimmed();
+        } else {
+            snap.connectedSsid = parts.value(0).trimmed();
+        }
+        snap.isConnected = true;
+    }
+
+    // Wi-Fi radio status
+    snap.wifiEnabled = (runShellOut(QStringLiteral("nmcli radio wifi 2>/dev/null"), 800) == QStringLiteral("enabled"));
+
+    // 2. Ethernet (Wired) status check
+    const QString ethOut = runShellOut(
+        QStringLiteral("nmcli -g DEVICE,TYPE,STATE dev status 2>/dev/null | grep ':ethernet:connected'"), 1000);
+    if (!ethOut.isEmpty()) {
+        snap.ethernetConnected = true;
+        snap.ethernetInterface = ethOut.split(':').value(0);
+    }
+
+    if (snap.ethernetConnected) {
+        snap.primaryConnectionType = QStringLiteral("ethernet");
+    } else if (snap.isConnected) {
+        snap.primaryConnectionType = QStringLiteral("wifi");
+    }
+
+    if (snap.ethernetConnected && !snap.ethernetInterface.isEmpty()) {
+        snap.ethernetIpAddress = runShellOut(
+            QStringLiteral("ip -4 addr show %1 2>/dev/null | grep 'inet ' | awk '{print $2}' | cut -d/ -f1 | head -1")
+                .arg(snap.ethernetInterface), 800);
+        const QString spdVal = readFirstLine(QStringLiteral("/sys/class/net/%1/speed").arg(snap.ethernetInterface));
+        snap.ethernetLinkSpeed = (!spdVal.isEmpty() && spdVal.toInt() > 0)
+            ? spdVal + QStringLiteral(" Mb/s")
+            : QStringLiteral("1000 Mb/s");
+    }
+
+    // 3. IPv4
+    snap.ipAddress = runShellOut(
+        QStringLiteral("ip -4 addr show | grep 'inet ' | grep -v '127\\.' | awk '{print $2}' | cut -d/ -f1 | head -1"), 1000);
+
+    // 4. IPv6
+    snap.ipv6Address = runShellOut(
+        QStringLiteral("ip -6 addr show | grep 'inet6' | grep -v 'fe80' | grep -v 'host' | awk '{print $2}' | cut -d/ -f1 | head -1"), 1000);
+    if (snap.ipv6Address.isEmpty()) {
+        snap.ipv6Address = runShellOut(
+            QStringLiteral("ip -6 addr show | grep 'inet6 fe80' | awk '{print $2}' | cut -d/ -f1 | head -1"), 800);
+    }
+
+    // 5. MAC Address of active interface
+    snap.macAddress = runShellOut(
+        QStringLiteral("ip link show | grep -A1 'wl\\|en\\|eth' | grep 'link/ether' | awk '{print $2}' | head -1"), 800).toUpper();
+
+    // 6. Link speed & signal strength (only if Wi-Fi is connected)
+    if (snap.isConnected) {
+        QString rawSpeed = runShellOut(
+            QStringLiteral("iw dev 2>/dev/null | grep -A5 'Interface' | grep bitrate | awk '{print $3,$4}' | head -1"), 800);
+        if (rawSpeed.isEmpty()) {
+            rawSpeed = runShellOut(
+                QStringLiteral("nmcli -t -f IN-USE,RATE dev wifi 2>/dev/null | grep '^\\*' | cut -d: -f2"), 800);
+        }
+        snap.linkSpeed = rawSpeed.isEmpty() ? QStringLiteral("—") : rawSpeed;
+        snap.signalStrength = runShellOut(
+            QStringLiteral("nmcli -t -f IN-USE,SIGNAL dev wifi 2>/dev/null | grep '^\\*' | cut -d: -f2"), 1000).toInt();
+    }
+
+    // 7. Gateway Address
+    snap.gatewayAddress = runShellOut(
+        QStringLiteral("ip route show | grep default | awk '{print $3}' | head -1"), 800);
+
+    // 8. DNS Servers (direct file read — zero subprocess)
+    {
+        QFile resolv(QStringLiteral("/etc/resolv.conf"));
+        QStringList dnsList;
+        if (resolv.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QTextStream ts(&resolv);
+            while (!ts.atEnd()) {
+                const QString line = ts.readLine().trimmed();
+                if (line.startsWith(QStringLiteral("nameserver"))) {
+                    const QString addr = line.section(QRegularExpression(QStringLiteral("\\s+")), 1, 1);
+                    if (!addr.isEmpty()) dnsList.append(addr);
+                }
+            }
+        }
+        snap.dnsServers = dnsList.join(QStringLiteral(", "));
+    }
+
+    // 9. Saved Networks
+    const QString savedOut = runShellOut(
+        QStringLiteral("nmcli -g NAME,TYPE con show 2>/dev/null | grep ':802-11-wireless' | cut -d: -f1"), 1000);
+    for (const QString &line : savedOut.split('\n')) {
+        const QString s = line.trimmed();
+        if (!s.isEmpty()) snap.savedNetworks.append(s);
+    }
+
+    return snap;
+}
+} // namespace
 
 NetworkManager::NetworkManager(QObject *parent) : QObject(parent) {
     m_connectedSsid = QStringLiteral("Disconnected");
     m_isConnected = false;
     m_wifiEnabled = true;
 
-    // Defer initial status refresh and network scan so constructor returns in <1ms
-    QTimer::singleShot(100, this, [this]() {
-        refreshStatus();
-        scanNetworks();
-    });
-
-    // Periodic auto-poll timer every 4 seconds
+    // Periodic auto-poll timer every 5 seconds — ONLY runs while NetworkPage is active
     m_pollTimer = new QTimer(this);
+    m_pollTimer->setInterval(5000);
     connect(m_pollTimer, &QTimer::timeout, this, &NetworkManager::refreshStatus);
-    m_pollTimer->start(4000);
 
     // Periodic speed & ping timer every 1 second (Started on-demand)
     m_speedTimer = new QTimer(this);
     connect(m_speedTimer, &QTimer::timeout, this, &NetworkManager::updateSpeedAndPing);
+}
+
+void NetworkManager::setPageActive(bool active) {
+    if (m_pageActive == active) return;
+    m_pageActive = active;
+    if (active) {
+        refreshStatus();
+        scanNetworks();
+        m_pollTimer->start();
+    } else {
+        m_pollTimer->stop();
+    }
 }
 
 bool NetworkManager::isSpeedTestRunning() const {
@@ -61,213 +217,85 @@ void NetworkManager::toggleSpeedTest() {
 }
 
 void NetworkManager::refreshStatus() {
-    // 1. Wi-Fi status & active SSID
-    QProcess wifiProc;
-    wifiProc.start("bash", {"-c", "nmcli -g DEVICE,TYPE,STATE,CONNECTION dev status 2>/dev/null | grep ':wifi:connected:'"});
-    wifiProc.waitForFinished(1500);
-    QString wifiOut = wifiProc.readAllStandardOutput().trimmed();
+    if (m_isRefreshing.exchange(true))
+        return;
 
-    if (wifiOut.isEmpty()) {
-        // Fallback to active connection show if dev status returned empty
-        QProcess wifiProc2;
-        wifiProc2.start("bash", {"-c", "nmcli -t -f NAME,TYPE,STATE con show --active 2>/dev/null | grep -iE 'wireless|wifi'"});
-        wifiProc2.waitForFinished(1000);
-        wifiOut = wifiProc2.readAllStandardOutput().trimmed();
-    }
+    QPointer<NetworkManager> self(this);
+    (void)QtConcurrent::run([self]() {
+        NetworkSnapshot snap = collectNetworkSnapshot();
+        if (!self) return;
 
-    QString newConnectedSsid;
-    bool newIsConnected = false;
-    if (!wifiOut.isEmpty()) {
-        QStringList parts = wifiOut.split(':');
-        if (parts.size() >= 4 && !parts[3].trimmed().isEmpty()) {
-            newConnectedSsid = parts[3].trimmed();
-        } else {
-            newConnectedSsid = parts.value(0).trimmed();
-        }
-        newIsConnected = true;
-    }
+        QMetaObject::invokeMethod(self, [self, snap = std::move(snap)]() {
+            if (!self) return;
 
-    if (m_connectedSsid != newConnectedSsid) {
-        m_connectedSsid = newConnectedSsid;
-        emit connectedSsidChanged();
-    }
-    if (m_isConnected != newIsConnected) {
-        m_isConnected = newIsConnected;
-        emit isConnectedChanged();
-    }
+            if (self->m_connectedSsid != snap.connectedSsid) {
+                self->m_connectedSsid = snap.connectedSsid;
+                emit self->connectedSsidChanged();
+            }
+            if (self->m_isConnected != snap.isConnected) {
+                self->m_isConnected = snap.isConnected;
+                emit self->isConnectedChanged();
+            }
+            if (self->m_wifiEnabled != snap.wifiEnabled) {
+                self->m_wifiEnabled = snap.wifiEnabled;
+                emit self->wifiEnabledChanged();
+            }
+            if (self->m_ethernetConnected != snap.ethernetConnected) {
+                self->m_ethernetConnected = snap.ethernetConnected;
+                emit self->ethernetConnectedChanged();
+            }
+            if (self->m_ethernetInterface != snap.ethernetInterface) {
+                self->m_ethernetInterface = snap.ethernetInterface;
+                emit self->ethernetInterfaceChanged();
+            }
+            if (self->m_primaryConnectionType != snap.primaryConnectionType) {
+                self->m_primaryConnectionType = snap.primaryConnectionType;
+                emit self->primaryConnectionTypeChanged();
+            }
+            if (self->m_ethernetIpAddress != snap.ethernetIpAddress) {
+                self->m_ethernetIpAddress = snap.ethernetIpAddress;
+                emit self->ethernetIpAddressChanged();
+            }
+            if (self->m_ethernetLinkSpeed != snap.ethernetLinkSpeed) {
+                self->m_ethernetLinkSpeed = snap.ethernetLinkSpeed;
+                emit self->ethernetLinkSpeedChanged();
+            }
+            if (self->m_ipAddress != snap.ipAddress) {
+                self->m_ipAddress = snap.ipAddress;
+                emit self->ipAddressChanged();
+            }
+            if (self->m_ipv6Address != snap.ipv6Address) {
+                self->m_ipv6Address = snap.ipv6Address;
+                emit self->ipv6AddressChanged();
+            }
+            if (self->m_macAddress != snap.macAddress) {
+                self->m_macAddress = snap.macAddress;
+                emit self->macAddressChanged();
+            }
+            if (self->m_linkSpeed != snap.linkSpeed) {
+                self->m_linkSpeed = snap.linkSpeed;
+                emit self->linkSpeedChanged();
+            }
+            if (self->m_signalStrength != snap.signalStrength) {
+                self->m_signalStrength = snap.signalStrength;
+                emit self->signalStrengthChanged();
+            }
+            if (self->m_gatewayAddress != snap.gatewayAddress) {
+                self->m_gatewayAddress = snap.gatewayAddress;
+                emit self->gatewayAddressChanged();
+            }
+            if (self->m_dnsServers != snap.dnsServers) {
+                self->m_dnsServers = snap.dnsServers;
+                emit self->dnsServersChanged();
+            }
+            if (self->m_savedNetworks != snap.savedNetworks) {
+                self->m_savedNetworks = snap.savedNetworks;
+                emit self->savedNetworksChanged();
+            }
 
-    // Wi-Fi radio status
-    QProcess radioProc;
-    radioProc.start("bash", {"-c", "nmcli radio wifi 2>/dev/null"});
-    radioProc.waitForFinished(800);
-    QString radioOut = radioProc.readAllStandardOutput().trimmed();
-    bool newWifiEnabled = (radioOut == "enabled");
-    if (m_wifiEnabled != newWifiEnabled) {
-        m_wifiEnabled = newWifiEnabled;
-        emit wifiEnabledChanged();
-    }
-
-    // 2. Ethernet (Wired) status check
-    QProcess ethProc;
-    ethProc.start("bash", {"-c", "nmcli -g DEVICE,TYPE,STATE dev status 2>/dev/null | grep ':ethernet:connected'"});
-    ethProc.waitForFinished(1000);
-    QString ethOut = ethProc.readAllStandardOutput().trimmed();
-
-    bool newEthConnected = false;
-    QString newEthIf = "";
-    if (!ethOut.isEmpty()) {
-        newEthConnected = true;
-        newEthIf = ethOut.split(':').value(0);
-    }
-
-    if (m_ethernetConnected != newEthConnected) {
-        m_ethernetConnected = newEthConnected;
-        emit ethernetConnectedChanged();
-    }
-    if (m_ethernetInterface != newEthIf) {
-        m_ethernetInterface = newEthIf;
-        emit ethernetInterfaceChanged();
-    }
-
-    // Primary connection type
-    QString newPrimary = "none";
-    if (m_ethernetConnected) {
-        newPrimary = "ethernet";
-    } else if (m_isConnected) {
-        newPrimary = "wifi";
-    }
-    if (m_primaryConnectionType != newPrimary) {
-        m_primaryConnectionType = newPrimary;
-        emit primaryConnectionTypeChanged();
-    }
-
-    // Ethernet IP & Speed
-    if (m_ethernetConnected && !m_ethernetInterface.isEmpty()) {
-        QProcess ethIp;
-        ethIp.start("bash", {"-c", QString("ip -4 addr show %1 2>/dev/null | grep 'inet ' | awk '{print $2}' | cut -d/ -f1 | head -1").arg(m_ethernetInterface).toUtf8()});
-        ethIp.waitForFinished(800);
-        QString newEthIp = ethIp.readAllStandardOutput().trimmed();
-        if (m_ethernetIpAddress != newEthIp) {
-            m_ethernetIpAddress = newEthIp;
-            emit ethernetIpAddressChanged();
-        }
-
-        QProcess ethSpd;
-        ethSpd.start("bash", {"-c", QString("cat /sys/class/net/%1/speed 2>/dev/null").arg(m_ethernetInterface).toUtf8()});
-        ethSpd.waitForFinished(500);
-        QString spdVal = ethSpd.readAllStandardOutput().trimmed();
-        QString newEthSpeed = (!spdVal.isEmpty() && spdVal.toInt() > 0) ? spdVal + " Mb/s" : "1000 Mb/s";
-        if (m_ethernetLinkSpeed != newEthSpeed) {
-            m_ethernetLinkSpeed = newEthSpeed;
-            emit ethernetLinkSpeedChanged();
-        }
-    } else {
-        if (!m_ethernetIpAddress.isEmpty()) {
-            m_ethernetIpAddress.clear();
-            emit ethernetIpAddressChanged();
-        }
-        if (!m_ethernetLinkSpeed.isEmpty()) {
-            m_ethernetLinkSpeed.clear();
-            emit ethernetLinkSpeedChanged();
-        }
-    }
-
-    // 3. IPv4
-    QProcess ip4;
-    ip4.start("bash", {"-c", "ip -4 addr show | grep 'inet ' | grep -v '127\\.' | awk '{print $2}' | cut -d/ -f1 | head -1"});
-    ip4.waitForFinished(1000);
-    QString newIp = ip4.readAllStandardOutput().trimmed();
-    if (m_ipAddress != newIp) {
-        m_ipAddress = newIp;
-        emit ipAddressChanged();
-    }
-
-    // 4. IPv6
-    QProcess ip6;
-    ip6.start("bash", {"-c", "ip -6 addr show | grep 'inet6' | grep -v 'fe80' | grep -v 'host' | awk '{print $2}' | cut -d/ -f1 | head -1"});
-    ip6.waitForFinished(1000);
-    QString newIp6 = ip6.readAllStandardOutput().trimmed();
-    if (newIp6.isEmpty()) {
-        QProcess ip6ll;
-        ip6ll.start("bash", {"-c", "ip -6 addr show | grep 'inet6 fe80' | awk '{print $2}' | cut -d/ -f1 | head -1"});
-        ip6ll.waitForFinished(800);
-        newIp6 = ip6ll.readAllStandardOutput().trimmed();
-    }
-    if (m_ipv6Address != newIp6) {
-        m_ipv6Address = newIp6;
-        emit ipv6AddressChanged();
-    }
-
-    // 5. MAC Address of active interface
-    QProcess mac;
-    mac.start("bash", {"-c", "ip link show | grep -A1 'wl\\|en\\|eth' | grep 'link/ether' | awk '{print $2}' | head -1"});
-    mac.waitForFinished(800);
-    QString newMac = mac.readAllStandardOutput().trimmed().toUpper();
-    if (m_macAddress != newMac) {
-        m_macAddress = newMac;
-        emit macAddressChanged();
-    }
-
-    // 6. Link speed (Wi-Fi)
-    QProcess spd;
-    spd.start("bash", {"-c", "iw dev 2>/dev/null | grep -A5 'Interface' | grep bitrate | awk '{print $3,$4}' | head -1"});
-    spd.waitForFinished(800);
-    QString rawSpeed = spd.readAllStandardOutput().trimmed();
-    if (rawSpeed.isEmpty()) {
-        QProcess spd2;
-        spd2.start("bash", {"-c", "nmcli -t -f IN-USE,RATE dev wifi 2>/dev/null | grep '^\\*' | cut -d: -f2"});
-        spd2.waitForFinished(800);
-        rawSpeed = spd2.readAllStandardOutput().trimmed();
-    }
-    QString newSpeed = rawSpeed.isEmpty() ? "—" : rawSpeed;
-    if (m_linkSpeed != newSpeed) {
-        m_linkSpeed = newSpeed;
-        emit linkSpeedChanged();
-    }
-
-    // 7. Signal strength
-    QProcess sig;
-    sig.start("bash", {"-c", "nmcli -t -f IN-USE,SIGNAL dev wifi 2>/dev/null | grep '^\\*' | cut -d: -f2"});
-    sig.waitForFinished(1000);
-    int newSig = sig.readAllStandardOutput().trimmed().toInt();
-    if (m_signalStrength != newSig) {
-        m_signalStrength = newSig;
-        emit signalStrengthChanged();
-    }
-
-    // 8. Gateway Address
-    QProcess gwProc;
-    gwProc.start("bash", {"-c", "ip route show | grep default | awk '{print $3}' | head -1"});
-    gwProc.waitForFinished(800);
-    QString newGw = gwProc.readAllStandardOutput().trimmed();
-    if (m_gatewayAddress != newGw) {
-        m_gatewayAddress = newGw;
-        emit gatewayAddressChanged();
-    }
-
-    // 9. DNS Servers
-    QProcess dnsProc;
-    dnsProc.start("bash", {"-c", "grep nameserver /etc/resolv.conf 2>/dev/null | grep -v '#' | awk '{print $2}' | paste -sd ', ' -"});
-    dnsProc.waitForFinished(800);
-    QString newDns = dnsProc.readAllStandardOutput().trimmed();
-    if (m_dnsServers != newDns) {
-        m_dnsServers = newDns;
-        emit dnsServersChanged();
-    }
-
-    // 10. Saved Networks
-    QProcess savedProc;
-    savedProc.start("bash", {"-c", "nmcli -g NAME,TYPE con show 2>/dev/null | grep ':802-11-wireless' | cut -d: -f1"});
-    savedProc.waitForFinished(1000);
-    QStringList newSaved;
-    for (const QString &line : savedProc.readAllStandardOutput().trimmed().split('\n')) {
-        QString s = line.trimmed();
-        if (!s.isEmpty()) newSaved.append(s);
-    }
-    if (m_savedNetworks != newSaved) {
-        m_savedNetworks = newSaved;
-        emit savedNetworksChanged();
-    }
+            self->m_isRefreshing.store(false);
+        }, Qt::QueuedConnection);
+    });
 }
 
 bool NetworkManager::wifiEnabled() const { return m_wifiEnabled; }

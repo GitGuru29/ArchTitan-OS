@@ -10,7 +10,6 @@ Rectangle {
     border.width: 1
     border.color: hover.containsMouse ? TitanTheme.borderHover : TitanTheme.borderCard
     implicitHeight: col.implicitHeight + 36
-    clip: true
 
     Behavior on border.color { ColorAnimation { duration: TitanTheme.durFast } }
 
