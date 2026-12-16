@@ -248,7 +248,7 @@ ScrollView {
                     RowLayout {
                         spacing: 12
                         TitanSlider {
-                            width: 160; from: 0.5; to: 3.0; stepSize: 0.25
+                            Layout.preferredWidth: 160; from: 0.5; to: 3.0; stepSize: 0.25
                             value: DisplayManager.scaleFactor
                             onMoved: DisplayManager.scaleFactor = value
                             fillColor: root.accent

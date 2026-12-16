@@ -15,7 +15,7 @@ Rectangle {
     property string glyph: ""
     property url iconSource: ""
     property int size: 30
-    property int iconSize: Math.round(size * 0.56)
+    property int iconSize: Math.round(size * 0.58)
     property color customStart: "transparent"
     property color customEnd: "transparent"
 
@@ -72,22 +72,7 @@ Rectangle {
         GradientStop { position: 1.0; color: root.resolvedEnd }
     }
 
-    border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.26)
-
-    // Crisp top specular gloss highlight
-    Rectangle {
-        anchors {
-            left: parent.left
-            right: parent.right
-            top: parent.top
-            leftMargin: Math.max(4, root.radius - 2)
-            rightMargin: Math.max(4, root.radius - 2)
-            topMargin: 1
-        }
-        height: 1
-        color: Qt.rgba(1, 1, 1, 0.48)
-    }
+    border.width: 0
 
     Text {
         anchors.centerIn: parent
@@ -105,10 +90,11 @@ Rectangle {
         height: root.iconSize
         visible: root.iconSource.toString() !== ""
         source: root.iconSource
-        sourceSize.width: root.iconSize * 2
-        sourceSize.height: root.iconSize * 2
+        sourceSize.width: root.iconSize
+        sourceSize.height: root.iconSize
         fillMode: Image.PreserveAspectFit
         smooth: true
+        mipmap: true
     }
 }
 

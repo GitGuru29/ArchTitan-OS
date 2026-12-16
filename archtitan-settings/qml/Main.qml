@@ -220,16 +220,16 @@ ApplicationWindow {
                                 width: 34; height: 34
                                 radius: 10
                                 color: brandHover.containsMouse ? TitanTheme.bgCardHover : TitanTheme.bgCard
-                                border.width: 1
-                                border.color: TitanTheme.borderCard
+                                border.width: 0
                                 Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
 
                                 Image {
                                     anchors.centerIn: parent
-                                    width: 22; height: 22
+                                    width: 24; height: 24
                                     source: "qrc:/ArchTitanSettings/assets/icons/LOGO.png"
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
+                                    mipmap: true
                                 }
                                 MouseArea {
                                     id: brandHover
