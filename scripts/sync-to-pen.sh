@@ -45,6 +45,7 @@ BINARIES=(
     "titan-zone-osd"
     "titan-theme"
     "titan-waybar-theme"
+    "titan-screenshot"
     "titan-tour"
     "titan-ai"
     "titan-ai-kitty"

@@ -53,9 +53,12 @@ SpotlightController::SpotlightController(QObject *parent)
     addSysAction(QStringLiteral("Volume Mixer"), QStringLiteral("Audio levels and PipeWire devices"),
                  QStringLiteral("audio-volume-high"), QStringLiteral("pavucontrol"),
                  QStringLiteral("volume audio sound mixer pavucontrol"));
-    addSysAction(QStringLiteral("Take Screenshot"), QStringLiteral("Interactive area snip with annotation"),
+    addSysAction(QStringLiteral("Full Screen Screenshot"), QStringLiteral("One-shot full screen capture (Print / Super+Ctrl+S)"),
+                 QStringLiteral("applets-screenshooter"), QStringLiteral("titan-screenshot --full"),
+                 QStringLiteral("screenshot fullscreen full screen capture print grim"));
+    addSysAction(QStringLiteral("Take Screenshot (Area)"), QStringLiteral("Interactive area snip (Super+Shift+S)"),
                  QStringLiteral("applets-screenshooter"), QStringLiteral("titan-screenshot --area"),
-                 QStringLiteral("screenshot snip capture screen grim"));
+                 QStringLiteral("screenshot snip area region capture screen grim slurp"));
     addSysAction(QStringLiteral("Clipboard History"), QStringLiteral("Browse and paste recently copied items"),
                  QStringLiteral("edit-paste"), QStringLiteral("__clipboard__"),
                  QStringLiteral("clipboard paste history cliphist copy"));

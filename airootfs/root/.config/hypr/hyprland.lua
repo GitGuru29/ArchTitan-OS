@@ -109,9 +109,12 @@ superBind(mainMod .. " + backslash", hl.dsp.exec_cmd("titan-wallpaper-picker")) 
 superBind(mainMod .. " + bar", hl.dsp.exec_cmd("titan-wallpaper-picker"))
 superBind(mainMod .. " + SHIFT + backslash", hl.dsp.exec_cmd("titan-wallpaper-picker"))  -- Wallpaper Picker (Super+|)
 superBind(mainMod .. " + SHIFT + bar", hl.dsp.exec_cmd("titan-wallpaper-picker"))  -- Shift+\ produces the `bar` keysym on US layouts
-superBind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("titan-screenshot --area"))  -- Screen snip
-hl.bind("Print", hl.dsp.exec_cmd("titan-screenshot --area"))
-superBind(mainMod .. " + Print", hl.dsp.exec_cmd("titan-screenshot --full"))
+superBind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("titan-screenshot --area"))   -- Screen snip
+superBind(mainMod .. " + CTRL + S", hl.dsp.exec_cmd("titan-screenshot --full"))    -- Fullscreen screenshot (one-shot)
+hl.bind("Print", hl.dsp.exec_cmd("titan-screenshot --full"))                       -- Print: Fullscreen screenshot (one-shot)
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("titan-screenshot --area"))               -- Shift+Print: Area snip
+hl.bind("ALT + Print", hl.dsp.exec_cmd("titan-screenshot --window"))               -- Alt+Print: Active window
+superBind(mainMod .. " + Print", hl.dsp.exec_cmd("titan-screenshot --full"))       -- Super+Print: Fullscreen screenshot (one-shot)
 superBind(mainMod .. " + ALT + Print", hl.dsp.exec_cmd("titan-screenshot --window"))
 superBind(mainMod .. " + N", hl.dsp.exec_cmd("titan-quicksettings --toggle"))  -- Quick Settings & Notification Center
 
