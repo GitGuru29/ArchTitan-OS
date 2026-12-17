@@ -86,6 +86,9 @@ for bin in "${BINARIES[@]}"; do
                 sudo chattr -i "$dest"
             fi
         fi
+        if [ -L "$dest" ]; then
+            sudo rm -f "$dest"
+        fi
         sudo cp -f "$src" "$dest"
         sudo chmod 755 "$dest"
         if [ "$was_immutable" -eq 1 ]; then
@@ -93,6 +96,9 @@ for bin in "${BINARIES[@]}"; do
         fi
         # Also sync to /usr/bin on target
         if [ -d "$PEN_ROOT/usr/bin" ]; then
+            if [ -L "$PEN_ROOT/usr/bin/$bin" ]; then
+                sudo rm -f "$PEN_ROOT/usr/bin/$bin"
+            fi
             sudo cp -f "$src" "$PEN_ROOT/usr/bin/$bin"
             sudo chmod 755 "$PEN_ROOT/usr/bin/$bin"
         fi
