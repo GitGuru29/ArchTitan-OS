@@ -390,7 +390,7 @@ def stream_daemon() -> None:
         elif last_known_repo and (now - last_known_time < 300):
             # Grace period: keep last repo visible for 5 minutes if browsing docs on same workspace
             w_class_lower = win_class.lower()
-            if any(b in w_class_lower for b in ["firefox", "chromium", "chrome", "zen", "brave", "titanbrowser"]):
+            if any(b in w_class_lower for b in ["firefox", "chromium", "chrome", "zen", "brave", "titanbrowser", "titan-browser", "org.archtitan.titanbrowser"]):
                 repo = last_known_repo
 
         git_info = get_git_info(repo) if repo else None

@@ -30,6 +30,7 @@ BINARIES=(
     "titan-sysmon"
     "titan-qs-start"
     "titan-bar-daemon"
+    "titan-browser"
     "titan-browser-launch"
     "titan-cycle-power"
     "titan-workspace-hud"
@@ -272,6 +273,23 @@ if [ -x "$REPO_DIR/airootfs/usr/local/bin/titanpkg" ] || [ -d "$REPO_DIR/airootf
     echo "  -> Synced titanpkg / tpac runtime, configs, completions & manpage"
 fi
 
+# Sync Titan Browser desktop entry, icon, compatibility alias & /etc/environment
+if [ -f "$REPO_DIR/airootfs/usr/local/bin/titan-browser" ]; then
+    sudo ln -sfn titan-browser "$PEN_ROOT/usr/local/bin/titanbrowser"
+    [ -f "$REPO_DIR/airootfs/usr/share/applications/titan-browser.desktop" ] && \
+        sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/applications/titan-browser.desktop" \
+            "$PEN_ROOT/usr/share/applications/titan-browser.desktop"
+    [ -f "$REPO_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/titan-browser.svg" ] && \
+        sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/titan-browser.svg" \
+            "$PEN_ROOT/usr/share/icons/hicolor/scalable/apps/titan-browser.svg"
+    [ -f "$REPO_DIR/airootfs/etc/environment" ] && \
+        sudo install -Dm644 "$REPO_DIR/airootfs/etc/environment" "$PEN_ROOT/etc/environment"
+    echo "  -> Synced Titan Browser desktop entry, icon, titanbrowser alias & /etc/environment"
+    if [ ! -e "$PEN_ROOT/usr/lib/libwebkit2gtk-4.1.so.0" ]; then
+        echo "  [!] Note: webkit2gtk-4.1 is not yet installed on $PEN_ROOT — run 'sudo pacman -S webkit2gtk-4.1' after booting ArchTitan OS."
+    fi
+fi
+
 # Sync updated SDDM & GRUB TDL 3.0 themes
 if [ -d "$REPO_DIR/airootfs/usr/share/sddm/themes/archtitan" ]; then
     sudo mkdir -p "$PEN_ROOT/usr/share/sddm/themes/archtitan"
@@ -384,6 +402,7 @@ EOF
         sudo cp -f "$src_cfg/swayosd/style.css"         "$dst_cfg/swayosd/style.css"         2>/dev/null || true
         sudo cp -f "$src_cfg/hypr/hyprlock.conf"        "$dst_cfg/hypr/hyprlock.conf"        2>/dev/null || true
         sudo cp -f "$src_cfg/kitty/current-theme.conf"  "$dst_cfg/kitty/current-theme.conf"  2>/dev/null || true
+        sudo cp -f "$src_cfg/mimeapps.list"             "$dst_cfg/mimeapps.list"             2>/dev/null || true
     }
 
     sync_tdl_user_configs "$REPO_DIR/airootfs/home/archtitan/.config" "$TARGET_USER_HOME/.config"
@@ -432,6 +451,7 @@ if [ -d "$PEN_ROOT/etc/skel" ]; then
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.conf" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprlock.conf" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/mimeapps.list" "$PEN_ROOT/etc/skel/.config/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/waybar/"* "$PEN_ROOT/etc/skel/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/quickshell/"* "$PEN_ROOT/etc/skel/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/illogical-impulse/"* "$PEN_ROOT/etc/skel/.config/illogical-impulse/" 2>/dev/null || true
@@ -447,6 +467,7 @@ if [ -d "$PEN_ROOT/root" ]; then
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.conf" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.lua" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprlock.conf" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/mimeapps.list" "$PEN_ROOT/root/.config/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/waybar/"* "$PEN_ROOT/root/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/quickshell/"* "$PEN_ROOT/root/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/illogical-impulse/"* "$PEN_ROOT/root/.config/illogical-impulse/" 2>/dev/null || true

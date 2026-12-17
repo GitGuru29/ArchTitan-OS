@@ -1,0 +1,13 @@
+[Default Applications]
+x-scheme-handler/http=titan-browser.desktop
+x-scheme-handler/https=titan-browser.desktop
+x-scheme-handler/about=titan-browser.desktop
+x-scheme-handler/unknown=titan-browser.desktop
+text/html=titan-browser.desktop
+application/xhtml+xml=titan-browser.desktop
+
+[Added Associations]
+x-scheme-handler/http=titan-browser.desktop;
+x-scheme-handler/https=titan-browser.desktop;
+text/html=titan-browser.desktop;
+
