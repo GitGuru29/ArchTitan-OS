@@ -282,6 +282,12 @@ fi
 # Sync Titan Browser desktop entry, icon, compatibility alias & /etc/environment
 if [ -f "$REPO_DIR/airootfs/usr/local/bin/titan-browser" ]; then
     sudo ln -sfn titan-browser "$PEN_ROOT/usr/local/bin/titanbrowser"
+    # Remove legacy QtWebEngine browser artifacts that caused duplicate/broken entries in Spotlight
+    sudo rm -f \
+        "$PEN_ROOT/usr/share/applications/titanbrowser.desktop" \
+        "$PEN_ROOT/usr/share/icons/hicolor/scalable/apps/titanbrowser.svg" \
+        "$PEN_ROOT/usr/share/pixmaps/titanbrowser.svg" \
+        "$PEN_ROOT/usr/bin/titanbrowser"
     [ -f "$REPO_DIR/airootfs/usr/share/applications/titan-browser.desktop" ] && \
         sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/applications/titan-browser.desktop" \
             "$PEN_ROOT/usr/share/applications/titan-browser.desktop"
@@ -290,9 +296,15 @@ if [ -f "$REPO_DIR/airootfs/usr/local/bin/titan-browser" ]; then
             "$PEN_ROOT/usr/share/icons/hicolor/scalable/apps/titan-browser.svg"
     [ -f "$REPO_DIR/airootfs/etc/environment" ] && \
         sudo install -Dm644 "$REPO_DIR/airootfs/etc/environment" "$PEN_ROOT/etc/environment"
-    echo "  -> Synced Titan Browser desktop entry, icon, titanbrowser alias & /etc/environment"
+    echo "  -> Synced Titan Browser desktop entry, icon, titanbrowser alias & /etc/environment (cleaned legacy titanbrowser.desktop)"
+    if [ -f "$PEN_ROOT/usr/share/applications/netsurf.desktop" ]; then
+        echo "  [!] Note: netsurf is still installed on $PEN_ROOT (shows a 2nd browser in Spotlight)."
+        echo "      Remove it after booting ArchTitan OS if desired: sudo pacman -Rns netsurf"
+    fi
     if [ ! -e "$PEN_ROOT/usr/lib/libwebkit2gtk-4.1.so.0" ]; then
-        echo "  [!] Note: webkit2gtk-4.1 is not yet installed on $PEN_ROOT — run 'sudo pacman -S webkit2gtk-4.1' after booting ArchTitan OS."
+        echo "  [!] Note: webkit2gtk-4.1 is NOT installed on $PEN_ROOT — Titan Browser will not launch until installed!"
+        echo "      From host:  sudo pacman --root $PEN_ROOT --cachedir $PEN_ROOT/var/cache/pacman/pkg --cachedir /var/cache/pacman/pkg --disable-sandbox -Sy webkit2gtk-4.1"
+        echo "      Or after booting ArchTitan OS: sudo pacman -Syu webkit2gtk-4.1"
     fi
 fi
 

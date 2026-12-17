@@ -41,6 +41,7 @@ hl.env("WLR_RENDERER_ALLOW_SOFTWARE", "1")
 hl.env("AQ_NO_MODIFIERS", "1")
 hl.env("QSG_RENDER_LOOP", "basic")
 hl.env("QML_DISABLE_DISK_CACHE", "1")
+hl.env("BROWSER", "titan-browser")
 
 -------------------
 ---- AUTOSTART ----
