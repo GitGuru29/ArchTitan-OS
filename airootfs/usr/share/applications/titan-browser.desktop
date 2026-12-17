@@ -1,0 +1,22 @@
+[Desktop Entry]
+Version=1.0
+Name=Titan Browser
+GenericName=Web Browser
+Comment=High-performance, low-RAM privacy browser powered by WebKitGTK and Lethe Metasearch
+Exec=titan-browser %U
+Icon=titan-browser
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=titan-browser
+Actions=new-window;new-incognito-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=titan-browser --new-window
+
+[Desktop Action new-incognito-window]
+Name=New Incognito Window
+Exec=titan-browser --incognito
+

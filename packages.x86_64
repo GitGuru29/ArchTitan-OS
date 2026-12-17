@@ -144,7 +144,11 @@ jemalloc
 layer-shell-qt
 
 # ── Browser ───────────────────────────────────────────────────────────
-# Lightweight browser (netsurf); titan-browser-launch can also use others if installed.
+# Titan Browser (C++20 / WebKitGTK + Lethe Metasearch) runtime libraries + fallback
+webkit2gtk-4.1
+gtk3
+sqlite
+libsoup3
 netsurf
 
 # ── Developer Tools & Runtimes ────────────────────────────────────────────────
