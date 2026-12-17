@@ -98,6 +98,7 @@ airootfs/root/.config/titan-hwm/config
 
 # ─── CMake build artifacts (all subsystems) ─────────────────────────────────
 subsystems/titan-media-hud/build/
+subsystems/titan-browser/
 titan-hwm-v3/build/
 # titan-browser-source archived under git tag archive/titan-browser
 test-swaync.sh
