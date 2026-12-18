@@ -61,6 +61,7 @@ ApplicationWindow {
         { name: "Network",    icon: "network",    source: "qrc:/ArchTitanSettings/qml/pages/NetworkPage.qml"    },
         { name: "Audio",      icon: "audio",      source: "qrc:/ArchTitanSettings/qml/pages/AudioPage.qml"      },
         { name: "Power",      icon: "power",      source: "qrc:/ArchTitanSettings/qml/pages/PowerPage.qml"      },
+        { name: "Drivers",    icon: "drivers",    source: "qrc:/ArchTitanSettings/qml/pages/DriversPage.qml"    },
         { name: "Security",   icon: "security",   source: "qrc:/ArchTitanSettings/qml/pages/SecurityPage.qml"   },
         { name: "System",     icon: "system",     source: "qrc:/ArchTitanSettings/qml/pages/SystemPage.qml"     },
         { name: "About",      icon: "about",      source: "qrc:/ArchTitanSettings/qml/pages/AboutPage.qml"      }

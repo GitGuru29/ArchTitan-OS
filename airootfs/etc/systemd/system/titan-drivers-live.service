@@ -1,0 +1,14 @@
+[Unit]
+Description=ArchTitan Live ISO Hardware Quirk & USB Modeswitch Activator
+ConditionPathExists=/run/archiso
+After=local-fs.target systemd-udevd.service
+Before=NetworkManager.service bluetooth.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/titan-drivers apply --live-quirks --reload
+
+[Install]
+WantedBy=multi-user.target
+

@@ -30,6 +30,8 @@ qt_add_executable(archtitan-settings
     src/audiobackend.h
     src/wallpapermanager.cpp
     src/wallpapermanager.h
+    src/driversmanager.cpp
+    src/driversmanager.h
 )
 
 qt_add_qml_module(archtitan-settings
@@ -52,6 +54,7 @@ qt_add_qml_module(archtitan-settings
         qml/pages/SystemPage.qml
         qml/pages/SecurityPage.qml
         qml/pages/PowerPage.qml
+        qml/pages/DriversPage.qml
         qml/pages/AboutPage.qml
     RESOURCES
         assets/icons/appearance.svg
@@ -61,6 +64,7 @@ qt_add_qml_module(archtitan-settings
         assets/icons/system.svg
         assets/icons/security.svg
         assets/icons/power.svg
+        assets/icons/drivers.svg
         assets/icons/about.svg
         assets/icons/cpu.svg
         assets/icons/ram.svg

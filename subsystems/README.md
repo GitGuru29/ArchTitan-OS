@@ -13,6 +13,7 @@ This folder contains all subsystems of ArchTitan OS. Each subsystem has an **ide
 | Titan Media HUD | @GitGuru29 | ✅ Active | [`titan-media-hud/`](titan-media-hud/) |
 | Titan Workspace HUD | @GitGuru29 | ✅ Active | [`titan-workspace-hud/`](titan-workspace-hud/) |
 | TitanFetch | @GitGuru29 | ✅ Active | [`titan-fetch/`](titan-fetch/) |
+| Titan Drivers | @GitGuru29 | ✅ Active | [`titan-drivers/`](titan-drivers/) |
 | Titan Sandbox | @GitGuru29 | ✅ Active | [`titan-sandbox/`](titan-sandbox/) |
 | Auto GPU Switcher | @GitGuru29 | 🚧 Planned | [`auto-gpu-switcher/`](auto-gpu-switcher/) |
 | TITAN AI | Teammate | ✅ Active (C++ engine + Kitty shortcut) | [`titan-ai/`](titan-ai/) |
