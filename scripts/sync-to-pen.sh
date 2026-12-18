@@ -479,6 +479,7 @@ if [ -d "$PEN_ROOT/etc/skel" ]; then
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprlock.conf" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/mimeapps.list" "$PEN_ROOT/etc/skel/.config/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.bashrc" "$PEN_ROOT/etc/skel/.bashrc" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/waybar/"* "$PEN_ROOT/etc/skel/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/quickshell/"* "$PEN_ROOT/etc/skel/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/illogical-impulse/"* "$PEN_ROOT/etc/skel/.config/illogical-impulse/" 2>/dev/null || true
@@ -487,6 +488,7 @@ fi
 # Sync /root configs if present
 if [ -d "$PEN_ROOT/root" ]; then
     sudo mkdir -p "$PEN_ROOT/root/.config/archtitan" "$PEN_ROOT/root/.config/swaync" "$PEN_ROOT/root/.config/swayosd" "$PEN_ROOT/root/.config/kitty" "$PEN_ROOT/root/.config/hypr" "$PEN_ROOT/root/.config/waybar" "$PEN_ROOT/root/.config/quickshell" "$PEN_ROOT/root/.config/illogical-impulse"
+    sudo cp -f "$REPO_DIR/airootfs/root/.bashrc" "$PEN_ROOT/root/.bashrc" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/archtitan/theme.json" "$PEN_ROOT/root/.config/archtitan/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/swaync/style.css" "$PEN_ROOT/root/.config/swaync/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/swayosd/style.css" "$PEN_ROOT/root/.config/swayosd/" 2>/dev/null || true
@@ -498,6 +500,17 @@ if [ -d "$PEN_ROOT/root" ]; then
     sudo cp -f "$REPO_DIR/airootfs/root/.config/waybar/"* "$PEN_ROOT/root/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/quickshell/"* "$PEN_ROOT/root/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/illogical-impulse/"* "$PEN_ROOT/root/.config/illogical-impulse/" 2>/dev/null || true
+fi
+
+if [ -f "$PEN_ROOT/var/lib/pacman/db.lck" ]; then
+    echo "  [!] Warning: $PEN_ROOT/var/lib/pacman/db.lck exists (interrupted pacman run)."
+fi
+if [ -f "$PEN_ROOT/etc/mkinitcpio.d/linux.preset" ]; then
+    preset_kver="$(sed -n 's/^ALL_kver=["'\'']\?\([^"'\'']*\)["'\'']\?/\1/p' "$PEN_ROOT/etc/mkinitcpio.d/linux.preset" | head -n 1 || true)"
+    if [ -n "$preset_kver" ] && [[ "$preset_kver" != /* ]] && [ ! -d "$PEN_ROOT/usr/lib/modules/$preset_kver" ]; then
+        echo "  [!] Warning: $PEN_ROOT/etc/mkinitcpio.d/linux.preset hardcodes missing kernel '$preset_kver'."
+        echo "      Set ALL_kver='/boot/vmlinuz-linux' and run 'arch-chroot $PEN_ROOT mkinitcpio -P' before rebooting!"
+    fi
 fi
 
 echo ""
