@@ -50,9 +50,9 @@ for candidate in titan-browser titanbrowser netsurf-gtk3 netsurf firefox firefox
         if ! "$resolved" --version >/dev/null 2>&1; then
             missing_libs="$(ldd "$resolved" 2>/dev/null | awk '/not found/{print $1}' | paste -sd ', ' - || true)"
             if [[ -n "$missing_libs" ]]; then
-                titan_missing_reason="Missing shared libraries ($missing_libs). Run: sudo pacman -S webkit2gtk-4.1"
+                titan_missing_reason="Missing shared libraries ($missing_libs). Run: sudo pacman -Syu webkit2gtk-4.1"
             else
-                titan_missing_reason="Failed to execute $resolved (install dependencies: sudo pacman -S webkit2gtk-4.1)"
+                titan_missing_reason="Failed to execute $resolved (run: sudo pacman -Syu webkit2gtk-4.1)"
             fi
             failed_realpaths+=("$real")
             continue
@@ -91,6 +91,6 @@ if command -v xdg-open >/dev/null 2>&1; then
 fi
 
 notify-send -u critical -a "ArchTitan OS" -i "web-browser" "No Web Browser Installed" \
-    "Install webkit2gtk-4.1 for Titan Browser (sudo pacman -S webkit2gtk-4.1) or another browser (e.g. sudo pacman -S firefox)." \
+    "Install webkit2gtk-4.1 for Titan Browser (sudo pacman -Syu webkit2gtk-4.1) or another browser (e.g. sudo pacman -Syu firefox)." \
     -t 5000 2>/dev/null || true
 exit 1

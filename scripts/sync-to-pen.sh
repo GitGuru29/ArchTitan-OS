@@ -299,11 +299,20 @@ if [ -f "$REPO_DIR/airootfs/usr/local/bin/titan-browser" ]; then
     echo "  -> Synced Titan Browser desktop entry, icon, titanbrowser alias & /etc/environment (cleaned legacy titanbrowser.desktop)"
     if [ -f "$PEN_ROOT/usr/share/applications/netsurf.desktop" ]; then
         echo "  [!] Note: netsurf is still installed on $PEN_ROOT (shows a 2nd browser in Spotlight)."
-        echo "      Remove it after booting ArchTitan OS if desired: sudo pacman -Rns netsurf"
+        echo "      Remove from host: sudo pacman --root $PEN_ROOT -Rns netsurf"
     fi
+    titan_browser_missing=""
     if [ ! -e "$PEN_ROOT/usr/lib/libwebkit2gtk-4.1.so.0" ]; then
-        echo "  [!] Note: webkit2gtk-4.1 is NOT installed on $PEN_ROOT — Titan Browser will not launch until installed!"
-        echo "      From host:  sudo pacman --root $PEN_ROOT --cachedir $PEN_ROOT/var/cache/pacman/pkg --cachedir /var/cache/pacman/pkg --disable-sandbox -Sy webkit2gtk-4.1"
+        titan_browser_missing="libwebkit2gtk-4.1.so.0 missing"
+    elif [ -x "$PEN_ROOT/lib64/ld-linux-x86-64.so.2" ]; then
+        if ! ld_out="$(LD_LIBRARY_PATH="$PEN_ROOT/usr/lib:$PEN_ROOT/lib" "$PEN_ROOT/lib64/ld-linux-x86-64.so.2" --list "$PEN_ROOT/usr/local/bin/titan-browser" 2>&1)" || echo "$ld_out" | grep -q "not found"; then
+            titan_browser_missing="$(echo "$ld_out" | grep -E "not found|cannot open shared object" | tr '\n' '; ' || true)"
+        fi
+    fi
+    if [ -n "$titan_browser_missing" ]; then
+        echo "  [!] Note: Titan Browser runtime dependencies on $PEN_ROOT are incomplete ($titan_browser_missing)!"
+        echo "      From host (full sync+upgrade so deps like libjxl/harfbuzz stay in sync):"
+        echo "        sudo pacman --root $PEN_ROOT --cachedir $PEN_ROOT/var/cache/pacman/pkg --cachedir /var/cache/pacman/pkg --disable-sandbox -Syu webkit2gtk-4.1"
         echo "      Or after booting ArchTitan OS: sudo pacman -Syu webkit2gtk-4.1"
     fi
 fi
