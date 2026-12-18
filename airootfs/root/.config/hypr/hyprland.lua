@@ -41,6 +41,7 @@ hl.env("WLR_RENDERER_ALLOW_SOFTWARE", "1")
 hl.env("AQ_NO_MODIFIERS", "1")
 hl.env("QSG_RENDER_LOOP", "basic")
 hl.env("QML_DISABLE_DISK_CACHE", "1")
+hl.env("BROWSER", "titan-browser")
 
 -------------------
 ---- AUTOSTART ----
@@ -437,7 +438,7 @@ hl.window_rule({
 -- Exempt Browsers & IDEs from system-wide window transparency (always 100% opaque)
 hl.window_rule({
     name    = "browsers-opaque",
-    match   = { class = "^(?i)(firefox|firefox-developer-edition|google-chrome|chromium|brave-browser|zen|zen-browser|vivaldi-stable|microsoft-edge|titanbrowser|org\\.qutebrowser\\.qutebrowser|librewolf|floorp|opera)$" },
+    match   = { class = "^(?i)(firefox|firefox-developer-edition|google-chrome|chromium|brave-browser|zen|zen-browser|vivaldi-stable|microsoft-edge|titanbrowser|titan-browser|org\\.archtitan\\.TitanBrowser|org\\.qutebrowser\\.qutebrowser|librewolf|floorp|opera)$" },
     opacity = "1.0 override 1.0 override",
 })
 

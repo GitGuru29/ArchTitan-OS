@@ -30,6 +30,7 @@ BINARIES=(
     "titan-sysmon"
     "titan-qs-start"
     "titan-bar-daemon"
+    "titan-browser"
     "titan-browser-launch"
     "titan-cycle-power"
     "titan-workspace-hud"
@@ -85,6 +86,9 @@ for bin in "${BINARIES[@]}"; do
                 sudo chattr -i "$dest"
             fi
         fi
+        if [ -L "$dest" ]; then
+            sudo rm -f "$dest"
+        fi
         sudo cp -f "$src" "$dest"
         sudo chmod 755 "$dest"
         if [ "$was_immutable" -eq 1 ]; then
@@ -92,6 +96,9 @@ for bin in "${BINARIES[@]}"; do
         fi
         # Also sync to /usr/bin on target
         if [ -d "$PEN_ROOT/usr/bin" ]; then
+            if [ -L "$PEN_ROOT/usr/bin/$bin" ]; then
+                sudo rm -f "$PEN_ROOT/usr/bin/$bin"
+            fi
             sudo cp -f "$src" "$PEN_ROOT/usr/bin/$bin"
             sudo chmod 755 "$PEN_ROOT/usr/bin/$bin"
         fi
@@ -272,6 +279,44 @@ if [ -x "$REPO_DIR/airootfs/usr/local/bin/titanpkg" ] || [ -d "$REPO_DIR/airootf
     echo "  -> Synced titanpkg / tpac runtime, configs, completions & manpage"
 fi
 
+# Sync Titan Browser desktop entry, icon, compatibility alias & /etc/environment
+if [ -f "$REPO_DIR/airootfs/usr/local/bin/titan-browser" ]; then
+    sudo ln -sfn titan-browser "$PEN_ROOT/usr/local/bin/titanbrowser"
+    # Remove legacy QtWebEngine browser artifacts that caused duplicate/broken entries in Spotlight
+    sudo rm -f \
+        "$PEN_ROOT/usr/share/applications/titanbrowser.desktop" \
+        "$PEN_ROOT/usr/share/icons/hicolor/scalable/apps/titanbrowser.svg" \
+        "$PEN_ROOT/usr/share/pixmaps/titanbrowser.svg" \
+        "$PEN_ROOT/usr/bin/titanbrowser"
+    [ -f "$REPO_DIR/airootfs/usr/share/applications/titan-browser.desktop" ] && \
+        sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/applications/titan-browser.desktop" \
+            "$PEN_ROOT/usr/share/applications/titan-browser.desktop"
+    [ -f "$REPO_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/titan-browser.svg" ] && \
+        sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/titan-browser.svg" \
+            "$PEN_ROOT/usr/share/icons/hicolor/scalable/apps/titan-browser.svg"
+    [ -f "$REPO_DIR/airootfs/etc/environment" ] && \
+        sudo install -Dm644 "$REPO_DIR/airootfs/etc/environment" "$PEN_ROOT/etc/environment"
+    echo "  -> Synced Titan Browser desktop entry, icon, titanbrowser alias & /etc/environment (cleaned legacy titanbrowser.desktop)"
+    if [ -f "$PEN_ROOT/usr/share/applications/netsurf.desktop" ]; then
+        echo "  [!] Note: netsurf is still installed on $PEN_ROOT (shows a 2nd browser in Spotlight)."
+        echo "      Remove from host: sudo pacman --root $PEN_ROOT -Rns netsurf"
+    fi
+    titan_browser_missing=""
+    if [ ! -e "$PEN_ROOT/usr/lib/libwebkit2gtk-4.1.so.0" ]; then
+        titan_browser_missing="libwebkit2gtk-4.1.so.0 missing"
+    elif [ -x "$PEN_ROOT/lib64/ld-linux-x86-64.so.2" ]; then
+        if ! ld_out="$(LD_LIBRARY_PATH="$PEN_ROOT/usr/lib:$PEN_ROOT/lib" "$PEN_ROOT/lib64/ld-linux-x86-64.so.2" --list "$PEN_ROOT/usr/local/bin/titan-browser" 2>&1)" || echo "$ld_out" | grep -q "not found"; then
+            titan_browser_missing="$(echo "$ld_out" | grep -E "not found|cannot open shared object" | tr '\n' '; ' || true)"
+        fi
+    fi
+    if [ -n "$titan_browser_missing" ]; then
+        echo "  [!] Note: Titan Browser runtime dependencies on $PEN_ROOT are incomplete ($titan_browser_missing)!"
+        echo "      From host (full sync+upgrade so deps like libjxl/harfbuzz stay in sync):"
+        echo "        sudo pacman --root $PEN_ROOT --cachedir $PEN_ROOT/var/cache/pacman/pkg --cachedir /var/cache/pacman/pkg --disable-sandbox -Syu webkit2gtk-4.1"
+        echo "      Or after booting ArchTitan OS: sudo pacman -Syu webkit2gtk-4.1"
+    fi
+fi
+
 # Sync updated SDDM & GRUB TDL 3.0 themes
 if [ -d "$REPO_DIR/airootfs/usr/share/sddm/themes/archtitan" ]; then
     sudo mkdir -p "$PEN_ROOT/usr/share/sddm/themes/archtitan"
@@ -384,6 +429,7 @@ EOF
         sudo cp -f "$src_cfg/swayosd/style.css"         "$dst_cfg/swayosd/style.css"         2>/dev/null || true
         sudo cp -f "$src_cfg/hypr/hyprlock.conf"        "$dst_cfg/hypr/hyprlock.conf"        2>/dev/null || true
         sudo cp -f "$src_cfg/kitty/current-theme.conf"  "$dst_cfg/kitty/current-theme.conf"  2>/dev/null || true
+        sudo cp -f "$src_cfg/mimeapps.list"             "$dst_cfg/mimeapps.list"             2>/dev/null || true
     }
 
     sync_tdl_user_configs "$REPO_DIR/airootfs/home/archtitan/.config" "$TARGET_USER_HOME/.config"
@@ -432,6 +478,7 @@ if [ -d "$PEN_ROOT/etc/skel" ]; then
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.conf" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprland.lua" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/hypr/hyprlock.conf" "$PEN_ROOT/etc/skel/.config/hypr/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/mimeapps.list" "$PEN_ROOT/etc/skel/.config/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/waybar/"* "$PEN_ROOT/etc/skel/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/quickshell/"* "$PEN_ROOT/etc/skel/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/etc/skel/.config/illogical-impulse/"* "$PEN_ROOT/etc/skel/.config/illogical-impulse/" 2>/dev/null || true
@@ -447,6 +494,7 @@ if [ -d "$PEN_ROOT/root" ]; then
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.conf" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprland.lua" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/hypr/hyprlock.conf" "$PEN_ROOT/root/.config/hypr/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/mimeapps.list" "$PEN_ROOT/root/.config/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/waybar/"* "$PEN_ROOT/root/.config/waybar/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/quickshell/"* "$PEN_ROOT/root/.config/quickshell/" 2>/dev/null || true
     sudo cp -rP "$REPO_DIR/airootfs/root/.config/illogical-impulse/"* "$PEN_ROOT/root/.config/illogical-impulse/" 2>/dev/null || true

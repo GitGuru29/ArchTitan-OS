@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # titan-browser-launch — ArchTitan OS smart web browser launcher
-# Prefers first-party Titan Browser once installed; falls back cleanly to any
-# installed system browser or xdg-open instead of failing silently.
+# Prefers first-party Titan Browser once installed; validates dynamic library
+# readiness before exec so missing dependencies notify and fall back cleanly.
 set -euo pipefail
 
 HOOK="$(command -v titan-exec-hook 2>/dev/null || true)"
@@ -16,17 +16,81 @@ launch_bin() {
     fi
 }
 
-for candidate in titan-browser titanbrowser netsurf-gtk3 netsurf firefox firefox-developer-edition chromium brave google-chrome-stable zen-browser librewolf vivaldi-stable floorp; do
-    if command -v "$candidate" >/dev/null 2>&1; then
-        launch_bin "$candidate" "$@"
+titan_missing_reason=""
+failed_realpaths=()
+
+is_broken_seen() {
+    local target="$1"
+    local p
+    for p in ${failed_realpaths[@]+"${failed_realpaths[@]}"}; do
+        [[ "$p" == "$target" ]] && return 0
+    done
+    return 1
+}
+
+notify_issue() {
+    local urgency="$1"
+    local title="$2"
+    local body="$3"
+    echo "[titan-browser-launch] $title: $body" >&2
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -u "$urgency" -a "ArchTitan OS" -i "titan-browser" \
+            "$title" "$body" -t 6000 2>/dev/null || true
     fi
+}
+
+for candidate in titan-browser titanbrowser netsurf-gtk3 netsurf firefox firefox-developer-edition chromium brave google-chrome-stable zen-browser librewolf vivaldi-stable floorp; do
+    resolved="$(command -v "$candidate" 2>/dev/null || true)"
+    [[ -z "$resolved" ]] && continue
+    real="$(readlink -f "$resolved" 2>/dev/null || echo "$resolved")"
+    is_broken_seen "$real" && continue
+
+    if [[ "$candidate" == "titan-browser" || "$candidate" == "titanbrowser" ]]; then
+        # Verify dynamic libraries (e.g. libwebkit2gtk-4.1.so.0) load cleanly before exec
+        if ! "$resolved" --version >/dev/null 2>&1; then
+            missing_libs="$(ldd "$resolved" 2>/dev/null | awk '/not found/{print $1}' | paste -sd ', ' - || true)"
+            if [[ -n "$missing_libs" ]]; then
+                titan_missing_reason="Missing shared libraries ($missing_libs). Run: sudo pacman -Syu webkit2gtk-4.1"
+            else
+                titan_missing_reason="Failed to execute $resolved (run: sudo pacman -Syu webkit2gtk-4.1)"
+            fi
+            failed_realpaths+=("$real")
+            continue
+        fi
+    elif [[ "$candidate" == netsurf* ]]; then
+        if [[ ! -x "$real" ]] || ldd "$real" 2>/dev/null | grep -q "not found"; then
+            failed_realpaths+=("$real")
+            continue
+        fi
+    else
+        # Skip broken symlinks or dangling wrappers (e.g. wrapper pointing to missing /opt binary)
+        if [[ ! -x "$real" ]] || ! "$resolved" --version </dev/null >/dev/null 2>&1; then
+            failed_realpaths+=("$real")
+            continue
+        fi
+    fi
+
+    if [[ -n "$titan_missing_reason" ]]; then
+        notify_issue "normal" "Titan Browser Unavailable — Using $candidate" "$titan_missing_reason"
+    fi
+    launch_bin "$candidate" "$@"
 done
 
-if command -v xdg-open >/dev/null 2>&1; then
-    exec xdg-open "${1:-https://duckduckgo.com}"
+if [[ -n "$titan_missing_reason" ]]; then
+    notify_issue "critical" "Titan Browser Cannot Start" "$titan_missing_reason"
+    exit 1
 fi
 
-notify-send -a "ArchTitan OS" -i "web-browser" "No Web Browser Installed" \
-    "Install Titan Browser via tpac or a browser via pacman (e.g. sudo pacman -S firefox)." \
-    -t 4000 2>/dev/null || true
+if command -v xdg-open >/dev/null 2>&1; then
+    target="${1:-https://duckduckgo.com}"
+    default_desktop="$(xdg-mime query default x-scheme-handler/https 2>/dev/null || true)"
+    # Avoid looping back into titan-browser.desktop if titan-browser itself is missing/broken
+    if [[ "$default_desktop" != "titan-browser.desktop" && "$default_desktop" != "titanbrowser.desktop" ]]; then
+        exec xdg-open "$target"
+    fi
+fi
+
+notify-send -u critical -a "ArchTitan OS" -i "web-browser" "No Web Browser Installed" \
+    "Install webkit2gtk-4.1 for Titan Browser (sudo pacman -Syu webkit2gtk-4.1) or another browser (e.g. sudo pacman -Syu firefox)." \
+    -t 5000 2>/dev/null || true
 exit 1

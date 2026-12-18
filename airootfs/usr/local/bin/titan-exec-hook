@@ -43,6 +43,8 @@ declare -A APP_POLICY=(
     [brave]="browser.toml"
     [falkon]="browser.toml"
     [firefox-developer-edition]="browser.toml"
+    [netsurf]="browser.toml"
+    [netsurf-gtk3]="browser.toml"
     [mpv]="media.toml"
     [vlc]="media.toml"
     [spotify]="media.toml"
@@ -134,7 +136,7 @@ is_trusted_system_app() {
             return 0
             ;;
         # File managers & browsers (use internal sandboxes + xdg-desktop-portal)
-        dolphin|nautilus|thunar|pcmanfm|ranger|firefox|firefox-developer-edition|chromium|brave|google-chrome|falkon|titanbrowser|titan-browser|titan-browser-launch)
+        dolphin|nautilus|thunar|pcmanfm|ranger|firefox|firefox-developer-edition|chromium|brave|google-chrome|falkon|netsurf|netsurf-gtk3|titanbrowser|titan-browser|titan-browser-launch)
             return 0
             ;;
     esac

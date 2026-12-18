@@ -29,7 +29,11 @@ file_permissions=(
   ["/usr/local/bin/titan-bar-next"]="0:0:755"
   ["/usr/local/bin/titan-bar-prev"]="0:0:755"
   ["/usr/local/bin/titan-browser"]="0:0:755"
+  ["/usr/bin/titan-browser"]="0:0:755"
   ["/usr/local/bin/titan-browser-launch"]="0:0:755"
+  ["/etc/skel/.config/mimeapps.list"]="0:0:644"
+  ["/home/archtitan/.config/mimeapps.list"]="1000:1000:644"
+  ["/root/.config/mimeapps.list"]="0:0:644"
   # TITAN AI (subsystems/titan-ai)
   ["/usr/local/bin/titan-ai"]="0:0:755"
   ["/usr/local/bin/titan-ai-kitty"]="0:0:755"

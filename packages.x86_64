@@ -144,12 +144,11 @@ jemalloc
 layer-shell-qt
 
 # ── Browser ───────────────────────────────────────────────────────────
-# Titan Browser (C++20 / WebKitGTK + Lethe Metasearch) runtime libraries + fallback
+# Titan Browser (C++20 / WebKitGTK + Lethe Metasearch) runtime libraries
 webkit2gtk-4.1
 gtk3
 sqlite
 libsoup3
-netsurf
 
 # ── Developer Tools & Runtimes ────────────────────────────────────────────────
 git
