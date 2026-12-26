@@ -9,6 +9,7 @@ namespace titan::drivers {
 enum class BusType {
     Pci,
     Usb,
+    Platform,
 };
 
 enum class DeviceCategory {
@@ -16,7 +17,11 @@ enum class DeviceCategory {
     Ethernet,
     Bluetooth,
     UsbModeswitch,
+    Gpu,
     Audio,
+    Biometric,
+    Thermal,
+    Virtualization,
     CardReader,
     Storage,
     Other,
@@ -37,16 +42,17 @@ struct ModprobeQuirk {
     std::string filename;                  // e.g. "90-titan-realtek-rtw89.conf"
     std::string summary;
     std::vector<std::string> lines;        // exact lines written to /etc/modprobe.d/<filename>
-    std::vector<std::string> reload_mods;  // module unload/reload order if --reload requested
+    std::vector<std::string> reload_mods;  // modules to unload via modprobe -r before loading
+    std::string load_after_unload;         // optional module to modprobe after unloading (e.g. "wl")
 };
 
-/// Enumerated hardware device discovered under sysfs.
+/// Enumerated hardware or platform entry discovered under sysfs/proc.
 struct HardwareDevice {
     BusType bus = BusType::Pci;
     std::string sysfs_path;
-    std::string slot_id;          // e.g. "0000:02:00.0" or "1-3"
-    std::string vendor_id;        // lowercase 4-hex e.g. "10ec", "0bda"
-    std::string device_id;        // lowercase 4-hex e.g. "b852", "c811"
+    std::string slot_id;          // e.g. "0000:02:00.0", "1-3", or "platform:hypervisor"
+    std::string vendor_id;        // lowercase 4-hex e.g. "10ec", "14e4", "10de", or "virt"/"plat"
+    std::string device_id;        // lowercase 4-hex e.g. "b852", "1c94", or "kvm"/"laptop"
     std::string subsys_vendor;
     std::string subsys_device;
     std::string pci_class;        // lowercase 6-hex e.g. "028000"
@@ -60,7 +66,7 @@ struct HardwareDevice {
     std::vector<std::string> kernel_candidates;  // from modules.alias
 };
 
-/// Evaluation result pairing a discovered device with packages, firmware, and quirks.
+/// Evaluation result pairing a discovered device with packages, firmware, quirks, and units.
 struct DeviceAssessment {
     HardwareDevice device;
     bool matched = false;
@@ -84,12 +90,26 @@ struct DeviceAssessment {
     std::optional<ModprobeQuirk> quirk;
     bool quirk_applied = false;
 
+    std::vector<std::string> systemd_enable_units;
+    std::vector<std::string> systemd_disable_units;
+
     std::string notes;
+};
+
+/// Context gathered across buses for cross-device rules (e.g. hybrid Optimus iGPU+dGPU).
+struct HardwareContext {
+    bool has_intel_igpu = false;
+    bool has_amd_igpu = false;
+    bool has_nvidia_gpu = false;
+    bool is_laptop = false;
+    std::string cpu_vendor;       // "intel", "amd", or empty
+    std::string hypervisor;       // "kvm", "vmware", "vbox", "hyperv", or "baremetal"
 };
 
 /// Paths and options controlling sysfs and chroot/host evaluation.
 struct ScanOptions {
     std::string sysfs_root = "/sys";
+    std::string proc_root = "/proc";
     std::string root_prefix = "/";
     std::string kernel_release;
     std::string pci_ids_path = "/usr/share/hwdata/pci.ids";
@@ -126,4 +146,3 @@ std::string to_string(DeviceCategory c);
 std::string to_string(DriverStatus s);
 
 }  // namespace titan::drivers
-

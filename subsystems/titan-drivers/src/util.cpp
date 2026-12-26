@@ -20,22 +20,27 @@ namespace titan::drivers {
 
 std::string to_string(BusType b) {
     switch (b) {
-    case BusType::Pci: return "pci";
-    case BusType::Usb: return "usb";
+    case BusType::Pci:      return "pci";
+    case BusType::Usb:      return "usb";
+    case BusType::Platform: return "platform";
     }
     return "unknown";
 }
 
 std::string to_string(DeviceCategory c) {
     switch (c) {
-    case DeviceCategory::Wifi:          return "wifi";
-    case DeviceCategory::Ethernet:      return "ethernet";
-    case DeviceCategory::Bluetooth:     return "bluetooth";
-    case DeviceCategory::UsbModeswitch: return "usb_modeswitch";
-    case DeviceCategory::Audio:         return "audio";
-    case DeviceCategory::CardReader:    return "card_reader";
-    case DeviceCategory::Storage:       return "storage";
-    case DeviceCategory::Other:         return "other";
+    case DeviceCategory::Wifi:           return "wifi";
+    case DeviceCategory::Ethernet:       return "ethernet";
+    case DeviceCategory::Bluetooth:      return "bluetooth";
+    case DeviceCategory::UsbModeswitch:  return "usb_modeswitch";
+    case DeviceCategory::Gpu:            return "gpu";
+    case DeviceCategory::Audio:          return "audio";
+    case DeviceCategory::Biometric:      return "biometric";
+    case DeviceCategory::Thermal:        return "thermal";
+    case DeviceCategory::Virtualization: return "virtualization";
+    case DeviceCategory::CardReader:     return "card_reader";
+    case DeviceCategory::Storage:        return "storage";
+    case DeviceCategory::Other:          return "other";
     }
     return "other";
 }
@@ -172,6 +177,13 @@ std::string detect_kernel_release(const std::string& override_kver) {
         return std::string(u.release);
     }
     return "";
+}
+
+std::string kernel_headers_package(const std::string& kver) {
+    if (kver.find("-lts") != std::string::npos) return "linux-lts-headers";
+    if (kver.find("-zen") != std::string::npos) return "linux-zen-headers";
+    if (kver.find("-hardened") != std::string::npos) return "linux-hardened-headers";
+    return "linux-headers";
 }
 
 std::string read_symlink_basename(const std::string& path) {

@@ -27,7 +27,6 @@ AliasList load_modules_alias(const ScanOptions& opts) {
         candidates.push_back(util::in_root(opts.root_prefix, "/lib/modules/" + kver + "/modules.alias"));
     }
 
-    // Fallback: inspect first kernel module directory present in root_prefix
     if (candidates.empty() || !fs::exists(candidates.front())) {
         std::error_code ec;
         std::string mod_root = util::in_root(opts.root_prefix, "/usr/lib/modules");
@@ -59,7 +58,6 @@ AliasList load_modules_alias(const ScanOptions& opts) {
         if (line.rfind("alias ", 0) != 0) {
             continue;
         }
-        // Only keep pci: and usb: aliases so matching stays very fast.
         size_t p1 = 6;
         size_t space = line.find(' ', p1);
         if (space == std::string::npos) {
@@ -98,7 +96,6 @@ void parse_ids_file(
             continue;
         }
         if (line[0] != '\t') {
-            // Top-level class lines start with 'C ' in hwdata; stop or skip.
             if (line.size() >= 6 && std::isxdigit(static_cast<unsigned char>(line[0]))) {
                 std::string vid = util::to_lower(line.substr(0, 4));
                 keep_vendor = needed_vendors.count(vid) > 0;
@@ -167,7 +164,6 @@ HardwareDevice read_usb_device(const fs::path& dev_path) {
         dev.device_name = prod;
     }
 
-    // For USB devices in Linux sysfs, real function drivers bind to "<slot>:<cfg>.<if>" child interfaces.
     std::error_code ec;
     std::vector<fs::path> if_dirs;
     const std::string if_prefix = dev.slot_id + ":";
@@ -206,6 +202,108 @@ HardwareDevice read_usb_device(const fs::path& dev_path) {
         dev.modalias = util::read_file_trimmed((dev_path / "modalias").string());
     }
     return dev;
+}
+
+bool detect_has_battery(const fs::path& sysfs_root) {
+    std::error_code ec;
+    fs::path ps_dir = sysfs_root / "class" / "power_supply";
+    if (!fs::is_directory(ps_dir, ec)) {
+        return false;
+    }
+    for (const auto& entry : fs::directory_iterator(ps_dir, ec)) {
+        std::string name = entry.path().filename().string();
+        if (name.rfind("BAT", 0) == 0) {
+            return true;
+        }
+        if (util::read_file_trimmed((entry.path() / "type").string()) == "Battery") {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool is_laptop_chassis(const std::string& chassis_str) {
+    // SMBIOS chassis types: 8 Portable, 9 Laptop, 10 Notebook, 11 Hand Held,
+    // 14 Sub Notebook, 30 Tablet, 31 Convertible, 32 Detachable.
+    static const std::set<std::string> laptop_types = {"8", "9", "10", "11", "14", "30", "31", "32"};
+    return laptop_types.count(util::trim(chassis_str)) > 0;
+}
+
+void detect_cpu_info(const fs::path& proc_root, std::string& cpu_vendor_out, bool& hypervisor_flag_out) {
+    cpu_vendor_out.clear();
+    hypervisor_flag_out = false;
+    for (const auto& line : util::read_lines((proc_root / "cpuinfo").string())) {
+        std::string low = util::to_lower(line);
+        if (cpu_vendor_out.empty() && low.rfind("vendor_id", 0) == 0) {
+            if (low.find("genuineintel") != std::string::npos) {
+                cpu_vendor_out = "intel";
+            } else if (low.find("authenticamd") != std::string::npos) {
+                cpu_vendor_out = "amd";
+            }
+        }
+        if (!hypervisor_flag_out && low.rfind("flags", 0) == 0) {
+            // Word-bounded match for "hypervisor" flag
+            std::istringstream ss(low);
+            std::string tok;
+            while (ss >> tok) {
+                if (tok == "hypervisor") {
+                    hypervisor_flag_out = true;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+std::string detect_hypervisor_type(
+    const fs::path& sysfs_root,
+    const std::vector<HardwareDevice>& bus_devices,
+    bool cpu_hypervisor_flag) {
+    fs::path dmi_dir = sysfs_root / "class" / "dmi" / "id";
+    std::string combined = util::to_lower(
+        util::read_file_trimmed((dmi_dir / "sys_vendor").string()) + " " +
+        util::read_file_trimmed((dmi_dir / "product_name").string()) + " " +
+        util::read_file_trimmed((dmi_dir / "bios_vendor").string()) + " " +
+        util::read_file_trimmed((dmi_dir / "board_vendor").string()));
+
+    if (combined.find("qemu") != std::string::npos ||
+        combined.find("kvm") != std::string::npos ||
+        combined.find("bochs") != std::string::npos) {
+        return "kvm";
+    }
+    if (combined.find("vmware") != std::string::npos) {
+        return "vmware";
+    }
+    if (combined.find("virtualbox") != std::string::npos ||
+        combined.find("innotek") != std::string::npos) {
+        return "vbox";
+    }
+    if (combined.find("microsoft corporation") != std::string::npos &&
+        combined.find("virtual machine") != std::string::npos) {
+        return "hyperv";
+    }
+
+    // Check hypervisor PCI device signatures (helps inside mock/stripped VMs).
+    for (const auto& d : bus_devices) {
+        if (d.bus != BusType::Pci) continue;
+        if (d.vendor_id == "1af4" || d.vendor_id == "1b36" || d.vendor_id == "1234") {
+            return "kvm";
+        }
+        if (d.vendor_id == "15ad") {
+            return "vmware";
+        }
+        if (d.vendor_id == "80ee") {
+            return "vbox";
+        }
+        if (d.vendor_id == "1414" && d.device_id == "5353") {
+            return "hyperv";
+        }
+    }
+
+    if (cpu_hypervisor_flag) {
+        return "kvm";
+    }
+    return "baremetal";
 }
 
 }  // namespace
@@ -254,7 +352,6 @@ std::vector<HardwareDevice> scan_sysfs_devices(const ScanOptions& opts) {
         std::vector<fs::path> usb_entries;
         for (const auto& entry : fs::directory_iterator(usb_dir, ec)) {
             std::string name = entry.path().filename().string();
-            // Skip child interface entries (1-3:1.0) and root hubs (usb1, usb2).
             if (name.find(':') != std::string::npos || name.rfind("usb", 0) == 0) {
                 continue;
             }
@@ -289,7 +386,6 @@ std::vector<HardwareDevice> scan_sysfs_devices(const ScanOptions& opts) {
             if (auto it = lookup.usb_vendors.find(dev.vendor_id); it != lookup.usb_vendors.end()) {
                 dev.vendor_name = it->second;
             }
-            // Prefer usb.ids label if available, otherwise keep sysfs USB product string.
             if (auto it = lookup.usb_devices.find(key); it != lookup.usb_devices.end()) {
                 dev.device_name = it->second;
             }
@@ -297,8 +393,53 @@ std::vector<HardwareDevice> scan_sysfs_devices(const ScanOptions& opts) {
         dev.kernel_candidates = lookup_modules_for_modalias(dev.modalias, alias_entries);
     }
 
+    // Add platform virtual entries for hypervisor and laptop thermal/power policies.
+    std::string cpu_vendor;
+    bool cpu_hv_flag = false;
+    detect_cpu_info(opts.proc_root, cpu_vendor, cpu_hv_flag);
+    const std::string hv = detect_hypervisor_type(opts.sysfs_root, devices, cpu_hv_flag);
+
+    const fs::path dmi_dir = fs::path(opts.sysfs_root) / "class" / "dmi" / "id";
+    const std::string sys_vendor = util::read_file_trimmed((dmi_dir / "sys_vendor").string());
+    const std::string prod_name = util::read_file_trimmed((dmi_dir / "product_name").string());
+    const std::string chassis_type = util::read_file_trimmed((dmi_dir / "chassis_type").string());
+    const bool is_laptop = detect_has_battery(opts.sysfs_root) || is_laptop_chassis(chassis_type);
+
+    if (hv == "baremetal" && (is_laptop || !cpu_vendor.empty())) {
+        if (is_laptop) {
+            HardwareDevice plat;
+            plat.bus = BusType::Platform;
+            plat.sysfs_path = (fs::path(opts.sysfs_root) / "class" / "dmi" / "id").string();
+            plat.slot_id = "platform:laptop";
+            plat.vendor_id = "plat";
+            plat.device_id = (cpu_vendor == "intel") ? "laptop-intel" :
+                             (cpu_vendor == "amd" ? "laptop-amd" : "laptop");
+            plat.vendor_name = sys_vendor.empty() ? "ArchTitan Platform" : sys_vendor;
+            plat.device_name = prod_name.empty() ? "Laptop Power & Thermal Platform" : (prod_name + " (Laptop Platform)");
+            plat.modalias = cpu_vendor;
+            plat.active_driver = (cpu_vendor == "intel") ? "intel_pstate/thermal" : "acpi-cpufreq/amd_pstate";
+            devices.push_back(std::move(plat));
+        }
+    }
+
+    if (!hv.empty()) {
+        HardwareDevice virt;
+        virt.bus = BusType::Platform;
+        virt.sysfs_path = (fs::path(opts.sysfs_root) / "class" / "dmi" / "id").string();
+        virt.slot_id = "platform:hypervisor";
+        virt.vendor_id = "virt";
+        virt.device_id = hv;
+        virt.vendor_name = sys_vendor.empty() ? "Hypervisor Probe" : sys_vendor;
+        if (hv == "baremetal") {
+            virt.device_name = "Bare-Metal Host (VM Guest Daemons Unused)";
+        } else {
+            virt.device_name = "Virtual Machine Guest (" + hv + ")";
+        }
+        virt.active_driver = hv;
+        devices.push_back(std::move(virt));
+    }
+
     return devices;
 }
 
 }  // namespace titan::drivers
-

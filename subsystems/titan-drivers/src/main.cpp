@@ -16,7 +16,7 @@ void print_usage() {
     std::cout <<
         "titan-drivers — ArchTitan Hardware Driver & Realtek Quirk Manager\n\n"
         "Usage:\n"
-        "  titan-drivers scan [--json] [--all] [--realtek-only] [--sysfs PATH] [--root PATH] [--kver VER]\n"
+        "  titan-drivers scan [--json] [--all] [--realtek-only] [--sysfs PATH] [--proc PATH] [--root PATH] [--kver VER]\n"
         "  titan-drivers status [--json] [--all]\n"
         "  titan-drivers apply [--quirks-only] [--live-quirks] [--with-aur] [--reload] [--initramfs] [--dry-run] [--json]\n"
         "  titan-drivers install --calamares [--dry-run] [--root PATH]\n"
@@ -111,6 +111,7 @@ int main(int argc, char* argv[]) {
         else if (arg == "--all") scan_opts.include_all_vendors = true;
         else if (arg == "--realtek-only") scan_opts.realtek_only = true;
         else if (arg == "--sysfs") scan_opts.sysfs_root = next_val(arg);
+        else if (arg == "--proc") scan_opts.proc_root = next_val(arg);
         else if (arg == "--root") scan_opts.root_prefix = next_val(arg);
         else if (arg == "--kver") scan_opts.kernel_release = next_val(arg);
         else if (arg == "--pci-ids") scan_opts.pci_ids_path = next_val(arg);

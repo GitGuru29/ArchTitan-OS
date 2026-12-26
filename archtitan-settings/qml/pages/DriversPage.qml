@@ -72,7 +72,7 @@ ScrollView {
                     color: TitanTheme.textHigh
                 }
                 Text {
-                    text: "Detects Realtek Wi-Fi, Ethernet, USB dongles, and Bluetooth adapters and provisions firmware, DKMS drivers, and stability quirks."
+                    text: "Detects Realtek, Broadcom, NVIDIA/AMD/Intel GPUs, laptop, and VM hardware and provisions firmware, DKMS drivers, services, and quirks."
                     font { pixelSize: 12; family: TitanTheme.fontFamily }
                     color: TitanTheme.textLow
                     wrapMode: Text.WordWrap
@@ -154,7 +154,7 @@ ScrollView {
                     spacing: 3
 
                     Text {
-                        text: DriversManager.showAllDevices ? "DETECTED DEVICES" : "REALTEK DEVICES"
+                        text: DriversManager.showAllDevices ? "ALL BUS DEVICES" : "DETECTED HARDWARE"
                         font { pixelSize: 10; family: TitanTheme.fontFamily; weight: Font.DemiBold; letterSpacing: 1.0 }
                         color: TitanTheme.textLow
                     }
@@ -230,7 +230,7 @@ ScrollView {
 
                 Text {
                     text: DriversManager.binaryAvailable
-                          ? "No Realtek adapters requiring driver rules detected"
+                          ? "No driver-managed hardware rules matched"
                           : "titan-drivers helper binary not installed"
                     font { pixelSize: 14; family: TitanTheme.fontFamily; weight: Font.DemiBold }
                     color: TitanTheme.textHigh
@@ -346,6 +346,16 @@ ScrollView {
                             text: modelData.notes
                             font { pixelSize: 12; family: TitanTheme.fontFamily }
                             color: TitanTheme.textMid
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        // Systemd service alignment row
+                        Text {
+                            visible: modelData.systemdEnableText !== ""
+                            text: "Services enabled: " + modelData.systemdEnableText
+                            font { pixelSize: 11; family: TitanTheme.monoFamily }
+                            color: TitanTheme.textLow
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
