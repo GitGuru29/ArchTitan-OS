@@ -27,7 +27,11 @@ QString categoryLabel(const QString &category) {
     if (category == QStringLiteral("ethernet"))       return QStringLiteral("Ethernet");
     if (category == QStringLiteral("bluetooth"))      return QStringLiteral("Bluetooth");
     if (category == QStringLiteral("usb_modeswitch")) return QStringLiteral("USB Mode");
+    if (category == QStringLiteral("gpu"))            return QStringLiteral("GPU");
     if (category == QStringLiteral("audio"))          return QStringLiteral("Audio");
+    if (category == QStringLiteral("biometric"))      return QStringLiteral("Biometric");
+    if (category == QStringLiteral("thermal"))        return QStringLiteral("Laptop Thermal");
+    if (category == QStringLiteral("virtualization")) return QStringLiteral("VM Guest");
     if (category == QStringLiteral("card_reader"))    return QStringLiteral("Card Reader");
     if (category == QStringLiteral("storage"))        return QStringLiteral("Storage");
     return QStringLiteral("Hardware");
@@ -167,6 +171,10 @@ void DriversManager::refresh() {
             item.insert(QStringLiteral("quirkFile"), obj.value(QStringLiteral("quirk_file")).toString());
             item.insert(QStringLiteral("quirkSummary"), obj.value(QStringLiteral("quirk_summary")).toString());
             item.insert(QStringLiteral("quirkApplied"), obj.value(QStringLiteral("quirk_applied")).toBool());
+            item.insert(QStringLiteral("systemdEnableText"),
+                        joinJsonStringArray(obj.value(QStringLiteral("systemd_enable_units")).toArray()));
+            item.insert(QStringLiteral("systemdDisableText"),
+                        joinJsonStringArray(obj.value(QStringLiteral("systemd_disable_units")).toArray()));
             item.insert(QStringLiteral("notes"), obj.value(QStringLiteral("notes")).toString());
             list.append(item);
         }

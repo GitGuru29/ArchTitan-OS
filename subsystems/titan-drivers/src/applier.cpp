@@ -75,11 +75,14 @@ std::string build_quirk_file_content(const ModprobeQuirk& q) {
     return os.str();
 }
 
-void reload_module_list(const std::vector<std::string>& mods, bool dry_run, ApplyReport& rep) {
-    if (mods.empty()) {
+void reload_module_spec(
+    const std::vector<std::string>& unload_candidates,
+    const std::string& load_after_unload,
+    bool dry_run,
+    ApplyReport& rep) {
+    if (unload_candidates.empty() && load_after_unload.empty()) {
         return;
     }
-    // Check currently loaded modules under /proc/modules so we only touch active ones.
     std::set<std::string> loaded;
     for (const auto& line : util::read_lines("/proc/modules")) {
         size_t sp = line.find(' ');
@@ -89,30 +92,38 @@ void reload_module_list(const std::vector<std::string>& mods, bool dry_run, Appl
     }
 
     std::vector<std::string> to_unload;
-    for (const auto& m : mods) {
+    for (const auto& m : unload_candidates) {
         if (loaded.count(m)) {
             to_unload.push_back(m);
         }
     }
-    if (to_unload.empty()) {
+    const std::string load_target =
+        !load_after_unload.empty() ? load_after_unload
+                                   : (!to_unload.empty() ? to_unload.front() : "");
+
+    if (to_unload.empty() && load_after_unload.empty()) {
+        return;
+    }
+    if (load_after_unload.empty() && to_unload.empty()) {
         return;
     }
 
     if (dry_run) {
-        rep.actions.push_back("[dry-run] reload modules: " + to_unload.front());
+        rep.actions.push_back("[dry-run] reload module: " + load_target);
         return;
     }
 
     for (const auto& m : to_unload) {
         util::run_argv({"modprobe", "-r", m});
     }
-    // Load the leaf module (first entry is the hardware-specific driver; deps load automatically).
-    auto res = util::run_argv({"modprobe", to_unload.front()});
-    if (res.exit_code == 0) {
-        rep.actions.push_back("Reloaded module " + to_unload.front() + " with updated parameters");
-    } else {
-        rep.warnings.push_back("Could not live-reload " + to_unload.front() + " (reboot will apply cleanly)");
-        rep.reboot_recommended = true;
+    if (!load_target.empty()) {
+        auto res = util::run_argv({"modprobe", load_target});
+        if (res.exit_code == 0) {
+            rep.actions.push_back("Loaded module " + load_target + " with updated configuration");
+        } else {
+            rep.warnings.push_back("Could not live-load " + load_target + " (reboot will apply cleanly)");
+            rep.reboot_recommended = true;
+        }
     }
 }
 
@@ -141,6 +152,101 @@ void handle_usb_modeswitch(const std::vector<DeviceAssessment>& assessments, boo
         }
     } else {
         rep.warnings.push_back("Realtek 0bda:1a2b detected in CD-ROM mode; install usb_modeswitch to switch it to Wi-Fi mode");
+    }
+}
+
+bool unit_file_exists(const std::string& root_prefix, const std::string& unit) {
+    std::error_code ec;
+    return fs::exists(util::in_root(root_prefix, "/usr/lib/systemd/system/" + unit), ec) ||
+           fs::exists(util::in_root(root_prefix, "/etc/systemd/system/" + unit), ec);
+}
+
+bool unit_symlink_enabled(const std::string& root_prefix, const std::string& unit) {
+    std::error_code ec;
+    const fs::path sys_dir = util::in_root(root_prefix, "/etc/systemd/system");
+    if (!fs::is_directory(sys_dir, ec)) {
+        return false;
+    }
+    for (const auto& entry : fs::directory_iterator(sys_dir, ec)) {
+        if (!entry.is_directory(ec)) continue;
+        const std::string name = entry.path().filename().string();
+        if (name.size() > 6 && name.rfind(".wants") == name.size() - 6 &&
+            fs::exists(entry.path() / unit, ec)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void apply_systemd_units(
+    const std::string& root_prefix,
+    const std::vector<std::string>& enable_units,
+    const std::vector<std::string>& disable_units,
+    const ApplyOptions& apply_opts,
+    ApplyReport& rep) {
+    const bool use_offline_root =
+        apply_opts.calamares_mode || (!root_prefix.empty() && root_prefix != "/");
+
+    for (const auto& unit : disable_units) {
+        if (!unit_symlink_enabled(root_prefix, unit)) {
+            continue;
+        }
+        if (apply_opts.dry_run) {
+            rep.actions.push_back("[dry-run] disable systemd unit " + unit);
+            continue;
+        }
+        if (!use_offline_root && !util::is_root()) {
+            rep.errors.push_back("Root privileges required to disable systemd unit: " + unit);
+            rep.ok = false;
+            rep.exit_code = 1;
+            continue;
+        }
+        std::vector<std::string> cmd = {"systemctl"};
+        if (use_offline_root) {
+            cmd.push_back("--root=" + root_prefix);
+            cmd.push_back("disable");
+        } else {
+            cmd.push_back("disable");
+            cmd.push_back("--now");
+        }
+        cmd.push_back(unit);
+        auto res = util::run_argv(cmd);
+        if (res.exit_code == 0) {
+            rep.actions.push_back("Disabled unused systemd service: " + unit);
+        } else {
+            rep.warnings.push_back("Could not disable " + unit + ": " + res.output);
+        }
+    }
+
+    for (const auto& unit : enable_units) {
+        if (!unit_file_exists(root_prefix, unit) || unit_symlink_enabled(root_prefix, unit)) {
+            continue;
+        }
+        if (apply_opts.dry_run) {
+            rep.actions.push_back("[dry-run] enable systemd unit " + unit);
+            continue;
+        }
+        if (!use_offline_root && !util::is_root()) {
+            rep.errors.push_back("Root privileges required to enable systemd unit: " + unit);
+            rep.ok = false;
+            rep.exit_code = 1;
+            continue;
+        }
+        std::vector<std::string> cmd = {"systemctl"};
+        if (use_offline_root) {
+            cmd.push_back("--root=" + root_prefix);
+            cmd.push_back("enable");
+        } else {
+            cmd.push_back("enable");
+            cmd.push_back("--now");
+        }
+        cmd.push_back(unit);
+        auto res = util::run_argv(cmd);
+        if (res.exit_code == 0) {
+            rep.actions.push_back("Enabled hardware systemd service: " + unit);
+        } else {
+            rep.warnings.push_back("Could not enable " + unit + ": " + res.output);
+        }
     }
 }
 
@@ -187,7 +293,6 @@ bool install_repo_packages_pacman(const std::vector<std::string>& pkgs, bool dry
     cmd.insert(cmd.end(), pkgs.begin(), pkgs.end());
     auto res = util::run_argv(cmd);
     if (res.exit_code != 0) {
-        // Retry once after refreshing sync DB in case local mirror cache was stale.
         util::run_argv({"pacman", "-Sy", "--noconfirm"});
         res = util::run_argv(cmd);
     }
@@ -236,13 +341,6 @@ bool install_aur_package_yay(const std::string& pkg, const std::string& root_pre
     return false;
 }
 
-std::string sanitize_kernel_headers_pkg(const std::string& kver) {
-    if (kver.find("-lts") != std::string::npos) return "linux-lts-headers";
-    if (kver.find("-zen") != std::string::npos) return "linux-zen-headers";
-    if (kver.find("-hardened") != std::string::npos) return "linux-hardened-headers";
-    return "linux-headers";
-}
-
 bool matches_selector(const DeviceAssessment& a, const std::string& selector) {
     std::string low = util::to_lower(selector);
     if (util::to_lower(a.device.slot_id) == low) return true;
@@ -250,6 +348,24 @@ bool matches_selector(const DeviceAssessment& a, const std::string& selector) {
     if ((a.device.vendor_id + ":" + a.device.device_id) == low) return true;
     if (a.quirk.has_value() && util::to_lower(a.quirk->id) == low) return true;
     return false;
+}
+
+bool should_write_quirk_on_apply(const DeviceAssessment& a, const ScanOptions& scan_opts, const ApplyOptions& apply_opts) {
+    if (!a.quirk.has_value() || a.quirk_applied) {
+        return false;
+    }
+    if (a.rule_id.rfind("gpu-nvidia-", 0) == 0) {
+        // Apply NVIDIA KMS parameters only when proprietary NVIDIA is active or being installed.
+        const bool nvidia_active_or_pending =
+            (a.device.active_driver == "nvidia") ||
+            a.aur_dkms_installed ||
+            (a.aur_auto_queue && (apply_opts.with_aur || apply_opts.calamares_mode)) ||
+            (!apply_opts.quirks_only && !apply_opts.live_quirks && a.rule_id == "gpu-nvidia-open") ||
+            is_pacman_package_installed(scan_opts.root_prefix, "nvidia-open") ||
+            is_pacman_package_installed(scan_opts.root_prefix, "nvidia-open-dkms");
+        return nvidia_active_or_pending;
+    }
+    return true;
 }
 
 }  // namespace
@@ -260,12 +376,14 @@ ApplyReport apply_recommendations(
     const ApplyOptions& apply_opts) {
     ApplyReport rep;
     const std::string kver = util::detect_kernel_release(scan_opts.kernel_release);
-    const std::string headers_pkg = sanitize_kernel_headers_pkg(kver);
+    const std::string headers_pkg = util::kernel_headers_package(kver);
 
     std::vector<std::string> missing_repo;
     std::vector<std::string> needed_aur;
     std::set<std::string> written_quirk_files;
-    std::vector<std::string> reload_mods;
+    std::vector<std::pair<std::vector<std::string>, std::string>> reload_specs;
+    std::vector<std::string> enable_units;
+    std::vector<std::string> disable_units;
 
     for (const auto& a : assessments) {
         if (!apply_opts.quirks_only && !apply_opts.live_quirks) {
@@ -283,20 +401,22 @@ ApplyReport apply_recommendations(
             }
         }
 
-        if (a.quirk.has_value() && !a.quirk_applied) {
+        if (should_write_quirk_on_apply(a, scan_opts, apply_opts)) {
             if (written_quirk_files.insert(a.quirk->filename).second) {
                 const std::string target = util::in_root(scan_opts.root_prefix, "/etc/modprobe.d/" + a.quirk->filename);
                 if (write_text_file(target, build_quirk_file_content(*a.quirk), apply_opts.dry_run, rep)) {
-                    for (const auto& m : a.quirk->reload_mods) {
-                        add_unique(reload_mods, m);
-                    }
+                    reload_specs.emplace_back(a.quirk->reload_mods, a.quirk->load_after_unload);
                     rep.reboot_recommended = true;
                 }
             }
         }
+
+        if (!apply_opts.live_quirks) {
+            for (const auto& u : a.systemd_enable_units) add_unique(enable_units, u);
+            for (const auto& u : a.systemd_disable_units) add_unique(disable_units, u);
+        }
     }
 
-    // Remove installed markers from missing_repo if non-default headers were checked.
     std::vector<std::string> install_repo;
     for (const auto& pkg : missing_repo) {
         if (!is_pacman_package_installed(scan_opts.root_prefix, pkg)) {
@@ -306,21 +426,23 @@ ApplyReport apply_recommendations(
 
     if (apply_opts.live_quirks) {
         handle_usb_modeswitch(assessments, apply_opts.dry_run, rep);
-        if (apply_opts.reload_modules && !reload_mods.empty()) {
-            reload_module_list(reload_mods, apply_opts.dry_run, rep);
+        if (apply_opts.reload_modules) {
+            for (const auto& [unload, load_after] : reload_specs) {
+                reload_module_spec(unload, load_after, apply_opts.dry_run, rep);
+            }
         }
         return rep;
     }
 
     if (apply_opts.calamares_mode) {
-        // Inside Calamares target root: modprobe.d files are already written above.
-        // Try installing repo packages if online; queue any remaining repo or AUR DKMS packages for first boot.
         std::vector<std::string> deferred_repo;
         if (!install_repo.empty()) {
             if (!install_repo_packages_pacman(install_repo, apply_opts.dry_run, rep)) {
                 deferred_repo = install_repo;
             }
         }
+        // Enable/disable systemd services right after package install inside target root
+        apply_systemd_units(scan_opts.root_prefix, enable_units, disable_units, apply_opts, rep);
         rep.queued_aur_packages = needed_aur;
         write_postinstall_queue(scan_opts.root_prefix, deferred_repo, needed_aur, apply_opts.dry_run, rep);
         return rep;
@@ -339,10 +461,13 @@ ApplyReport apply_recommendations(
         write_postinstall_queue(scan_opts.root_prefix, {}, needed_aur, apply_opts.dry_run, rep);
     }
 
+    apply_systemd_units(scan_opts.root_prefix, enable_units, disable_units, apply_opts, rep);
     handle_usb_modeswitch(assessments, apply_opts.dry_run, rep);
 
-    if (apply_opts.reload_modules && !reload_mods.empty()) {
-        reload_module_list(reload_mods, apply_opts.dry_run, rep);
+    if (apply_opts.reload_modules) {
+        for (const auto& [unload, load_after] : reload_specs) {
+            reload_module_spec(unload, load_after, apply_opts.dry_run, rep);
+        }
     }
 
     if (apply_opts.rebuild_initramfs && !apply_opts.dry_run && !util::is_live_iso()) {
@@ -388,12 +513,12 @@ ApplyReport switch_device_driver(
     if (target->aur_dkms_package.empty()) {
         rep.ok = false;
         rep.exit_code = 1;
-        rep.errors.push_back("Device " + target->chipset_name + " uses in-kernel drivers only (no DKMS alternative).");
+        rep.errors.push_back("Device " + target->chipset_name + " uses in-kernel or official repo drivers (no AUR DKMS switch target).");
         return rep;
     }
 
     const std::string kver = util::detect_kernel_release(scan_opts.kernel_release);
-    const std::string headers_pkg = sanitize_kernel_headers_pkg(kver);
+    const std::string headers_pkg = util::kernel_headers_package(kver);
     const std::string bl_path = util::in_root(
         scan_opts.root_prefix, "/etc/modprobe.d/95-titan-blacklist-" + target->rule_id + ".conf");
 
@@ -428,7 +553,6 @@ ApplyReport switch_device_driver(
         }
         rep.reboot_recommended = true;
     } else {
-        // Switch back to in-kernel driver
         remove_file_if_exists(bl_path, apply_opts.dry_run, rep);
         if (target->aur_dkms_installed) {
             if (apply_opts.dry_run) {
@@ -478,7 +602,7 @@ ApplyReport set_quirk_enabled(
     if (!found) {
         for (const auto& a : assessments) {
             if (a.quirk.has_value() &&
-                (a.device.slot_id == rule_or_quirk_id || a.quirk->id == rule_or_quirk_id)) {
+                (a.device.slot_id == rule_or_quirk_id || a.rule_id == rule_or_quirk_id || a.quirk->id == rule_or_quirk_id)) {
                 found = &(*a.quirk);
                 break;
             }
@@ -494,16 +618,15 @@ ApplyReport set_quirk_enabled(
     const std::string path = util::in_root(scan_opts.root_prefix, "/etc/modprobe.d/" + found->filename);
     if (enabled) {
         write_text_file(path, build_quirk_file_content(*found), apply_opts.dry_run, rep);
+        if (apply_opts.reload_modules && rep.ok) {
+            reload_module_spec(found->reload_mods, found->load_after_unload, apply_opts.dry_run, rep);
+        }
     } else {
         remove_file_if_exists(path, apply_opts.dry_run, rep);
     }
 
-    if (apply_opts.reload_modules && rep.ok) {
-        reload_module_list(found->reload_mods, apply_opts.dry_run, rep);
-    }
     rep.reboot_recommended = true;
     return rep;
 }
 
 }  // namespace titan::drivers
-

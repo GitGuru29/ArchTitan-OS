@@ -32,6 +32,9 @@ std::string json_escape(const std::string& s);
 /// Resolve running kernel release via uname(2) if override is empty.
 std::string detect_kernel_release(const std::string& override_kver = "");
 
+/// Map kernel release string (e.g. "-lts", "-zen", "-hardened") to its headers package.
+std::string kernel_headers_package(const std::string& kver);
+
 /// Resolve basename of symlink target if present.
 std::string read_symlink_basename(const std::string& path);
 
