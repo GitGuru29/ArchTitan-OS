@@ -40,18 +40,6 @@ Item {
         border.width: root.active ? 1 : 0
         border.color: TitanTheme.borderCard
         Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
-
-        // Crisp 1px top specular highlight on active item
-        Rectangle {
-            visible: root.active
-            anchors {
-                left: parent.left; right: parent.right; top: parent.top
-                leftMargin: 10; rightMargin: 10; topMargin: 1
-            }
-            height: 1
-            color: TitanTheme.borderTopSpec
-            opacity: 0.65
-        }
     }
 
     RowLayout {

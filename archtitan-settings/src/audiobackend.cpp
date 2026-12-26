@@ -6,6 +6,32 @@
 #include <QDir>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QPointer>
+#include <QMetaObject>
+#include <QtConcurrent/QtConcurrentRun>
+
+namespace {
+struct AudioSnapshot {
+    bool hasMaster = false;
+    int masterVolume = 70;
+    bool masterMuted = false;
+    bool hasMic = false;
+    int micVolume = 80;
+    bool micMuted = false;
+    QString activeOutput = QStringLiteral("Default Output");
+};
+
+static QString runWpctlOut(const QString &cmd, int timeoutMs = 1000) {
+    QProcess p;
+    p.start(QStringLiteral("bash"), {QStringLiteral("-c"), cmd});
+    if (!p.waitForFinished(timeoutMs)) {
+        p.kill();
+        p.waitForFinished(100);
+        return {};
+    }
+    return QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+}
+} // namespace
 
 AudioBackend::AudioBackend(QObject *parent) : QObject(parent) {
     m_debounceTimer.setSingleShot(true);
@@ -36,83 +62,128 @@ AudioBackend::AudioBackend(QObject *parent) : QObject(parent) {
     // Subscribe to PulseAudio/PipeWire events so we don't have to poll
     m_monitorProcess.start("pactl", {"subscribe"});
 
-    // Start cava for real-time equalizer only if installed
-    if (!QStandardPaths::findExecutable("cava").isEmpty()) {
-        auto startCava = [this]() {
-            if (m_cavaProcess.state() != QProcess::NotRunning) {
-                m_cavaProcess.terminate();
-            }
-
-            QFile cavaConf("/tmp/archtitan-cava.conf");
-            if (cavaConf.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-                QTextStream ts(&cavaConf);
-                ts << "[general]\nbars = 24\nframerate = 60\n"
-                   << "[output]\nmethod = raw\nraw_target = /dev/stdout\ndata_format = ascii\nascii_max_range = 100\n";
-                cavaConf.close();
-            }
-            m_cavaProcess.start("cava", {"-p", "/tmp/archtitan-cava.conf"});
-        };
-
-        connect(&m_cavaProcess, &QProcess::readyReadStandardOutput, this, [this]() {
-            while (m_cavaProcess.canReadLine()) {
-                QString line = QString::fromUtf8(m_cavaProcess.readLine()).trimmed();
-                if (line.isEmpty()) continue;
-                QStringList parts = line.split(';', Qt::SkipEmptyParts);
-                QVariantList levels;
-                for (const QString &p : parts) {
-                    levels.append(p.toInt());
-                }
-                if (levels.size() == 24) {
-                    m_eqLevels = levels;
-                    emit eqLevelsChanged();
-                }
-            }
-        });
-
-        startCava();
-    }
+    // Connect cava output once; process is started/stopped on demand via setVisualizerActive()
+    connect(&m_cavaProcess, &QProcess::readyReadStandardOutput, this, [this]() {
+        QByteArray latestLine;
+        while (m_cavaProcess.canReadLine()) {
+            QByteArray line = m_cavaProcess.readLine().trimmed();
+            if (!line.isEmpty()) latestLine = line;
+        }
+        if (latestLine.isEmpty()) return;
+        const QStringList parts = QString::fromUtf8(latestLine).split(';', Qt::SkipEmptyParts);
+        if (parts.size() != 24) return;
+        QVariantList levels;
+        levels.reserve(24);
+        for (const QString &p : parts)
+            levels.append(p.toInt());
+        m_eqLevels = levels;
+        emit eqLevelsChanged();
+    });
 
     // Initialize 24 empty bars
-    for (int i=0; i<24; i++) m_eqLevels.append(0);
+    m_eqLevels.reserve(24);
+    for (int i = 0; i < 24; i++) m_eqLevels.append(0);
 
-    // Defer initial sync to keep constructor instant
+    // Defer initial async sync to keep constructor instant
     QTimer::singleShot(50, this, &AudioBackend::sync);
 }
 
+AudioBackend::~AudioBackend() {
+    if (m_cavaProcess.state() != QProcess::NotRunning) {
+        m_cavaProcess.terminate();
+        if (!m_cavaProcess.waitForFinished(200))
+            m_cavaProcess.kill();
+    }
+    if (m_monitorProcess.state() != QProcess::NotRunning) {
+        m_monitorProcess.terminate();
+        if (!m_monitorProcess.waitForFinished(200))
+            m_monitorProcess.kill();
+    }
+}
+
+void AudioBackend::setVisualizerActive(bool active) {
+    if (m_visualizerActive == active) return;
+    m_visualizerActive = active;
+
+    if (active) {
+        if (QStandardPaths::findExecutable(QStringLiteral("cava")).isEmpty())
+            return;
+        if (m_cavaProcess.state() != QProcess::NotRunning)
+            return;
+
+        QFile cavaConf(QStringLiteral("/tmp/archtitan-cava.conf"));
+        if (cavaConf.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            QTextStream ts(&cavaConf);
+            ts << "[general]\nbars = 24\nframerate = 30\n"
+               << "[output]\nmethod = raw\nraw_target = /dev/stdout\ndata_format = ascii\nascii_max_range = 100\n";
+            cavaConf.close();
+        }
+        m_cavaProcess.start(QStringLiteral("cava"), {QStringLiteral("-p"), QStringLiteral("/tmp/archtitan-cava.conf")});
+    } else {
+        if (m_cavaProcess.state() != QProcess::NotRunning) {
+            m_cavaProcess.terminate();
+            if (!m_cavaProcess.waitForFinished(150))
+                m_cavaProcess.kill();
+        }
+    }
+}
+
 void AudioBackend::sync() {
-    // Master volume
-    QProcess p;
-    p.start("bash", {"-c", "wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null"});
-    p.waitForFinished(1000);
-    QString out = p.readAllStandardOutput().trimmed();
-    QStringList parts = out.split(' ');
-    if (parts.size() >= 2) {
-        int vol = (int)(parts[1].toDouble() * 100);
-        if (m_masterVolume != vol) { m_masterVolume = vol; emit masterVolumeChanged(); }
-    }
-    bool muted = out.contains("[MUTED]");
-    if (m_masterMuted != muted) { m_masterMuted = muted; emit masterMutedChanged(); }
+    if (m_isSyncing.exchange(true))
+        return;
 
-    // Microphone volume
-    QProcess p2;
-    p2.start("bash", {"-c", "wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null"});
-    p2.waitForFinished(1000);
-    QString out2 = p2.readAllStandardOutput().trimmed();
-    QStringList parts2 = out2.split(' ');
-    if (parts2.size() >= 2) {
-        int mvol = (int)(parts2[1].toDouble() * 100);
-        if (m_micVolume != mvol) { m_micVolume = mvol; emit micVolumeChanged(); }
-    }
-    bool mmuted = out2.contains("[MUTED]");
-    if (m_micMuted != mmuted) { m_micMuted = mmuted; emit micMutedChanged(); }
+    QPointer<AudioBackend> self(this);
+    (void)QtConcurrent::run([self]() {
+        AudioSnapshot snap;
 
-    // Active sink name
-    QProcess sink;
-    sink.start("bash", {"-c", "wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep 'node.nick\\|node.name' | head -1 | awk -F'\"' '{print $2}'"});
-    sink.waitForFinished(1000);
-    QString act = sink.readAllStandardOutput().trimmed();
-    if (act.isEmpty()) act = "Default Output";
-    if (m_activeOutput != act) { m_activeOutput = act; emit activeOutputChanged(); }
+        const QString out = runWpctlOut(QStringLiteral("wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null"), 1000);
+        const QStringList parts = out.split(' ');
+        if (parts.size() >= 2) {
+            snap.hasMaster = true;
+            snap.masterVolume = static_cast<int>(parts[1].toDouble() * 100);
+        }
+        snap.masterMuted = out.contains(QStringLiteral("[MUTED]"));
+
+        const QString out2 = runWpctlOut(QStringLiteral("wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null"), 1000);
+        const QStringList parts2 = out2.split(' ');
+        if (parts2.size() >= 2) {
+            snap.hasMic = true;
+            snap.micVolume = static_cast<int>(parts2[1].toDouble() * 100);
+        }
+        snap.micMuted = out2.contains(QStringLiteral("[MUTED]"));
+
+        const QString act = runWpctlOut(
+            QStringLiteral("wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep 'node.nick\\|node.name' | head -1 | awk -F'\"' '{print $2}'"), 1000);
+        snap.activeOutput = act.isEmpty() ? QStringLiteral("Default Output") : act;
+
+        if (!self) return;
+        QMetaObject::invokeMethod(self, [self, snap = std::move(snap)]() {
+            if (!self) return;
+
+            if (snap.hasMaster && self->m_masterVolume != snap.masterVolume) {
+                self->m_masterVolume = snap.masterVolume;
+                emit self->masterVolumeChanged();
+            }
+            if (self->m_masterMuted != snap.masterMuted) {
+                self->m_masterMuted = snap.masterMuted;
+                emit self->masterMutedChanged();
+            }
+            if (snap.hasMic && self->m_micVolume != snap.micVolume) {
+                self->m_micVolume = snap.micVolume;
+                emit self->micVolumeChanged();
+            }
+            if (self->m_micMuted != snap.micMuted) {
+                self->m_micMuted = snap.micMuted;
+                emit self->micMutedChanged();
+            }
+            if (self->m_activeOutput != snap.activeOutput) {
+                self->m_activeOutput = snap.activeOutput;
+                emit self->activeOutputChanged();
+            }
+
+            self->m_isSyncing.store(false);
+        }, Qt::QueuedConnection);
+    });
 }
 
 int AudioBackend::masterVolume() const { return m_masterVolume; }

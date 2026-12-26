@@ -9,6 +9,9 @@ Item {
     Layout.fillWidth: true
     Layout.fillHeight: true
 
+    Component.onCompleted: NetworkManager.setPageActive(true)
+    Component.onDestruction: NetworkManager.setPageActive(false)
+
     property color textHigh: TitanTheme.textHigh
     property color textMid:  TitanTheme.textMid
     property color textLow:  TitanTheme.textLow
@@ -67,7 +70,17 @@ Item {
     ScrollView {
         anchors.fill: parent
         contentWidth: availableWidth
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
         ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+        Component.onCompleted: {
+            if (contentItem) {
+                contentItem.boundsBehavior = Flickable.StopAtBounds
+                contentItem.pixelAligned = true
+                contentItem.flickDeceleration = 3200
+                contentItem.maximumFlickVelocity = 2600
+            }
+        }
 
         ColumnLayout {
             width: parent.width

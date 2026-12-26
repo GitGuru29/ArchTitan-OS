@@ -4,7 +4,11 @@
 
 # Desktop Environment
 
-ArchTitan OS delivers a Wayland-native desktop built around the **Hyprland** dynamic tiling window manager, unified visually with **Titan Design Language 3.0 (TDL 3.0)** — **Obsidian-Indigo Liquid Glass** — across all first-party Qt6 LayerShell applications **and** default GTK3/GTK4/Qt6/Qt5 Linux applications.
+ArchTitan OS delivers a Wayland-native desktop built around the **Hyprland** dynamic tiling window manager, unified visually with **Titan Design Language 3.0 (TDL 3.0)** — **Spatial Obsidian (Dark)** & **Spatial Daylight Frost (Light)** — across all first-party Qt6 LayerShell applications **and** default GTK3/GTK4/Qt6/Qt5 Linux applications.
+
+| Spatial Obsidian (Dark Mode) | Spatial Daylight Frost (Light Mode) |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/desktop-dark.png" alt="ArchTitan OS Desktop — Dark Mode" width="100%" /> | <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/desktop-light.png" alt="ArchTitan OS Desktop — Light Mode" width="100%" /> |
 
 ---
 
@@ -138,7 +142,9 @@ The shipped Kitty setup uses JetBrains Mono at 11pt, beam cursor with trail, `wi
 
 | Keybinding | Action | Command |
 | :--- | :--- | :--- |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> / <kbd>Print</kbd> | Interactive Region Screenshot to Clipboard | `grim -g "$(slurp)" - \| wl-copy` |
+| <kbd>Print</kbd> / <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>S</kbd> | One-Shot Fullscreen Screenshot (Save + Copy) | `titan-screenshot --full` |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> / <kbd>Shift</kbd> + <kbd>Print</kbd> | Interactive Area Screenshot (Save + Copy) | `titan-screenshot --area` |
+| <kbd>Alt</kbd> + <kbd>Print</kbd> / <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Print</kbd> | Active Window Screenshot (Save + Copy) | `titan-screenshot --window` |
 
 ### 4. Window Management & Tiling
 

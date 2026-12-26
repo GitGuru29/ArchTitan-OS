@@ -6,13 +6,27 @@
 
 *Rise, Titan. — Official Technical Documentation & User Guides*
 
+<br />
+
+<img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/quicksettings-dark.png" alt="ArchTitan OS — Spatial Obsidian Desktop & Control Center" width="100%" />
+
 </div>
 
 ---
 
 Welcome to the **ArchTitan OS** documentation. This wiki covers everything from building the live ISO and managing ArchTitan packages with `tpac` to configuring the custom daemons, first-party applications, and Wayland LayerShell desktop interfaces that power ArchTitan OS.
 
-> **Project status:** Active production development. Core ISO build pipeline, **TDL 3.0 Unified UI** (Obsidian-Indigo Liquid Glass across native Qt6 apps + GTK3/GTK4/Qt6/Qt5 default apps), **native C++20 Titan Package Manager (`tpac` / `tpac-tui` + wallpaper packs)**, **THM daemon (v3.11)**, **Titan Sandbox & 4-Layer AUR Shield**, **TitanFetch**, **ArchTitan Settings**, **Titan Quick Settings / Control Center (with Titan Pulse)**, **Titan Menu**, **Titan Spotlight**, **Titan System Monitor**, **Titan Media HUD**, **Titan Tour v2**, **Titan Hotzones**, **Titan Wallpaper Picker & TAW**, **TitanFocus**, and the **"Rise, Titan."** Plymouth boot ceremony are shipped in the production ISO. Legacy Qt6 WebEngine TitanBrowser has been archived at tag `archive/titan-browser` while the next-generation browser is under development.
+> **Project status:** Active production development. Core ISO build pipeline, **TDL 3.0 Unified UI** (Spatial Obsidian Dark & Spatial Daylight Frost Light across native Qt6 apps + GTK3/GTK4/Qt6/Qt5 default apps), **native C++20 Titan Package Manager (`tpac` / `tpac-tui` + wallpaper packs)**, **THM daemon (v3.11)**, **Titan Sandbox & 4-Layer AUR Shield**, **TitanFetch**, **ArchTitan Settings**, **Titan Quick Settings / Control Center (with Titan Pulse)**, **Titan Menu**, **Titan Spotlight**, **Titan System Monitor**, **Titan Media HUD**, **Titan Tour v2**, **Titan Hotzones**, **Titan Wallpaper Picker & TAW**, **TitanFocus**, and the **"Rise, Titan."** Plymouth boot ceremony are shipped in the production ISO. Legacy Qt6 WebEngine TitanBrowser has been archived at tag `archive/titan-browser` while the next-generation browser is under development.
+
+---
+
+## Visual Showcase — Spatial Glass (Dark & Light)
+
+| Spatial Obsidian (Dark Mode) | Spatial Daylight Frost (Light Mode) |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/desktop-dark.png" alt="ArchTitan OS Desktop — Dark Mode" width="100%" /><br /><sub><b>Desktop & Glass Waybar (Dark)</b></sub> | <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/desktop-light.png" alt="ArchTitan OS Desktop — Light Mode" width="100%" /><br /><sub><b>Desktop & Glass Waybar (Light)</b></sub> |
+| <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/quicksettings-dark.png" alt="Control Center — Dark Mode" width="100%" /><br /><sub><b>Control Center & Titan Pulse (Dark)</b></sub> | <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/quicksettings-light.png" alt="Control Center — Light Mode" width="100%" /><br /><sub><b>Control Center & Titan Pulse (Light)</b></sub> |
+| <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/wallpaper-picker-dark.png" alt="Wallpaper Picker — Dark Mode" width="100%" /><br /><sub><b>3D Coverflow Wallpaper Picker (Dark)</b></sub> | <img src="https://raw.githubusercontent.com/GitGuru29/ArchTitan-OS/main/assets/screenshots/wallpaper-picker-light.png" alt="Wallpaper Picker — Light Mode" width="100%" /><br /><sub><b>3D Coverflow Wallpaper Picker (Light)</b></sub> |
 
 ---
 

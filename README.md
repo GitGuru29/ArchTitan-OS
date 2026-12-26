@@ -14,6 +14,10 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![THM License](https://img.shields.io/badge/THM_License-Proprietary-red.svg)](#license)
 
+<br />
+
+<img src="assets/screenshots/quicksettings-dark.png" alt="ArchTitan OS — Spatial Obsidian Desktop & Control Center" width="100%" />
+
 </div>
 
 ---
@@ -38,7 +42,15 @@ ArchTitan embraces the Unix philosophy while providing a cohesive, pre-configure
 
 ## Design System — Titan Design Language 3.0 (TDL 3.0)
 
-Every native and default surface on ArchTitan OS shares a single unified visual language — **TDL 3.0 (Obsidian-Indigo Liquid Glass)** — living in [`titan-ui/`](titan-ui/README.md): deep Obsidian-Indigo glass surfaces (`#0B0A18` / `#111022` / `#16142B`), luminous 1px specular borders, **Electric Violet (`#8555F5`)** + **Laser Cyan (`#00D2FF`)** flagship accents (plus Catppuccin Mocha, Latte Light, Nord, Dracula, and wallpaper-adaptive accents), and a shared component library (`TitanWindowChrome`, `TitanGlassPanel`, `TitanCard`, `TitanToggleTile`, `TitanButton`, `TitanSlider`, `TitanSwitch`, `TitanSpinner`, `TitanEmptyState`, `TitanErrorState`, …).
+Every native and default surface on ArchTitan OS shares a single unified visual language — **TDL 3.0 (Spatial Glass)** with two flagship modes, **Spatial Obsidian (Dark)** and **Spatial Daylight Frost (Light)** — living in [`titan-ui/`](titan-ui/README.md): translucent glass surfaces (`#0B0A18` / `#111022` in dark; frosted daylight glass in light), luminous 1px specular borders, **Electric Violet (`#8555F5`)** + **Laser Cyan (`#00D2FF`)** flagship accents (plus Catppuccin Mocha, Latte Light, Nord, Dracula, and wallpaper-adaptive accents), and a shared component library (`TitanWindowChrome`, `TitanGlassPanel`, `TitanCard`, `TitanToggleTile`, `TitanButton`, `TitanSlider`, `TitanSwitch`, `TitanSpinner`, `TitanEmptyState`, `TitanErrorState`, …).
+
+### Visual Showcase — Spatial Obsidian (Dark) & Spatial Daylight Frost (Light)
+
+| Spatial Obsidian (Dark Mode) | Spatial Daylight Frost (Light Mode) |
+| :---: | :---: |
+| <img src="assets/screenshots/desktop-dark.png" alt="ArchTitan OS Desktop — Dark Mode" width="100%" /><br /><sub><b>Desktop & Glass Waybar (Dark)</b></sub> | <img src="assets/screenshots/desktop-light.png" alt="ArchTitan OS Desktop — Light Mode" width="100%" /><br /><sub><b>Desktop & Glass Waybar (Light)</b></sub> |
+| <img src="assets/screenshots/quicksettings-dark.png" alt="Control Center Expanded — Dark Mode" width="100%" /><br /><sub><b>Control Center & Titan Pulse (Dark)</b></sub> | <img src="assets/screenshots/quicksettings-light.png" alt="Control Center Expanded — Light Mode" width="100%" /><br /><sub><b>Control Center & Titan Pulse (Light)</b></sub> |
+| <img src="assets/screenshots/wallpaper-picker-dark.png" alt="Wallpaper Picker — Dark Mode" width="100%" /><br /><sub><b>3D Coverflow Wallpaper Picker (Dark)</b></sub> | <img src="assets/screenshots/wallpaper-picker-light.png" alt="Wallpaper Picker — Light Mode" width="100%" /><br /><sub><b>3D Coverflow Wallpaper Picker (Light)</b></sub> |
 
 - **One live source of truth (`~/.config/archtitan/theme.json`):**
   - **Native QML apps (`titan-shell`, Control Center, Spotlight, Media HUD, SysMon, `archtitan-settings`, Wallpaper Picker):** Bind directly to C++ precomputed `ThemeBackend` tokens via `import ArchTitan.TitanUI` (zero per-frame JS overhead; Hyprland supplies blur).
@@ -143,6 +155,11 @@ ArchTitan provides a suite of native C++/Qt6 applications and system utilities b
   - **Titan Pulse:** Real-time waveform telemetry card with live CPU, RAM, GPU, Power gauges, and inline Power Profile selector (`Power Saver` / `Balanced` / `Performance`).
   - **Media & Sliders:** Display brightness and PipeWire audio output sliders plus an MPRIS media controller card.
   - **Titan Share & Calendar Cards:** Inline nearby device discovery card and interactive monthly calendar with per-day event management.
+  - **Compact Mode & Notification Drawer:** Collapses into a streamlined top strip with instant toggle into the Notification Center (including live TitanFocus thermal/memory advisories).
+
+| Compact Control Center (Dark) | Compact Control Center (Light) | Notification Center |
+| :---: | :---: | :---: |
+| <img src="assets/screenshots/quicksettings-compact-dark.png" alt="Compact Quick Settings — Dark" width="100%" /> | <img src="assets/screenshots/quicksettings-compact-light.png" alt="Compact Quick Settings — Light" width="100%" /> | <img src="assets/screenshots/notifications-light.png" alt="Notification Center — Light" width="100%" /> |
 
 ### 4. ArchTitan Settings (`archtitan-settings`)
 * **Lead:** `@GitGuru29` | **Location:** `archtitan-settings/`
