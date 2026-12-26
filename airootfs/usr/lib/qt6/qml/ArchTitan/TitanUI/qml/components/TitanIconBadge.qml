@@ -27,6 +27,7 @@ Rectangle {
         case "network":    return "#00D2FF" // tdl-allow
         case "audio":      return "#F43F5E" // tdl-allow
         case "power":      return "#10B981" // tdl-allow
+        case "drivers":    return "#06B6D4" // tdl-allow
         case "security":   return "#6366F1" // tdl-allow
         case "system":     return "#F59E0B" // tdl-allow
         case "cpu":        return "#00D2FF" // tdl-allow
@@ -48,6 +49,7 @@ Rectangle {
         case "network":    return "#14B8A6" // tdl-allow
         case "audio":      return "#FB923C" // tdl-allow
         case "power":      return "#059669" // tdl-allow
+        case "drivers":    return "#6366F1" // tdl-allow
         case "security":   return "#8B5CF6" // tdl-allow
         case "system":     return "#EA580C" // tdl-allow
         case "cpu":        return "#3B82F6" // tdl-allow

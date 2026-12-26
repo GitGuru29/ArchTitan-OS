@@ -59,6 +59,8 @@ BINARIES=(
     "titan-hwm"
     "titan-hwm-daemon"
     "titan-bugreport"
+    "titan-drivers"
+    "archtitan-postinstall"
 )
 
 for bin in "${BINARIES[@]}"; do
@@ -212,11 +214,20 @@ if [ -d "$REPO_DIR/airootfs/etc/titan-sandbox/policies" ]; then
     echo "  -> Synced Titan Sandbox policies to /etc/titan-sandbox/policies/"
 fi
 
-# Sync power polkit rule & enable power-profiles-daemon.service at boot
+# Sync power & driver polkit rules and enable power-profiles-daemon.service at boot
 if [ -f "$REPO_DIR/airootfs/usr/share/polkit-1/rules.d/50-archtitan-power.rules" ]; then
     sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/polkit-1/rules.d/50-archtitan-power.rules" \
         "$PEN_ROOT/usr/share/polkit-1/rules.d/50-archtitan-power.rules"
     echo "  -> Synced polkit power-profile rule"
+fi
+if [ -f "$REPO_DIR/airootfs/usr/share/polkit-1/actions/org.archtitan.drivers.policy" ]; then
+    sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/polkit-1/actions/org.archtitan.drivers.policy" \
+        "$PEN_ROOT/usr/share/polkit-1/actions/org.archtitan.drivers.policy"
+fi
+if [ -f "$REPO_DIR/airootfs/usr/share/polkit-1/rules.d/50-archtitan-drivers.rules" ]; then
+    sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/polkit-1/rules.d/50-archtitan-drivers.rules" \
+        "$PEN_ROOT/usr/share/polkit-1/rules.d/50-archtitan-drivers.rules"
+    echo "  -> Synced polkit titan-drivers policy & rule"
 fi
 if [ -f "$PEN_ROOT/usr/lib/systemd/system/power-profiles-daemon.service" ]; then
     sudo mkdir -p "$PEN_ROOT/etc/systemd/system/graphical.target.wants"

@@ -15,6 +15,7 @@ set -euo pipefail
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
 SELECTIONS_FILE="/etc/archtitan-postinstall/selections"
+DRIVERS_FILE="/etc/archtitan-postinstall/drivers.list"
 LOG_FILE="$HOME/.local/share/archtitan/postinstall.log"
 DONE_FILE="/etc/archtitan-postinstall/.completed"
 
@@ -29,14 +30,16 @@ echo " ArchTitan Post-Install Setup — $(date)"
 echo "================================================"
 
 # ─── Read selections written by Calamares shellprocess ───────────────────────
-if [[ ! -f "$SELECTIONS_FILE" ]]; then
-    echo "[INFO] No post-install selections found. Nothing to do."
+if [[ ! -f "$SELECTIONS_FILE" ]] && [[ ! -f "$DRIVERS_FILE" ]]; then
+    echo "[INFO] No post-install selections or driver queue found. Nothing to do."
     sudo touch "$DONE_FILE"
     exit 0
 fi
 
-# shellcheck source=/dev/null
-source "$SELECTIONS_FILE"
+if [[ -f "$SELECTIONS_FILE" ]]; then
+    # shellcheck source=/dev/null
+    source "$SELECTIONS_FILE"
+fi
 
 # ─── Install yay (AUR helper) if not present ─────────────────────────────────
 install_yay() {
@@ -98,8 +101,39 @@ needs_yay=false
 [[ "${INSTALL_DAVINCI:-false}"        == "true" ]] && needs_yay=true
 [[ "${INSTALL_OLLAMA:-false}"         == "true" ]] && needs_yay=true
 
+# Check auto-detected hardware DKMS queue from titan-drivers
+DEFERRED_DRIVER_REPO=()
+DEFERRED_DRIVER_AUR=()
+if [[ -f "$DRIVERS_FILE" ]]; then
+    while IFS='=' read -r kind pkg; do
+        [[ -z "$kind" || "$kind" == \#* || -z "$pkg" ]] && continue
+        if [[ "$kind" == "REPO" ]]; then
+            DEFERRED_DRIVER_REPO+=("$pkg")
+        elif [[ "$kind" == "AUR" ]]; then
+            DEFERRED_DRIVER_AUR+=("$pkg")
+            needs_yay=true
+        fi
+    done < "$DRIVERS_FILE"
+fi
+
 if [[ "$needs_yay" == "true" ]]; then
     install_yay
+fi
+
+# ─── Hardware Drivers queued during Calamares install ─────────────────────────
+if [[ ${#DEFERRED_DRIVER_REPO[@]} -gt 0 ]]; then
+    echo "[DRIVERS] Installing deferred repo driver packages: ${DEFERRED_DRIVER_REPO[*]}"
+    sudo pacman -S --needed --noconfirm "${DEFERRED_DRIVER_REPO[@]}" || \
+        echo "[WARN] Deferred repo driver install had errors — run 'titan-drivers apply' manually"
+fi
+if [[ ${#DEFERRED_DRIVER_AUR[@]} -gt 0 ]]; then
+    for drv_pkg in "${DEFERRED_DRIVER_AUR[@]}"; do
+        install_aur "$drv_pkg"
+    done
+fi
+if [[ -x /usr/local/bin/titan-drivers ]] && { [[ ${#DEFERRED_DRIVER_REPO[@]} -gt 0 ]] || [[ ${#DEFERRED_DRIVER_AUR[@]} -gt 0 ]]; }; then
+    sudo /usr/local/bin/titan-drivers apply --quirks-only --reload || true
+    sudo udevadm trigger --subsystem-match=usb || true
 fi
 
 # ─── AI Coding Assistants ─────────────────────────────────────────────────────

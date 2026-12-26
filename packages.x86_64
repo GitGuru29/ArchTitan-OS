@@ -38,7 +38,9 @@ mkinitcpio
 mkinitcpio-archiso
 plymouth
 hwinfo
+pciutils
 usbutils
+usb_modeswitch
 dmidecode
 
 # ── Networking & Bluetooth ────────────────────────────────────────────────────

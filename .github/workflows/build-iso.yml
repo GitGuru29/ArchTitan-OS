@@ -51,6 +51,9 @@ jobs:
             echo "THM private submodule not checked out; building ISO without THM binaries."
           fi
 
+      - name: Build and stage Titan Drivers CLI (C++20)
+        run: ./subsystems/titan-drivers/build.sh
+
       - name: Build ArchTitan ISO
         run: |
           echo "Starting the ISO build process..."

@@ -97,6 +97,7 @@ airootfs/home/archtitan/.config/titan-hwm/config
 airootfs/root/.config/titan-hwm/config
 
 # ─── CMake build artifacts (all subsystems) ─────────────────────────────────
+subsystems/titan-drivers/build/
 subsystems/titan-media-hud/build/
 subsystems/titan-browser/
 titan-hwm-v3/build/
