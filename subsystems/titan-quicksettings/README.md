@@ -23,11 +23,11 @@ This document outlines the architecture, native Wayland layer-shell windowing, D
 │ │     No Network Connection   You are no longer conn...  │ │
 │ ╰────────────────────────────────────────────────────────╯ │
 │ ╭────────────────────────────────────────────────────────╮ │
-│ │ [A] Antigravity IDE            September 11   [441 ▾] │ │  <- Notification Card 2 (Desktop Notification Spec)
+│ │ [A] Antigravity IDE            September 11   [ 14 ▾] │ │  <- Notification Card 2 (Desktop Notification Spec)
 │ │     Antigravity IDE   Host System Troubleshooting Ass...│
 │ ╰────────────────────────────────────────────────────────╯ │
 │ ╭────────────────────────────────────────────────────────╮ │
-│ │ [💬] notify-send               September 10  [8503 ▾] │ │  <- Notification Card 3 (Desktop Notification Spec)
+│ │ [💬] notify-send               September 10  [  8 ▾]  │ │  <- Notification Card 3 (Desktop Notification Spec)
 │ │     THM: Reclaiming idle workload "1387655" is idle... │ │
 │ ╰────────────────────────────────────────────────────────╯ │
 │ ╭────────────────────────────────────────────────────────╮ │
@@ -35,7 +35,7 @@ This document outlines the architecture, native Wayland layer-shell windowing, D
 │ │     Exited Virtual Machine submap   Keybinds re-ena... │ │
 │ ╰────────────────────────────────────────────────────────╯ │
 ├────────────────────────────────────────────────────────────┤
-│ [ 🔕 ]               8,967 notifications              [ 🗑 ] │  <- Notification Footer (DND Toggle, Counter, Clear All)
+│ [ 🔕 ]                  45 notifications              [ 🗑 ] │  <- Notification Footer (DND Toggle, Counter, Clear All)
 ├────────────────────────────────────────────────────────────┤
 │ ▲  Thursday, September 17 • 0 tasks                        │  <- Bottom Calendar & Task Bar
 └────────────────────────────────────────────────────────────┘
@@ -116,13 +116,14 @@ graph TD
    - Monitors default sink/source mute state and volume level; toggles mute on click.
 5. **Night Light Controller (`NightLightController.cpp`)**:
    - Controls `hyprsunset` (or `gammastep`/`wlsunset`) via IPC/process management. Toggles color temperature (e.g. 4500K warmth).
-6. **Notification Store & Server (`NotificationServer.cpp`)**:
-   - Acquires or integrates with the FreeDesktop notification spec (`org.freedesktop.Notifications`).
-   - Maintains notification history in SQLite or structured memory:
-     - Groups notifications by `app_name` (e.g. `Network Management`, `Antigravity IDE`, `notify-send`, `Hyprland`).
-     - Tracks timestamp, summary, body, icon, and expandable list count (`21 ▾`, `441 ▾`, `8503 ▾`, `2 ▾`).
-     - Exposes actions: `dismiss(id)`, `dismissGroup(appName)`, `clearAll()`.
-     - Exposes DND (Do Not Disturb) mode to mute incoming notification popups.
+6. **Notification server and inbox** (`notificationserver.cpp` and `notificationmodel.cpp`)
+   - The shipped `titan-quicksettings --notifications` wrapper opens the inbox in `titan-shell`. It receives messages when the shell owns `org.freedesktop.Notifications` on the session bus.
+   - A replacement ID updates an existing message in place. Expand a group to see older messages, use their action buttons or dismiss individual entries. An action dismisses the message unless the sender sets the `resident` hint.
+   - The shell shows one passive popup for up to five seconds. Click it to open the inbox. Updates do not restart the popup timer. Do Not Disturb hides popups and keeps messages in the inbox.
+   - A positive timeout removes the entry after the specified milliseconds. Zero disables automatic expiry. With the server default (`-1`), entries stay until removed, except transient messages which expire after five seconds. Replacing a notification resets its deadline.
+   - History lives in memory for the current session. The inbox evicts the least recently updated entries across all groups to stay within **100 messages** and **256 KiB of UTF-16 text**. This budget includes application names, icons, summaries, bodies and action strings. Qt objects and rendering use additional memory.
+   - Each entry retains up to 128 UTF-16 code units for the app name, 256 for the icon, 512 for the summary and 4,096 for the body. The first eight action pairs are considered. Labels are limited to 80 code units and keys longer than 128 are ignored.
+   - See the [freedesktop.org notification protocol](https://specifications.freedesktop.org/notification/latest/protocol.html) for action and close signals. The server uses reason 4 for budget eviction.
 7. **Calendar & Date Integration**:
    - Dynamic real-time date (`Thursday, September 17 • 0 tasks`).
    - Task summary integrated with user tasks / system cron or task tracker.
@@ -218,3 +219,13 @@ layerrule {
 5. **Testing & Verification**:
    - Build executable and run in VM/headless session.
    - Verify <kbd>Super</kbd> + <kbd>N</kbd> instant toggle, smooth slide-in, toggle clicks, and notification clearing.
+
+## Notification regression tests
+
+Run from the repository root with Qt 6, LayerShellQt, the bundled TitanUI module and `dbus-run-session` available. CTest uses an isolated session bus and offscreen rendering.
+
+```bash
+cmake -S subsystems/titan-quicksettings/tests -B build/notification-tests
+cmake --build build/notification-tests
+ctest --test-dir build/notification-tests --output-on-failure
+```
