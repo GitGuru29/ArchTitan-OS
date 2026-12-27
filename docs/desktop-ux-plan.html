@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArchTitan · Desktop design and idle RAM plan</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f6f7fb; color: #141b35; font: 16px/1.55 Inter, system-ui, sans-serif }
+main { max-width: 1232px; padding: 34px 32px 70px; margin: auto }
+header, .toolbar, .row, .choice { display: flex; align-items: center; gap: 10px }
+header, .toolbar { justify-content: space-between; flex-wrap: wrap }
+header { padding-bottom: 14px; border-bottom: 1px solid #d5daea; font-size: 14px; font-weight: 650 }
+header img { height: 32px; width: 32px; object-fit: contain }
+nav { display: flex; gap: 20px; font-weight: 500 }
+a { color: #5831b3; text-underline-offset: 3px }
+h1, h2, h3, p, figure { margin: 0 }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -.035em }
+h1 { font-size: clamp(32px,4vw,54px); margin: 32px 0 12px }
+h2 { margin: 38px 0 17px; font-size: clamp(23px,2.5vw,32px) }
+h3 { font-size: 20px }
+p { max-width: 82ch; margin: 7px 0; color: #38435e }
+.intro { font-size: 18px }
+.toolbar { margin: 24px 0 12px }
+button, input { color: inherit; font: inherit; cursor: pointer }
+button { background: transparent; border: 0; padding: 0; font-weight: 600 }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--ring, #6639cf); outline-offset: 2px }
+.choice { gap: 2px; background: #e6e9f2; border-radius: 12px; padding: 4px; font-size: 14px }
+.choice button { padding: 6px 12px; border-radius: 8px }
+.choice button[aria-pressed=true] { background: white; box-shadow: 0 1px 5px #17214622 }
+.choice button:hover { color: #6133c3 }
+#desktop { position: relative; border-radius: 18px; overflow: hidden; background: #11172c }
+#scene { display: block; width: 100% }
+#panel {
+  --glass: #11162cdb; --card: #ffffff12; --line: #ffffff26; --sub: #ced5ea;
+  --accent: #bca7ff; --ring: #93e1ff; --hover: #ffffff13;
+  position: absolute; right: 1.2%; top: 6%; max-height: 92%; overflow-y: auto;
+  width: min(380px, 97.6%); border: 1px solid var(--line);
+  background: linear-gradient(160deg, #ffffff12, transparent 50%), var(--glass);
+  backdrop-filter: blur(24px); box-shadow: 0 12px 36px #0304214d, inset 0 1px #ffffff26;
+  color: #f8faff; border-radius: 24px; padding: 16px; font-size: 14px; line-height: 1.35
+}
+#panel.light {
+  --glass: #f4f7ffe8; --card: #ffffffaa; --line: #14204020; --sub: #47516b;
+  --accent: #7142dd; --ring: #5430bc; --hover: #5634a910; color: #101731
+}
+#panel h3 { margin: 3px 4px 16px; font-size: 19px; letter-spacing: -.025em }
+#panel svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round }
+#panel .row { width: 100%; text-align: left; padding: 10px 12px; gap: 12px }
+#panel button.row:hover { background: var(--hover) }
+#panel .row + .row { border-top: 1px solid var(--line) }
+.network { display: flex; gap: 12px; align-items: center; flex: 1; text-align: left; border-radius: 8px }
+.network:hover { background: var(--hover) }
+.network > svg { margin-left: auto }
+.radio { display: grid; place-items: center; min-height: 36px; padding: 0 3px }
+#panel .row:has(.radio) { flex-wrap: wrap }
+.devices { flex-basis: 100%; padding-left: 48px }
+.devices button { padding: 8px; display: block; width: 100%; border-radius: 8px; text-align: left }
+.devices button:hover { background: var(--hover) }
+.devices button[aria-pressed=true]::after { content: " ✓"; color: var(--accent) }
+.group { border-radius: 16px; background: var(--card); border: 1px solid var(--line); overflow: hidden }
+.group + .group { margin-top: 10px }
+.group button:focus-visible { outline-offset: -4px }
+.disc { border-radius: 50%; width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; background: var(--hover) }
+[aria-pressed=true] .disc, [data-on=true] .disc { background: #7341e2; color: white }
+#panel small { color: var(--sub); font-size: 12px; display: block; font-weight: 450 }
+.switch { width: 34px; height: 20px; background: var(--line); margin-left: auto; border-radius: 20px; border: 1px solid var(--line) }
+.switch::before { content: ""; display: block; width: 16px; height: 16px; background: white; border-radius: 50%; margin: 1px; box-shadow: 0 1px 4px #10122355 }
+[aria-pressed=true] .switch { background: #7341e2 }
+[aria-pressed=true] .switch::before { transform: translateX(14px) }
+#panel label { font-weight: 600; flex-wrap: wrap }
+#panel output { margin-left: auto; color: var(--sub); font-weight: 500; font-variant-numeric: tabular-nums }
+input[type=range] { margin: -4px 0 0; width: 100%; height: 22px; accent-color: var(--accent) }
+#panel .more { justify-content: space-between; border-radius: 12px; margin: 6px 0 -6px; color: var(--sub) }
+figcaption, .note, .refs { color: #505c78; font-size: 14px; margin-top: 10px }
+section { margin-top: 32px }
+article { display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 22px 0; border-top: 1px solid #d5daea; break-inside: avoid }
+.rank { color: #6236bb; font: 650 18px/1.25 ui-monospace, monospace }
+article p { max-width: 94ch }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin: 14px 0 }
+td, th { padding: 10px 12px; border-bottom: 1px solid #d5daea; text-align: right }
+td:first-child, th:first-child { text-align: left }
+th { background: #e9ecf5; font-size: 14px }
+tbody tr:last-child { font-weight: 650 }
+code, pre { font-family: ui-monospace, monospace; font-size: .93em }
+pre { overflow: auto; padding: 16px; border-radius: 12px; background: #18213a; color: #f3f5ff }
+ol { padding-left: 22px; max-width: 94ch }
+li { padding: 4px 0 4px 5px }
+summary { cursor: pointer; font-weight: 600; color: #5831b3 }
+[hidden] { display: none !important }
+@media(max-width: 940px) {
+  main { padding: 20px 16px 48px }
+  #desktop.concept { min-height: 550px; display: grid; justify-items: end; align-items: start }
+  .concept #scene { position: absolute; height: 100%; object-fit: cover; object-position: right top }
+  #panel { position: relative; margin: 38px 0 18px; top: 0; right: 8px; max-height: none; width: min(380px, 100% - 16px); padding: 12px }
+  article { grid-template-columns: 32px 1fr; gap: 6px }
+  td, th { padding: 8px 4px; font-size: 13px }
+  nav { gap: 12px }
+}
+@media print {
+  main { padding: 0 }
+  nav, .toolbar { display: none }
+  body { background: white; print-color-adjust: exact }
+  article, figure, table { break-inside: avoid }
+}
+</style>
+<main>
+<header>
+  <div class="row"><img src="../assets/logo-mark.png" alt="">ArchTitan OS &nbsp; / &nbsp; Desktop design review</div>
+  <nav><a href="#priorities">Priorities</a><a href="#data">Measurements</a><a href="#test">RAM test</a></nav>
+</header>
+<h1>A quieter desktop with a 1 GB budget</h1>
+<p class="intro">Start with the controls people reach for every day. Keep Waybar, Hyprland and the native Qt shell. Treat the idle memory target as a release test.</p>
+<figure>
+  <div class="toolbar">
+    <div class="choice" aria-label="Compare layouts" role="group">
+      <button data-view="quicksettings">Current</button>
+      <button data-view="quicksettings-compact">Compact</button>
+      <button data-view="desktop" aria-pressed="true">Proposed</button>
+    </div>
+    <div class="choice" aria-label="Appearance" role="group">
+      <button data-mode="dark" aria-pressed="true">Dark</button><button data-mode="light">Light</button>
+    </div>
+  </div>
+  <div id="desktop" class="concept">
+    <img id="scene" alt="ArchTitan desktop with the existing Waybar" src="../assets/screenshots/desktop-dark.png">
+    <div id="panel">
+      <h3>Control Center</h3>
+      <div class="group" id="switches"></div>
+      <div class="group">
+        <label class="row"><span data-icon="sun"></span>Brightness <output>72%</output><input aria-label="Brightness" type="range" value="72" min="5" max="100"></label>
+        <label class="row"><span data-icon="volume"></span>Volume <output>38%</output><input aria-label="Volume" type="range" value="38" min="0" max="100"></label>
+      </div>
+      <button class="row more" id="more" aria-expanded="false" aria-controls="extras">More controls <span data-icon="chevron-down"></span></button>
+      <div class="group" id="extras" hidden></div>
+    </div>
+  </div>
+  <figcaption id="caption" aria-live="polite"></figcaption>
+</figure>
+
+<section id="priorities">
+<h2>What to change first</h2>
+<article>
+  <div class="rank">01</div>
+  <div>
+    <h3>Set a whole-desktop memory budget</h3>
+    <p>The README already mentions sub-1 GB idle. Establish the installed baseline with the <a href="#test">test below</a> before promising savings. Use <strong>900 MiB</strong> as a working target, leaving about 54 MiB before the strict decimal limit. Measure Waybar in the total and keep it unchanged.</p>
+    <p>Rank processes by proportional set size (PSS), which apportions shared pages. Check the compositor, wallpaper, background services and kernel memory separately. If the biggest cost sits outside the shell, prioritize that component. Keep the shared Qt process and its existing window teardown.</p>
+    <p class="refs"><a href="../README.md">README</a> · <a href="../airootfs/etc/skel/.config/hypr/hyprland.lua">Session startup, lines 55–73</a> · <a href="../subsystems/titan-shell/qml/ShellRoot.qml">Panel lifetime, lines 80–148</a></p>
+  </div>
+</article>
+<article>
+  <div class="rank">02</div>
+  <div>
+    <h3>Make Control Center fast to open and quiet when closed</h3>
+    <p>Today, compact mode hides brightness and volume while retaining Titan Pulse. Put both sliders and three configurable switches in a narrow panel below the existing top-right controls. Use the switch to toggle the radio and the network name to open details. Keep the full dashboard and custom layouts one action away.</p>
+    <p>Show cached state immediately and refresh asynchronously. The current open path waits on network and Bluetooth commands. Pause the four panel-only polling loops when hidden, as SysMon does. Keep notification delivery, reminders and active transfers running. Load Wi-Fi, calendar and inbox views on demand. Expect fewer wakeups and fewer stalls. Measure RAM savings independently.</p>
+    <p><b>Check</b> · Zero periodic calls to the five tested helpers with the panel closed and no pending actions. Aim for a usable warm panel within 100 ms on 95% of opens, even with slow hardware replies.</p>
+    <p class="refs"><a href="../subsystems/titan-quicksettings/qml/QuickSettingsWindow.qml">Open path, lines 47–62, and layout, 365–519</a> · <a href="../subsystems/titan-shell/src/main.cpp">Resident controllers, 188–205</a> · <a href="../subsystems/titan-sysmon/src/sysmoncontroller.cpp">Visibility handling, 78–93</a></p>
+  </div>
+</article>
+<article>
+  <div class="rank">03</div>
+  <div>
+    <h3>Make shortcuts predictable from the first login</h3>
+    <p>The tour teaches a single Super tap. The shipped config deliberately leaves that unbound and opens Spotlight with <b>Super + Space</b>. The menu also advertises <b>Super + V</b> without a matching clipboard binding. Keep <b>Super + /</b> for shortcut help. Generate the hints for the tour, menu and wiki from the same shortcut list, then validate both Hyprland formats.</p>
+    <p>In Spotlight, show apps and actions immediately. The second character can trigger a directory walk with a 5,000-entry budget. Move file matching off the input thread and discard stale results. Search for “audio” should take users straight to the relevant Settings page.</p>
+    <p><b>Check</b> · Every advertised shortcut opens the intended surface once. Typing remains responsive with a cold file index. Escape goes back one level and restores focus.</p>
+    <p class="refs"><a href="../airootfs/etc/skel/.config/hypr/hyprland.lua">Bindings, lines 82–108</a> · <a href="../subsystems/titan-tour/qml/scenes/SpotlightScene.qml">Tour, 28</a> · <a href="../subsystems/titan-menu/data/menu.json">Menu, 8, 136 and 150</a> · <a href="../subsystems/titan-spotlight/src/spotlightcontroller.cpp">Search, 745–749</a> · <a href="../subsystems/titan-spotlight/src/fileindexer.cpp">Index, 41–146</a> · <a href="../archtitan-settings/qml/Main.qml">Settings pages, 58–67</a></p>
+  </div>
+</article>
+<article>
+  <div class="rank">04</div>
+  <div>
+    <h3>Keep one notification per ongoing task</h3>
+    <p>The notification server ignores replacement IDs, actions and timeout values. Closing emits a signal but leaves the model entry in place. The model prepends new entries with no apparent history limit. A progress indicator can leave hundreds of items under one app.</p>
+    <p>Update the existing row in place, respect close and expiry, and implement the advertised actions. Set a history budget by count and payload size. Let Do Not Disturb silence popups while keeping a bounded inbox for later review.</p>
+    <p><b>Check</b> · The <a href="#inbox-test">replacement test</a> should leave one item. Closing it should remove the active entry. Verify bounded memory with a long stream of unrelated notifications.</p>
+    <p class="refs"><a href="../subsystems/titan-quicksettings/src/notificationserver.cpp">Server, lines 56–92</a> · <a href="../subsystems/titan-quicksettings/src/notificationmodel.cpp">History, 141–198</a></p>
+  </div>
+</article>
+<article>
+  <div class="rank">05</div>
+  <div>
+    <h3>Make Super + Tab respond before previews arrive</h3>
+    <p>The shell refreshes workspace data in C++ and QML. The overview then waits for a separate screenshot command per eligible active window before it becomes visible. The tile already has an asynchronous preview path.</p>
+    <p>Use one workspace snapshot. Draw titles and icons first, then fill visible tiles from bounded previews. Prefer per-window capture. Use a pre-overlay cache for the screen-region fallback to avoid photographing the overlay. Evict closed windows and clean up their images. Add arrow navigation and Enter alongside the number keys.</p>
+    <p><b>Check</b> · Compare 1, 5 and 20 windows. The first keyboard selection must work while thumbnails are loading. Verify preview storage stops growing as windows open and close.</p>
+    <p class="refs"><a href="../subsystems/titan-shell/src/main.cpp">IPC, lines 247–254</a> · <a href="../subsystems/titan-shell/qml/ShellRoot.qml">Second refresh, 247–274</a> · <a href="../subsystems/titan-workspace-hud/qml/WorkspaceHudWindow.qml">Open sequence, 24–42</a> · <a href="../subsystems/titan-workspace-hud/src/hyprlandcontroller.cpp">Capture, 165–220 and 388–430</a> · <a href="../subsystems/titan-workspace-hud/qml/WindowTile.qml">Preview, 48–61</a></p>
+  </div>
+</article>
+<article>
+  <div class="rank">06</div>
+  <div>
+    <h3>Carry the same feel into Settings, search and the inbox</h3>
+    <p>Retain ArchTitan’s violet accents and both themes. Use a single frosted outer panel, calmer inner groups, 14 px labels and 12–13 px supporting text. Quick Settings currently defines an 8 px caption and a 20 px wide detail target. Give the detail button at least 32 px, a visible focus ring and keyboard access.</p>
+    <p>Use the shared TitanUI timings for short transitions. Respect reduced motion across panels and stop continuous decorative animation at rest. Start with the looping Hyprland border. Keep Waybar’s styling, behavior and blur rules intact.</p>
+    <p><b>Check</b> · Test both themes at 100%, 125% and 150% scaling, with long network names, unavailable hardware and keyboard-only input. Keep the five primary controls reachable at 1366 × 768.</p>
+    <p class="refs"><a href="../subsystems/titan-quicksettings/qml/style/TitanTheme.qml">Type scale, lines 72–77</a> · <a href="../subsystems/titan-quicksettings/qml/components/TitanControlTile.qml">Detail target, 132–155</a> · <a href="../airootfs/etc/skel/.config/hypr/hyprland.lua">Motion, 350–364</a> · <a href="../titan-ui/README.md">Shared components</a></p>
+  </div>
+</article>
+</section>
+
+<section id="data">
+<h2>What the shell actually used</h2>
+<p>One five-cycle run of the packaged <code>titan-shell</code> at commit <code>09001c51</code>. The process ran offscreen with software rendering, a temporary home, no desktop services and no Wayland compositor. Each cycle opened and closed Spotlight, then Quick Settings. Samples came from <code>/proc/PID/smaps_rollup</code>.</p>
+<table>
+  <thead><tr><th>Shell state</th><th>PSS</th><th>Private dirty</th><th>RSS</th></tr></thead>
+  <tbody>
+    <tr><td>Before first use, 13 s after start</td><td>34.0 MiB</td><td>15.8 MiB</td><td>84.6 MiB</td></tr>
+    <tr><td>After closing Spotlight</td><td>45.8 MiB</td><td>22.8 MiB</td><td>102.1 MiB</td></tr>
+    <tr><td>After cycle 1</td><td>61.4 MiB</td><td>35.8 MiB</td><td>118.1 MiB</td></tr>
+    <tr><td>After cycle 3</td><td>64.0 MiB</td><td>38.4 MiB</td><td>120.7 MiB</td></tr>
+    <tr><td>After cycle 5</td><td>64.3 MiB</td><td>38.7 MiB</td><td>121.0 MiB</td></tr>
+  </tbody>
+</table>
+<p>Most growth occurred on the first cycle. PSS rose another 2.9 MiB over the next four. Five cycles cannot establish a leak or a long-term ceiling. Before changing caches, compare first-open latency and settled memory over 20 cycles. The 1 GB desktop target remains unverified.</p>
+<details>
+  <summary>How to reproduce the shell sample</summary>
+  <p>Run the staged daemon in an isolated test session with Qt 6.12, its packaged TitanUI module, <code>QT_QPA_PLATFORM=offscreen</code> and <code>QT_QUICK_BACKEND=software</code>. Give it a private runtime directory, empty home and disconnected D-Bus addresses. Wait 13 seconds. Send <code>--show-spotlight</code>, <code>--hide-spotlight</code>, <code>--show-quicksettings</code>, then <code>--hide-quicksettings</code>. Wait two seconds after each command before sampling. Repeat the four commands five times. The final sample three seconds later was still 64.3 MiB PSS.</p>
+</details>
+<h3 style="margin-top:24px">52 status checks in 30 seconds with the panel closed</h3>
+<p>A separate offscreen run used the shipped dark theme and five local test doubles that logged calls. With radios simulated off and volume at 50%, the shell made 15 recording checks, 15 airplane-mode checks, 10 volume checks and six checks each for Wi-Fi and Bluetooth after a six-second warm-up. The count measures polling frequency. Actual energy use and RAM cost depend on the device.</p>
+<p class="refs"><a href="../subsystems/titan-quicksettings/src/systemcontroller.cpp">System, lines 98–107</a> · <a href="../subsystems/titan-quicksettings/src/audiocontroller.cpp">Audio, 6–14</a> · <a href="../subsystems/titan-quicksettings/src/networkcontroller.cpp">Wi-Fi, 7–24</a> · <a href="../subsystems/titan-quicksettings/src/bluetoothcontroller.cpp">Bluetooth, 5–21</a></p>
+</section>
+<section id="inbox-test">
+<h3>One simulated task left 1,000 items in the inbox</h3>
+<p>A temporary Qt test compiled the repository’s notification server and model and called them directly with D-Bus disconnected. It sent one notification, then 999 updates using the ID returned by the previous call. The model held 1,000 items in one group. Calling <code>CloseNotification</code> with the last ID left the count at 1,000. This demonstrates retention in the model. Its contribution to real session RAM needs a workload measurement.</p>
+</section>
+<section id="test">
+<h2>How to verify the 1 GB target</h2>
+<p>Use <b>1 GB = 1,000,000,000 bytes</b> (about 953.7 MiB). Measure the whole machine using the same estimate as <a href="../subsystems/titan-sysmon/src/sysmoncontroller.cpp">SysMon, lines 360–377</a>. It includes the running desktop, kernel and services. Never add process RSS values together to estimate this total.</p>
+<ol>
+  <li>Use three fresh boots of the same installed build after first-run setup. Record GPU, driver, RAM, display resolution, scale, power profile and enabled services. Test the live ISO separately.</li>
+  <li>Leave the default desktop, wallpaper, Waybar and normal system services running. Close user apps. After 120 seconds, sample once a second for 60 seconds from a background logger. Record the median, peak and swap use.</li>
+  <li>Exercise Spotlight, Control Center, the inbox and the workspace overview 20 times. Close them, let the desktop settle for 60 seconds, then repeat the 60-second measurement.</li>
+  <li><b>Proposed pass condition</b> · Every idle sample stays below 1 GB in both states on all three boots. Aim for a median below 900 MiB. Check for swap growth and persistent increases across runs before claiming success.</li>
+</ol>
+<details>
+  <summary>Read-only sampler for one 60-second window</summary>
+  <pre>for i in {1..60}; do
+  awk '/^MemTotal:/ {t=$2} /^MemAvailable:/ {a=$2}
+       /^SwapTotal:/ {s=$2} /^SwapFree:/ {f=$2}
+       END {if (!t || !a) exit 1; printf "%.0f %.0f\n", (t-a)*1024, (s-f)*1024}' /proc/meminfo || break
+  sleep 1
+done</pre>
+  <p>Each line gives estimated used bytes and swap bytes. Run from Bash and compare unrounded values. Use <code>/proc/PID/smaps_rollup</code> to identify the largest processes if the budget is exceeded. Check kernel slab and shared memory separately. Avoid clearing caches or turning off normal services for the test.</p>
+</details>
+<p class="note">Design proposal for commit 09001c51 · The preview uses local ArchTitan screenshots and icons. No desktop settings change when using it.</p>
+</section>
+</main>
+<script>
+// Only the design review changes. The images, controls and values are local to this page.
+const paths = {
+  "chevron-right": "M9 6 L15 12 L9 18",
+  "wifi": "M2.5 8.8 C7.8 4.2 16.2 4.2 21.5 8.8 M5.8 12.4 C9.3 9.3 14.7 9.3 18.2 12.4 M9.2 16 C10.8 14.6 13.2 14.6 14.8 16 M12 19.2 L12.01 19.2",
+  "bluetooth": "M7 7 L17 17 L12 21.5 L12 2.5 L17 7 L7 17",
+  "moon": "M20 14.5 A8 8 0 1 1 9.5 4 A6.5 6.5 0 0 0 20 14.5 Z",
+  "share": "M18 5 A2.5 2.5 0 1 1 18 5.01 M6 12 A2.5 2.5 0 1 1 6 12.01 M18 19 A2.5 2.5 0 1 1 18 19.01 M8.2 10.8 L15.8 6.2 M8.2 13.2 L15.8 17.8",
+  "bolt": "M13 2 L4.5 13.5 L11.5 13.5 L10.5 22 L19.5 10.5 L12.5 10.5 Z",
+  "sun": "M12 7.5 A4.5 4.5 0 1 1 12 16.5 A4.5 4.5 0 1 1 12 7.5 Z M12 2 L12 4.5 M12 19.5 L12 22 M4.9 4.9 L6.7 6.7 M17.3 17.3 L19.1 19.1 M2 12 L4.5 12 M19.5 12 L22 12 M4.9 19.1 L6.7 17.3 M17.3 6.7 L19.1 4.9",
+  "volume": "M4 9.5 L8 9.5 L13 5 L13 19 L8 14.5 L4 14.5 Z M16.5 8.5 C18.2 10.2 18.2 13.8 16.5 15.5 M19.2 6 C22 8.9 22 15.1 19.2 18",
+  "chevron-down": "M6 9 L12 15 L18 9",
+  "chevron-up": "M6 15 L12 9 L18 15"
+}
+const icon = name => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[name] + '"/></svg>'
+const get = id => document.getElementById(id)
+let view = 'desktop', mode = 'dark'
+const descriptions = {
+  desktop: 'Concept · Try a network name, a switch, the sliders or More controls. The values are simulated. Waybar is part of the original screenshot.',
+  quicksettings: 'Repository screenshot · The eight tiles, Titan Pulse, file sharing and calendar compete for space.',
+  'quicksettings-compact': 'Repository screenshot · Compact mode keeps the eight tiles and Titan Pulse while hiding brightness and volume.'
+}
+function render() {
+  const demo = view === 'desktop'
+  get('panel').hidden = !demo
+  get('panel').classList.toggle('light', mode === 'light')
+  get('desktop').classList.toggle('concept', demo)
+  get('scene').src = '../assets/screenshots/' + view + '-' + mode + '.png'
+  get('caption').textContent = descriptions[view]
+  for (const b of document.querySelectorAll('[data-view],[data-mode]')) {
+    b.setAttribute('aria-pressed', b.dataset.view === view || b.dataset.mode === mode)
+  }
+}
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => { view = b.dataset.view; render() }
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { mode = b.dataset.mode; render() }
+for (const s of document.querySelectorAll('[data-icon]')) s.innerHTML = icon(s.dataset.icon)
+for (const slider of document.querySelectorAll('input')) {
+  slider.oninput = () => { slider.previousElementSibling.value = slider.value + '%' }
+}
+function toggle(group, symbol, title, active, onText) {
+  const button = document.createElement('button')
+  button.className = 'row'
+  button.setAttribute('aria-label', title)
+  button.innerHTML = '<span class="disc">' + icon(symbol) + '</span><span>' + title +
+    '<small></small></span><span class="switch"></span>'
+  const update = () => {
+    button.setAttribute('aria-pressed', active)
+    button.querySelector('small').textContent = active ? onText : 'Off'
+  }
+  button.onclick = () => { active = !active; update() }
+  update()
+  get(group).append(button)
+}
+function radio(symbol, title, devices) {
+  const row = document.createElement('div')
+  row.className = 'row'
+  row.innerHTML = '<button class="network" aria-expanded="false" aria-controls="' + symbol + '">' +
+    '<span class="disc">' + icon(symbol) + '</span><span>' + title + '<small></small></span>' +
+    icon('chevron-right') + '</button><button class="radio" aria-label="Toggle ' + title +
+    '"><span class="switch"></span></button><div hidden class="devices" id="' + symbol + '"></div>'
+  const [details, power, list] = row.children
+  let active = true, selected = devices[0]
+  function update() {
+    details.querySelector('small').textContent = active ? selected : 'Off'
+    power.setAttribute('aria-pressed', active)
+    row.dataset.on = active
+    for (const option of list.children) option.setAttribute('aria-pressed', active && option.textContent === selected)
+  }
+  function show(open) {
+    list.hidden = !open
+    details.setAttribute('aria-expanded', open)
+    details.lastElementChild.outerHTML = icon(open ? 'chevron-down' : 'chevron-right')
+  }
+  for (const name of devices) {
+    const option = document.createElement('button')
+    option.textContent = name
+    option.onclick = () => { active = true; selected = name; update(); show(false); details.focus() }
+    list.append(option)
+  }
+  power.onclick = () => { active = !active; show(false); update() }
+  details.onclick = () => show(list.hidden)
+  row.onkeydown = e => {
+    if (e.key === 'Escape' && !list.hidden) { e.stopPropagation(); show(false); details.focus() }
+  }
+  update()
+  get('switches').append(row)
+}
+radio('wifi','Wi-Fi',['Studio','Guest network'])
+radio('bluetooth','Bluetooth',['Headphones','Desk speakers'])
+toggle('switches','moon','Do Not Disturb',false,'On')
+toggle('extras','share','Titan Share',false,'Discoverable')
+toggle('extras','bolt','Power Saver',false,'On')
+function expand(open) {
+  get('extras').hidden = !open
+  get('more').setAttribute('aria-expanded', open)
+  get('more').innerHTML = open ? 'Fewer controls' + icon('chevron-up') : 'More controls' + icon('chevron-down')
+}
+get('more').onclick = () => expand(get('extras').hidden)
+document.addEventListener('keydown', e => {
+  if (view === 'desktop' && e.key === 'Escape' && !get('extras').hidden) {
+    expand(false)
+    get('more').focus()
+  }
+})
+render()
+</script>
+</html>
