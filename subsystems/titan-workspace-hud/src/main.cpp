@@ -154,7 +154,7 @@ int main(int argc, char *argv[])
 
     const QUrl url(QStringLiteral("qrc:/qml/WorkspaceHudWindow.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
-                     &app, [url, &ipc, &hyprland, argc, argv](QObject *obj, const QUrl &objUrl) {
+                     &app, [url, &ipc, argc, argv](QObject *obj, const QUrl &objUrl) {
         if (!obj && url == objUrl) {
             QCoreApplication::exit(-1);
             return;
@@ -173,12 +173,11 @@ int main(int argc, char *argv[])
                 LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight));
             layerWindow->setMargins(QMargins(0, 0, 0, 0));
             layerWindow->setExclusiveZone(0);
-            layerWindow->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
+            layerWindow->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
             layerWindow->setScope("titan-workspace-hud");
         }
 
-        QObject::connect(&ipc, &IpcServer::showRequested, window, [&hyprland, window]() {
-            hyprland.refresh();
+        QObject::connect(&ipc, &IpcServer::showRequested, window, [window]() {
             window->show();
             QMetaObject::invokeMethod(window, "openHud");
         });
@@ -187,8 +186,7 @@ int main(int argc, char *argv[])
             QMetaObject::invokeMethod(window, "closeHud");
         });
 
-        QObject::connect(&ipc, &IpcServer::toggleRequested, window, [&hyprland, window]() {
-            hyprland.refresh();
+        QObject::connect(&ipc, &IpcServer::toggleRequested, window, [window]() {
             if (window->isVisible()) {
                 QMetaObject::invokeMethod(window, "closeHud");
             } else {
@@ -213,7 +211,6 @@ int main(int argc, char *argv[])
         }
 
         if (!startHidden) {
-            hyprland.refresh();
             window->show();
             QMetaObject::invokeMethod(window, "openHud");
         }

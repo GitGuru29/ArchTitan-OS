@@ -1,6 +1,7 @@
 #include "toplevelcapture.h"
 
-#include <QGuiApplication>
+#include <QUrl>
+#include <poll.h>
 #include <QImage>
 #include <QDebug>
 #include <QElapsedTimer>
@@ -135,7 +136,9 @@ struct FrameState {
     uint32_t width = 0;
     uint32_t height = 0;
     uint32_t stride = 0;
-    uint32_t format = 0;
+    uint32_t format = WL_SHM_FORMAT_XRGB8888;
+    bool hasFormat = false;
+    bool configured = false;
     bool done = false;
     bool failed = false;
     bool readyFlag = false;
@@ -150,10 +153,27 @@ static int createShmFile(size_t size) {
     return fd;
 }
 
-static void frameBuffer(void *data, ext_image_copy_capture_frame_v1*, uint32_t format, uint32_t width, uint32_t height, uint32_t stride) {
-    auto *f = static_cast<FrameState*>(data);
-    f->format = format; f->width = width; f->height = height; f->stride = stride;
-}
+// Buffer constraints are session events, delivered before the first frame.
+using Session = ext_image_copy_capture_session_v1;
+static const ext_image_copy_capture_session_v1_listener kSessionListener = {
+    .buffer_size = [](void *data, Session*, uint32_t width, uint32_t height) {
+        auto &f = *static_cast<FrameState*>(data);
+        f.width = width;
+        f.height = height;
+    },
+    .shm_format = [](void *data, Session*, uint32_t format) {
+        auto &f = *static_cast<FrameState*>(data);
+        if (format == WL_SHM_FORMAT_XRGB8888 || format == WL_SHM_FORMAT_ARGB8888) {
+            f.format = format;
+            f.hasFormat = true;
+        }
+    },
+    .dmabuf_device = [](void*, Session*, wl_array*) {},
+    .dmabuf_format = [](void*, Session*, uint32_t, wl_array*) {},
+    .done = [](void *data, Session*) { static_cast<FrameState*>(data)->configured = true; },
+    .stopped = [](void *data, Session*) { static_cast<FrameState*>(data)->failed = true; },
+};
+
 static void frameDamage(void*, ext_image_copy_capture_frame_v1*, int32_t, int32_t, int32_t, int32_t) {}
 static void framePresentation(void*, ext_image_copy_capture_frame_v1*, uint32_t, uint32_t, uint32_t) {}
 static void frameReady(void *data, ext_image_copy_capture_frame_v1*) {
@@ -165,8 +185,6 @@ static void frameFailed(void *data, ext_image_copy_capture_frame_v1*, uint32_t) 
     f->done = true; f->failed = true;
 }
 static void frameTransform(void*, ext_image_copy_capture_frame_v1*, uint32_t) {}
-static void frameDmabuf(void*, ext_image_copy_capture_frame_v1*, uint32_t, uint32_t, uint32_t) {}
-static void frameDmabufDone(void*, ext_image_copy_capture_frame_v1*) {}
 
 static const ext_image_copy_capture_frame_v1_listener kFrameListener = {
     .transform = frameTransform,
@@ -174,10 +192,9 @@ static const ext_image_copy_capture_frame_v1_listener kFrameListener = {
     .presentation_time = framePresentation,
     .ready = frameReady,
     .failed = frameFailed,
-    // linux_dmabuf/dmabuf extension events may exist depending on version; keep minimal
 };
 
-static QImage captureOne(ext_foreign_toplevel_handle_v1 *handle) {
+static QImage captureOne(ext_foreign_toplevel_handle_v1 *handle, QSize target) {
     if (!g_state.display || !g_state.copyMgr || !g_state.srcMgr || !g_state.shm) return {};
 
     ext_image_capture_source_v1 *source =
@@ -189,25 +206,23 @@ static QImage captureOne(ext_foreign_toplevel_handle_v1 *handle) {
     if (!session) { ext_image_capture_source_v1_destroy(source); return {}; }
 
     FrameState fs;
-    ext_image_copy_capture_frame_v1 *frame = ext_image_copy_capture_session_v1_create_frame(session);
-    ext_image_copy_capture_frame_v1_add_listener(frame, &kFrameListener, &fs);
-
-    // Need roundtrip to get buffer event
+    ext_image_copy_capture_session_v1_add_listener(session, &kSessionListener, &fs);
     wl_display_roundtrip(g_state.display);
-
-    // Some compositors send buffer after attach? try one more roundtrip
-    if (fs.width == 0 || fs.height == 0) {
-        wl_display_roundtrip(g_state.display);
-    }
-
-    if (fs.width == 0 || fs.height == 0 || fs.stride == 0) {
-        ext_image_copy_capture_frame_v1_destroy(frame);
+    if (fs.failed || !fs.configured || !fs.hasFormat || !fs.width || !fs.height
+        || quint64(fs.width) * fs.height > 12 * 1024 * 1024) {
         ext_image_copy_capture_session_v1_destroy(session);
         ext_image_capture_source_v1_destroy(source);
         return {};
     }
 
-    fs.size = (size_t)fs.stride * fs.height;
+    // Freeze the negotiated dimensions. A resize can send new constraints mid-frame.
+    const int width = fs.width;
+    const int height = fs.height;
+    const auto format = fs.format;
+    auto *frame = ext_image_copy_capture_session_v1_create_frame(session);
+    ext_image_copy_capture_frame_v1_add_listener(frame, &kFrameListener, &fs);
+    fs.stride = width * 4;
+    fs.size = size_t(fs.stride) * height;
     int fd = createShmFile(fs.size);
     if (fd < 0) {
         ext_image_copy_capture_frame_v1_destroy(frame);
@@ -225,29 +240,31 @@ static QImage captureOne(ext_foreign_toplevel_handle_v1 *handle) {
     }
 
     wl_shm_pool *pool = wl_shm_create_pool(g_state.shm, fd, (int)fs.size);
-    fs.buffer = wl_shm_pool_create_buffer(pool, 0, fs.width, fs.height, fs.stride, fs.format);
+    fs.buffer = wl_shm_pool_create_buffer(pool, 0, width, height, fs.stride, format);
     wl_shm_pool_destroy(pool);
     close(fd);
 
     ext_image_copy_capture_frame_v1_attach_buffer(frame, fs.buffer);
-    ext_image_copy_capture_frame_v1_damage_buffer(frame, 0, 0, fs.width, fs.height);
+    ext_image_copy_capture_frame_v1_damage_buffer(frame, 0, 0, width, height);
     ext_image_copy_capture_frame_v1_capture(frame);
     wl_display_flush(g_state.display);
 
     QElapsedTimer timer; timer.start();
-    while (!fs.done && timer.elapsed() < 800) {
-        wl_display_dispatch(g_state.display);
+    pollfd fdEvent{wl_display_get_fd(g_state.display), POLLIN, 0};
+    while (!fs.done && !fs.failed) {
+        const int remaining = 350 - int(timer.elapsed());
+        if (remaining <= 0 || poll(&fdEvent, 1, remaining) <= 0) break;
+        if (wl_display_dispatch(g_state.display) < 0) break;
     }
 
     QImage out;
-    if (fs.readyFlag && fs.data && fs.data != MAP_FAILED) {
-        // Most common formats: ARGB8888/XRGB8888 (wl_shm format values)
-        QImage::Format qfmt = QImage::Format_ARGB32_Premultiplied;
-        // WL_SHM_FORMAT_ARGB8888 = 0, XRGB8888 = 1
-        if (fs.format == 1 /* XRGB8888 */) qfmt = QImage::Format_RGB32;
-        else qfmt = QImage::Format_ARGB32_Premultiplied;
-        QImage img(static_cast<uchar*>(fs.data), fs.width, fs.height, fs.stride, qfmt);
-        out = img.copy(); // detach from mmap
+    if (fs.readyFlag) {
+        const auto qfmt = format == WL_SHM_FORMAT_XRGB8888
+            ? QImage::Format_RGB32 : QImage::Format_ARGB32_Premultiplied;
+        QImage img(static_cast<uchar*>(fs.data), width, height, fs.stride, qfmt);
+        if (!target.isValid() || target.isEmpty()) target = QSize(800, 500);
+        out = width > target.width() || height > target.height()
+            ? img.scaled(target, Qt::KeepAspectRatio, Qt::SmoothTransformation) : img.copy();
     }
 
     if (fs.buffer) wl_buffer_destroy(fs.buffer);
@@ -278,42 +295,14 @@ QImage ToplevelImageProvider::requestImage(const QString &id, QSize *size, const
     QMutexLocker locker(&g_state.mutex);
     if (!ensureWayland()) return {};
 
-    // Refresh toplevel list state
-    wl_display_dispatch_pending(g_state.display);
-    wl_display_flush(g_state.display);
-    // Non-blocking read of pending events
-    while (wl_display_prepare_read(g_state.display) == 0) {
-        wl_display_read_events(g_state.display);
-        wl_display_dispatch_pending(g_state.display);
-        break;
-    }
-
-    // id format: "appId|title|address?..." (we use appId/title for matching)
-    QString raw = id;
-    int q = raw.indexOf('?');
-    if (q >= 0) raw = raw.left(q);
-    const QStringList parts = raw.split('|');
-    const QString appId = parts.value(0);
-    const QString title = parts.value(1);
-
+    // A sync request produces an event even when the desktop is completely idle.
+    if (wl_display_roundtrip(g_state.display) < 0) return {};
+    const auto parts = id.split('|');
+    const auto appId = QUrl::fromPercentEncoding(parts.value(0).toUtf8());
+    const auto title = QUrl::fromPercentEncoding(parts.value(1).toUtf8());
     auto *handle = findToplevel(appId, title);
-    if (!handle) {
-        // Try to refresh toplevel info
-        wl_display_roundtrip(g_state.display);
-        handle = findToplevel(appId, title);
-    }
-    if (!handle) {
-        return {};
-    }
-
-    QImage img = captureOne(handle);
-    if (img.isNull()) return {};
-
-    if (requestedSize.isValid() && requestedSize.width() > 0 && requestedSize.height() > 0) {
-        img = img.scaled(requestedSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-    } else if (img.width() > 800) {
-        img = img.scaledToWidth(800, Qt::SmoothTransformation);
-    }
+    if (!handle) return {};
+    const QImage img = captureOne(handle, requestedSize);
     if (size) *size = img.size();
     return img;
 }

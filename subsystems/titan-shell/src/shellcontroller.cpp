@@ -320,6 +320,20 @@ void ShellController::registerQuicksettingsWindow(QObject *obj)
     }
 }
 
+void ShellController::registerNotificationWindow(QObject *obj)
+{
+    auto *window = qobject_cast<QQuickWindow *>(obj);
+    if (!window) return;
+    if (auto *layer = LayerShellQt::Window::get(window)) {
+        layer->setAnchors({LayerShellQt::Window::AnchorTop, LayerShellQt::Window::AnchorRight});
+        layer->setMargins(QMargins(0, 14, 14, 0));
+        layer->setLayer(LayerShellQt::Window::LayerOverlay);
+        layer->setExclusiveZone(0);
+        layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+        layer->setScope(QStringLiteral("titan-notification"));
+    }
+}
+
 void ShellController::registerSysmonWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
@@ -384,8 +398,6 @@ void ShellController::registerWorkspaceHudWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
     if (!window) return;
-    // Host-style overview: full-screen layer with a dimmed scrim and centred
-    // sheet. The QML root owns its size, so don't force a fixed window here.
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
         layer->setLayer(LayerShellQt::Window::LayerOverlay);
@@ -394,7 +406,7 @@ void ShellController::registerWorkspaceHudWindow(QObject *obj)
             LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight));
         layer->setMargins(QMargins(0, 0, 0, 0));
         layer->setExclusiveZone(0);
-        layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
+        layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
         layer->setScope(QStringLiteral("titan-workspace-hud"));
     }
 }

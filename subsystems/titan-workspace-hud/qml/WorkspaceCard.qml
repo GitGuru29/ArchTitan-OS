@@ -1,152 +1,127 @@
 import QtQuick
-import QtQuick.Controls
 import ArchTitan.TitanUI
 
-Rectangle {
+Item {
     id: card
+    required property var workspace
+    required property bool selected
+    signal chosen()
+    signal inspected()
+    signal moved(string address)
 
-    property real cardWidth: 360
-    property real cardHeight: 460
-    property int wsId: 1
-    property bool isActive: false
-    property var windowList: []
-    property int winCount: 0
-    property bool hasAudio: false
-
-    readonly property bool liquidGlass: (typeof AppearanceSettings !== "undefined" &&
-                                         AppearanceSettings.glassmorphism !== undefined)
-                                        ? AppearanceSettings.glassmorphism !== false
-                                        : true
-
-    width: cardWidth
-    height: cardHeight
-    radius: 12
-    clip: true
-
-    // Hierarchy: active gets a subtle accent tint; hover gives clear affordance; default is quiet.
-    color: dropArea.containsDrag
-           ? Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.18)
-           : (isActive
-              ? Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.10)
-              : (cardMouse.containsMouse
-                 ? Qt.rgba(TitanTheme.textHigh.r, TitanTheme.textHigh.g, TitanTheme.textHigh.b, 0.09)
-                 : Qt.rgba(TitanTheme.textHigh.r, TitanTheme.textHigh.g, TitanTheme.textHigh.b, 0.045)))
-    border.width: 1
-    border.color: dropArea.containsDrag
-                  ? TitanTheme.accentEdge
-                  : (isActive ? Qt.rgba(TitanTheme.accent.r, TitanTheme.accent.g, TitanTheme.accent.b, 0.22)
-                              : (cardMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.05)))
-
-    Behavior on color { ColorAnimation { duration: 120 } }
-    Behavior on border.color { ColorAnimation { duration: 120 } }
-
-    // Workspace number: strong landmark when empty, quiet backdrop when windows exist.
-    Text {
-        anchors.centerIn: parent
-        text: wsId.toString()
-        font.family: "Inter, Noto Sans, sans-serif"
-        font.pixelSize: Math.min(140, cardHeight * 0.40)
-        font.weight: Font.DemiBold
-        color: isActive ? TitanTheme.accent : TitanTheme.textHigh
-        opacity: winCount === 0 ? (isActive ? 0.72 : 0.38) : 0.10
-        z: 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
-    }
-
-    // Window tiles (capped to avoid clutter; progressive disclosure).
-    Item {
-        id: tilesArea
-        anchors.fill: parent
-        anchors.margins: 6
-        visible: winCount > 0
-        z: 2
-
-        readonly property int maxTiles: 8
-
-        Repeater {
-            model: (windowList || []).slice(0, tilesArea.maxTiles)
-            delegate: WindowTile {
-                x: Math.max(2, (modelData.rxN || 0) * tilesArea.width)
-                y: Math.max(2, (modelData.ryN || 0) * tilesArea.height)
-                tileWidth: Math.max(28, (modelData.rwN || 0.25) * tilesArea.width - 2)
-                tileHeight: Math.max(24, (modelData.rhN || 0.25) * tilesArea.height - 2)
-                windowAddress: modelData.address
-                appClass: modelData.class
-                windowTitle: modelData.title
-                iconSource: modelData.icon
-                thumbnailSource: modelData.thumbnail || ""
-                isFocused: modelData.isFocused || false
-            }
-        }
-
-        // Overflow indicator when a workspace is crowded.
-        Rectangle {
-            visible: (windowList || []).length > tilesArea.maxTiles
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: 4
-            radius: 8
-            height: 20
-            width: overflowLabel.implicitWidth + 12
-            color: Qt.rgba(0, 0, 0, 0.45)
-            border.color: Qt.rgba(1, 1, 1, 0.08)
-            border.width: 1
-            z: 20
-
-            Text {
-                id: overflowLabel
-                anchors.centerIn: parent
-                text: "+" + ((windowList || []).length - tilesArea.maxTiles)
-                font.family: "Inter, sans-serif"
-                font.pixelSize: 10
-                font.weight: Font.DemiBold
-                color: TitanTheme.textMid
-            }
-        }
-    }
-
-
+    Accessible.role: Accessible.ListItem
+    Accessible.name: workspace.id + " " + workspace.name
+    Accessible.selected: selected
+    Accessible.onPressAction: chosen()
 
     Rectangle {
-        id: audioPill
-        visible: hasAudio
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.margins: 8
-        width: 20
-        height: 20
-        radius: 6
-        color: Qt.rgba(TitanTheme.success.r, TitanTheme.success.g, TitanTheme.success.b, 0.18)
-        border.color: Qt.rgba(TitanTheme.success.r, TitanTheme.success.g, TitanTheme.success.b, 0.35)
-        border.width: 1
-        z: 6
+        id: frame
+        width: parent.width
+        height: parent.height - 44
+        radius: 14
+        color: TitanTheme.mantle
+        Image {
+            anchors.fill: parent
+            anchors.margins: 3
+            source: hyprland.wallpaper
+            sourceSize: Qt.size(360, 200)
+            asynchronous: true
+            fillMode: Image.PreserveAspectCrop
+            clip: true
+        }
 
-        Text {
-            anchors.centerIn: parent
-            text: "󰕾"
-            font.pixelSize: 10
-            color: TitanTheme.success
+        Item {
+            anchors.fill: parent
+            anchors.margins: 11
+            Repeater {
+                model: card.workspace.windows.slice(0, 4)
+                delegate: WindowTile {
+                    required property var modelData
+                    client: modelData
+                    miniature: true
+                    x: Math.round(modelData.rxN * parent.width)
+                    y: Math.round(modelData.ryN * parent.height)
+                    width: Math.round(modelData.rwN * parent.width)
+                    height: Math.round(modelData.rhN * parent.height)
+                }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: !card.selected && !mouse.containsMouse ? Qt.rgba(0, 0, 0, 0.18) : "transparent"
+            border.width: dropArea.containsDrag || card.selected ? 4 : 1
+            border.color: dropArea.containsDrag ? TitanTheme.success : card.selected
+                          ? TitanTheme.accentLight : Qt.rgba(1, 1, 1, 0.34)
         }
     }
 
-    DropArea {
-        id: dropArea
-        anchors.fill: parent
-        onDropped: (drop) => {
-            if (drop.source && drop.source.windowAddress) {
-                hyprland.moveWindowToWorkspace(drop.source.windowAddress, wsId);
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: frame.height + 8
+        height: 24
+        spacing: 9
+        Rectangle {
+            height: parent.height
+            width: Math.max(31, number.width + 12)
+            radius: 12
+            color: card.selected ? TitanTheme.accent : "transparent"
+            Text {
+                id: number
+                anchors.centerIn: parent
+                text: card.workspace.id
+                color: card.selected ? TitanTheme.textOnAccent : "white"
+                font.family: TitanTheme.fontFamily
+                font.weight: TitanTheme.weightBold
+                font.pixelSize: 15
             }
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: card.workspace.name
+            textFormat: Text.PlainText
+            width: Math.min(implicitWidth, card.width - 90)
+            elide: Text.ElideRight
+            font.family: TitanTheme.fontFamily
+            font.pixelSize: 16
+            font.weight: TitanTheme.weightSemiBold
+            color: "white"
+            style: Text.Raised
+            styleColor: Qt.rgba(0, 0, 0, 0.6)
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: card.workspace.hasAudio
+            text: "󰕾"
+            font.family: TitanTheme.monoFamily
+            font.pixelSize: 15
+            color: "white"
         }
     }
 
     MouseArea {
-        id: cardMouse
+        id: mouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton
-        onClicked: {
-            hudRoot.switchWorkspace(wsId);
+        onPositionChanged: {
+            if (!card.selected && !pressed) hoverDelay.restart()
+        }
+        onExited: hoverDelay.stop()
+        onClicked: card.chosen()
+        Timer {
+            id: hoverDelay
+            interval: 130
+            onTriggered: if (mouse.containsMouse && !dropArea.containsDrag) card.inspected()
+        }
+    }
+    DropArea {
+        id: dropArea
+        anchors.fill: parent
+        keys: ["titan-window"]
+        onDropped: drop => {
+            card.moved(drop.source.address)
+            drop.acceptProposedAction()
         }
     }
 }

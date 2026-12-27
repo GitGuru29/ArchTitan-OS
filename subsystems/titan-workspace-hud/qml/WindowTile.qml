@@ -1,146 +1,148 @@
 import QtQuick
+import QtQuick.Controls
 import ArchTitan.TitanUI
 
 Item {
-    id: windowTile
+    id: tile
+    required property var client
+    property bool miniature: false
+    property bool selected: false
+    signal chosen()
+    signal closed()
+    signal dragging(point point)
+    signal released()
+    signal cancelled()
 
-    property string windowAddress: ""
-    property string appClass: ""
-    property string windowTitle: ""
-    property string iconSource: ""
-    property string thumbnailSource: ""
-    property int tileWidth: 48
-    property int tileHeight: 48
-    property bool isFocused: false
-    readonly property bool compact: tileWidth < 120 || tileHeight < 72
-
-    width: tileWidth
-    height: tileHeight
-
-    scale: dragArea.drag.active ? 1.03 : 1.0
-    Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-
-    Drag.active: dragArea.drag.active
-    Drag.source: windowTile
-    Drag.hotSpot.x: width / 2
-    Drag.hotSpot.y: height / 2
+    readonly property string caption: client.label || client.title || "Window"
+    readonly property bool highlighted: !miniature && (selected || pointer.containsMouse)
+    readonly property bool live: typeof shell !== "undefined" && (!miniature || !client.thumbnail)
+    readonly property bool glass: typeof AppearanceSettings === "undefined" || AppearanceSettings.glassmorphism !== false
+    Accessible.role: Accessible.Button
+    Accessible.ignored: miniature
+    Accessible.name: caption + " " + client.title
+    Accessible.onPressAction: chosen()
 
     Rectangle {
-        id: bgCard
-        anchors.fill: parent
-        radius: 6
-        color: winThumbnail.visible ? "transparent" : Qt.rgba(TitanTheme.bg2.r, TitanTheme.bg2.g, TitanTheme.bg2.b, 0.72)
-        border.width: 0
-        border.color: "transparent"
-        clip: true
-
-        property int liveTick: 0
-        Timer {
-            interval: 2000
-            running: windowTile.visible && (appClass !== "" || windowTitle !== "")
-            repeat: true
-            onTriggered: windowTile.liveTick++
-        }
-        readonly property string liveSource: (appClass !== "" || windowTitle !== "")
-            ? ("image://toplevel/" + encodeURIComponent(appClass) + "|" + encodeURIComponent(windowTitle) + "|" + encodeURIComponent(windowAddress) + "?t=" + liveTick)
-            : ""
-
-        // Live toplevel preview (Wayland capture) preferred; falls back to grim thumbnail.
-        Image {
-            id: livePreview
-            anchors.fill: parent
-            anchors.margins: 1
-            visible: status === Image.Ready
-            source: windowTile.liveSource
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            sourceSize: Qt.size(Math.max(64, tileWidth), Math.max(64, tileHeight))
-            smooth: true
-            cache: false
-            opacity: 0.95
-        }
+        id: picture
+        width: tile.miniature ? parent.width : parent.width * 0.94
+        height: tile.miniature ? parent.height : parent.height - 58
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: tile.miniature ? 0 : 5
+        radius: tile.miniature ? 4 : 14
+        color: TitanTheme.alphaColor(TitanTheme.crust, tile.glass ? 0.93 : 1)
+        border.width: tile.highlighted ? 3 : 1
+        border.color: tile.highlighted ? TitanTheme.accentLight : TitanTheme.alphaColor(TitanTheme.textHigh, 0.25)
 
         Image {
-            id: winThumbnail
+            id: liveImage
             anchors.fill: parent
-            anchors.margins: 1
-            visible: !livePreview.visible && thumbnailSource !== "" && status === Image.Ready
-            source: thumbnailSource !== "" ? thumbnailSource : ""
-            fillMode: Image.PreserveAspectCrop
+            anchors.margins: tile.miniature ? 2 : 5
+            source: tile.live ? "image://toplevel/" + encodeURIComponent(tile.client.class || "")
+                                 + "|" + encodeURIComponent(tile.client.title) + "|" + tile.client.address : ""
+            sourceSize: tile.miniature ? Qt.size(220, 130) : Qt.size(760, 480)
+            fillMode: Image.PreserveAspectFit
             asynchronous: true
-            sourceSize: Qt.size(Math.max(64, tileWidth), Math.max(64, tileHeight))
-            smooth: true
             cache: false
-            opacity: 0.95
         }
-
-        // Subtle interaction tint over preview (like ii overview).
-        Rectangle {
-            anchors.fill: parent
-            visible: livePreview.visible || winThumbnail.visible
-            color: dragArea.pressed
-                   ? Qt.rgba(0, 0, 0, 0.18)
-                   : (dragArea.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+        Image {
+            id: snapshot
+            anchors.fill: liveImage
+            source: tile.client.thumbnail && liveImage.status !== Image.Ready ? tile.client.thumbnail : ""
+            sourceSize: liveImage.sourceSize
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            cache: false
         }
-
-        // Fallback when no preview: centered app icon only.
-        Item {
-            anchors.fill: parent
-            visible: !livePreview.visible && !winThumbnail.visible
-
+        Column {
+            anchors.centerIn: parent
+            spacing: 10
+            visible: liveImage.status !== Image.Ready && snapshot.status !== Image.Ready
             Image {
-                id: appIcon
-                anchors.centerIn: parent
-                width: Math.max(16, Math.min(40, Math.min(parent.width, parent.height) * 0.42))
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(tile.miniature ? 28 : 58, picture.width * 0.5, picture.height * 0.5)
                 height: width
-                source: iconSource
+                sourceSize: Qt.size(64, 64)
+                source: parent.visible ? tile.client.icon : ""
                 fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                smooth: true
-                mipmap: true
-                opacity: 0.92
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: !tile.miniature && picture.height >= 88
+                width: picture.width * 0.84
+                horizontalAlignment: Text.AlignHCenter
+                text: tile.client.title || tile.caption
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                font.family: TitanTheme.fontFamily
+                font.pixelSize: 15
+                color: TitanTheme.textMid
             }
         }
+    }
 
-        // Focus: subtle accent glow only (no hard border).
-        Rectangle {
-            anchors.fill: parent
-            visible: isFocused
-            color: "transparent"
-            border.width: 0
-            radius: 6
+    Rectangle {
+        id: pill
+        visible: !tile.miniature
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: picture.y + picture.height + 12
+        height: 35
+        width: label.width + 62
+        radius: height / 2
+        color: TitanTheme.alphaColor(TitanTheme.mantle, tile.glass ? 0.90 : 1)
+        border.color: tile.highlighted ? TitanTheme.accentLight : TitanTheme.alphaColor(TitanTheme.textHigh, 0.22)
+
+        Image {
+            anchors.verticalCenter: parent.verticalCenter
+            x: 15
+            source: pill.visible ? tile.client.icon : ""
+            sourceSize: Qt.size(20, 20)
+        }
+        Text {
+            id: label
+            anchors.verticalCenter: parent.verticalCenter
+            x: 43
+            width: Math.max(0, Math.min(implicitWidth, picture.width - 72))
+            text: tile.caption
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            color: TitanTheme.textHigh
+            font.family: TitanTheme.fontFamily
+            font.pixelSize: 15
+            font.weight: TitanTheme.weightSemiBold
         }
     }
 
     MouseArea {
-        id: dragArea
+        id: pointer
         anchors.fill: parent
-        hoverEnabled: true
+        enabled: !tile.miniature
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        drag.target: windowTile
-        drag.axis: Drag.XAndYAxis
-        drag.threshold: 8
-        cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-
-        onPressed: windowTile.z = 100
-        onReleased: {
-            windowTile.z = 0;
-            if (drag.active) {
-                windowTile.Drag.drop();
-                windowTile.x = 0;
-                windowTile.y = 0;
-            }
+        hoverEnabled: true
+        preventStealing: true
+        cursorShape: moving ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+        property point start
+        property bool moving: false
+        ToolTip.visible: containsMouse && !pressed && tile.client.title !== "" && !tile.miniature
+        ToolTip.delay: 750
+        ToolTip.text: tile.client.title
+        onPressed: mouse => {
+            moving = false
+            start = Qt.point(mouse.x, mouse.y)
         }
-        onClicked: (mouse) => {
-            if (mouse.button === Qt.MiddleButton) {
-                hyprland.closeWindow(windowAddress);
-                return;
-            }
-            var parentCard = windowTile.parent ? windowTile.parent.parent : null;
-            if (parentCard && parentCard.wsId !== undefined) {
-                hyprland.focusWindow(windowAddress);
-                hudRoot.closeHud();
-            }
+        onPositionChanged: mouse => {
+            if (!(mouse.buttons & Qt.LeftButton)) return
+            if (Math.hypot(mouse.x - start.x, mouse.y - start.y) >= 9) moving = true
+            if (moving) tile.dragging(Qt.point(mouse.x, mouse.y))
+        }
+        onReleased: mouse => {
+            if (moving) tile.released()
+            else if (containsMouse && mouse.button === Qt.MiddleButton) tile.closed()
+            else if (containsMouse) tile.chosen()
+            moving = false
+        }
+        onCanceled: {
+            if (moving) tile.cancelled()
+            moving = false
         }
     }
 }
