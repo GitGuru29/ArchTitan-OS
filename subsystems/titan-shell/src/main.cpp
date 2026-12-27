@@ -244,14 +244,8 @@ int main(int argc, char *argv[])
     QObject::connect(&ipc, &ShellIpc::menuShowRequested,   &shell, &ShellController::showMenu);
     QObject::connect(&ipc, &ShellIpc::menuHideRequested,   &shell, &ShellController::hideMenu);
 
-    QObject::connect(&ipc, &ShellIpc::workspaceHudToggleRequested, &shell, [&shell, &hyprlandCtrl]() {
-        hyprlandCtrl.refresh();
-        shell.toggleWorkspaceHud();
-    });
-    QObject::connect(&ipc, &ShellIpc::workspaceHudShowRequested, &shell, [&shell, &hyprlandCtrl]() {
-        hyprlandCtrl.refresh();
-        shell.showWorkspaceHud();
-    });
+    QObject::connect(&ipc, &ShellIpc::workspaceHudToggleRequested, &shell, &ShellController::toggleWorkspaceHud);
+    QObject::connect(&ipc, &ShellIpc::workspaceHudShowRequested, &shell, &ShellController::showWorkspaceHud);
     QObject::connect(&ipc, &ShellIpc::workspaceHudHideRequested, &shell, &ShellController::hideWorkspaceHud);
 
     QObject::connect(&ipc, &ShellIpc::mediaHudToggleRequested, &shell, &ShellController::toggleMediaHud);

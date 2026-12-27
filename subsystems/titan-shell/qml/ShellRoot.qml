@@ -121,6 +121,8 @@ QtObject {
             const w = root.qsInst.object
             if (w) {
                 shell.pendingQsNotifs = false
+                w.showWifiPage = false
+                w.showCalendarPage = false
                 w.showNotificationPanel = true
                 w.openDrawer()
             }
@@ -134,6 +136,10 @@ QtObject {
             const w = root.qsInst.object
             if (w && !w.drawerOpen) root.qsUnload.restart()
         }
+        function onShowNotificationPanelChanged() {
+            if (root.qsInst.object && root.qsInst.object.showNotificationPanel)
+                root.popup.active = false
+        }
     }
 
     property Timer qsUnload: Timer {
@@ -145,6 +151,44 @@ QtObject {
                 shell.trimMemory()
             }
         }
+    }
+
+    // A burst of updates shares one passive surface, with no popup backlog.
+    property Instantiator popup: Instantiator {
+        active: false
+        model: 1
+        delegate: Qt.createComponent("qrc:/qml/NotificationPopup.qml")
+        onObjectAdded: (index, item) => shell.registerNotificationWindow(item)
+    }
+
+    property Connections notifications: Connections {
+        target: notifServer
+        function onPopupRequested(id, appName, summary, body, replacement) {
+            // A progress update must not bring back a timed-out popup or
+            // replace a newer alert from another application.
+            if (replacement && (!root.popup.object || root.popup.object.notificationId !== id)) return
+            const drawer = root.qsInst.object
+            if (drawer && drawer.drawerOpen && drawer.showNotificationPanel) return
+            root.popup.active = true
+            if (root.popup.object) root.popup.object.present(id, appName, summary, body)
+        }
+        function onDndActiveChanged() {
+            if (notifServer.dndActive) root.popup.active = false
+        }
+    }
+
+    property Connections popupDismissal: Connections {
+        target: notifModel
+        function onNotificationClosed(id, reason) {
+            if (root.popup.object && root.popup.object.notificationId === id)
+                root.popup.active = false
+        }
+    }
+
+    property Connections popupEvents: Connections {
+        target: root.popup.object
+        ignoreUnknownSignals: true
+        function onFinished() { root.popup.active = false }
     }
 
     // ── 3. System Monitor ─────────────────────────────────────────────────────
@@ -251,8 +295,6 @@ QtObject {
 
         onObjectAdded: (index, item) => {
             shell.registerWorkspaceHudWindow(item)
-            // Refresh workspace/window state before showing.
-            if (typeof hyprland !== "undefined") hyprland.refresh()
             item.openHud()
         }
     }
@@ -262,14 +304,12 @@ QtObject {
         function onReqWorkspaceHudToggle() {
             const w = root.wsInst.object
             if (w) {
-                if (typeof hyprland !== "undefined" && !w.visible) hyprland.refresh()
                 w.toggleHud()
             }
         }
         function onReqWorkspaceHudShow() {
             const w = root.wsInst.object
             if (w) {
-                if (typeof hyprland !== "undefined") hyprland.refresh()
                 w.openHud()
             }
         }

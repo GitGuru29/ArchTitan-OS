@@ -7,7 +7,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml DBus Network Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Core Concurrent Gui Quick Qml DBus Network Widgets)
 find_package(LayerShellQt REQUIRED)
 
 set(SOURCES
@@ -33,6 +33,7 @@ add_executable(titan-workspace-hud
 
 target_link_libraries(titan-workspace-hud PRIVATE
     Qt6::Core
+    Qt6::Concurrent
     Qt6::Gui
     Qt6::Quick
     Qt6::Qml

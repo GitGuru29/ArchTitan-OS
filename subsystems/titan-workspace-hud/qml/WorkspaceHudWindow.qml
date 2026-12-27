@@ -1,126 +1,140 @@
 import QtQuick
 import QtQuick.Window
+import QtCore
 import ArchTitan.TitanUI
 
 Window {
-    id: hudRoot
+    id: hud
     title: "titan-workspace-hud"
-    width: Screen.desktopAvailableWidth
-    height: Screen.desktopAvailableHeight
+    width: Screen.width
+    height: Screen.height
     flags: Qt.FramelessWindowHint
     color: "transparent"
     visible: false
 
-    readonly property bool liquidGlass: (typeof AppearanceSettings !== "undefined" &&
-                                         AppearanceSettings.glassmorphism !== undefined)
-                                        ? AppearanceSettings.glassmorphism !== false
-                                        : true
-
-    property bool isDragging: false
-    property bool pendingClose: false
-    property bool isOpen: false
-    property string searchText: ""
+    Settings {
+        id: preferences
+        category: "WorkspaceHud"
+        property bool guideDismissed: false
+    }
 
     function openHud() {
-        pendingClose = false;
-        searchText = "";
-        // Prevent background captures from snapshotting the overlay.
-        if (typeof hyprland !== "undefined" && hyprland.setOverviewOpen) {
-            hyprland.setOverviewOpen(true);
-        }
-        // Capture live window content BEFORE showing the overlay.
-        if (typeof hyprland !== "undefined" && hyprland.captureNow) {
-            hyprland.captureNow();
-        } else if (typeof hyprland !== "undefined" && hyprland.refresh) {
-            hyprland.refresh();
-        }
-        hudRoot.visible = true;
-        hudRoot.isOpen = true;
-        hudRoot.requestActivate();
-        panelFocus.forceActiveFocus();
+        hyprland.setOverviewOpen(true)
+        visible = true
+        requestActivate()
+        overview.item.resetSelection()
+        overview.item.forceActiveFocus()
     }
-
     function closeHud() {
-        if (!isDragging) {
-            hudRoot.isOpen = false;
-            hudRoot.visible = false;
-            pendingClose = false;
-            if (typeof hyprland !== "undefined" && hyprland.setOverviewOpen) {
-                hyprland.setOverviewOpen(false);
-            }
-        } else {
-            pendingClose = true;
-        }
+        visible = false
+        hyprland.setOverviewOpen(false)
     }
-
     function toggleHud() {
-        if (hudRoot.visible) closeHud();
-        else openHud();
+        if (visible) closeHud()
+        else openHud()
     }
 
-    function switchWorkspace(wsId) {
-        hyprland.switchToWorkspace(wsId);
-        hudRoot.closeHud();
-    }
-
-    // Dimmed scrim (click to dismiss) — focuses attention on the overview panel.
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0.01, 0.01, 0.02, hudRoot.liquidGlass ? 0.22 : 0.50)
-        Behavior on color { ColorAnimation { duration: 140 } }
-
+        color: TitanTheme.crust
+        Image {
+            anchors.fill: parent
+            source: hud.visible ? hyprland.wallpaper : ""
+            sourceSize: Qt.size(1440, 900)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: false
+        }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.54) }
+                GradientStop { position: 0.36; color: Qt.rgba(0, 0, 0, 0.26) }
+                GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.56) }
+            }
+        }
         MouseArea {
             anchors.fill: parent
-            onClicked: hudRoot.closeHud()
+            onClicked: hud.closeHud()
         }
     }
 
-    // Keyboard handling (no search bar — workspaces only, ArchTitan minimal).
-    Item {
-        id: panelFocus
+    Loader {
+        id: overview
         anchors.fill: parent
+        active: hud.visible
         focus: true
-        Keys.onEscapePressed: hudRoot.closeHud()
-        Keys.onPressed: (event) => {
-            var ws = 0;
-            if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
-                ws = event.key - Qt.Key_1 + 1;
-            } else if (event.key === Qt.Key_0) {
-                ws = 10;
-            }
-            if (ws > 0) {
-                hudRoot.switchWorkspace(ws);
-                event.accepted = true;
-            }
+        sourceComponent: WorkspaceGrid {
+            guideVisible: guide.visible
+            onDismiss: hud.closeHud()
         }
     }
 
-    // Centered overview panel (workspaces grid only).
-    Item {
-        id: panel
+    Rectangle {
+        id: guide
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: Math.max(24, parent.height * 0.08)
-        width: Math.min(parent.width - 72, 1650)
-        height: Math.min(parent.height * 0.36, 360)
-        opacity: hudRoot.isOpen ? 1 : 0
-        scale: hudRoot.isOpen ? 1 : 0.985
-        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Math.round(hud.height * 0.05)
+        visible: !preferences.guideDismissed && hud.height >= 460 && hud.width >= width + 30
+        width: hints.width + 38
+        height: 56
+        radius: 17
+        color: TitanTheme.alphaColor(TitanTheme.mantle,
+                  typeof AppearanceSettings !== "undefined" && !AppearanceSettings.glassmorphism ? 1 : 0.91)
+        border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.32)
+        MouseArea { anchors.fill: parent }
 
-        // Soft shadow.
-        Rectangle {
-            anchors.fill: grid
-            anchors.margins: -2
-            radius: grid.outerRadius + 2
-            color: Qt.rgba(0, 0, 0, 0.28)
-            z: -1
+        component Hint: Text {
+            anchors.verticalCenter: parent.verticalCenter
+            font.family: TitanTheme.fontFamily
+            font.pixelSize: 15
+            font.weight: TitanTheme.weightSemiBold
+            color: TitanTheme.textHigh
         }
-
-        WorkspaceGrid {
-            id: grid
-            anchors.fill: parent
-            searchText: hudRoot.searchText
+        component Key: Rectangle {
+            required property string label
+            anchors.verticalCenter: parent.verticalCenter
+            width: keyText.width + 20
+            height: 30
+            radius: 8
+            color: TitanTheme.surface1
+            border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.25)
+            Hint { id: keyText; anchors.horizontalCenter: parent.horizontalCenter; text: parent.label }
+        }
+        Row {
+            id: hints
+            anchors.centerIn: parent
+            height: parent.height
+            spacing: 12
+            Hint {
+                text: "󰌌"
+                font.family: TitanTheme.monoFamily
+                font.pixelSize: 25
+                color: TitanTheme.accentLight
+            }
+            Hint { text: "Switch workspaces with" }
+            Key { label: "Super" }
+            Hint { text: "+" }
+            Key { label: "Tab" }
+            Item { width: 10; height: 1 }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 72
+                height: 32
+                radius: 10
+                color: ok.containsMouse ? TitanTheme.accentHover : TitanTheme.accent
+                Accessible.role: Accessible.Button
+                Accessible.name: "Got it"
+                Accessible.onPressAction: preferences.guideDismissed = true
+                Hint { anchors.horizontalCenter: parent.horizontalCenter; text: "Got it"; color: TitanTheme.textOnAccent }
+                MouseArea {
+                    id: ok
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: preferences.guideDismissed = true
+                }
+            }
         }
     }
 }

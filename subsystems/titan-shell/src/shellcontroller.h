@@ -50,6 +50,7 @@ public:
 
     Q_INVOKABLE void registerSpotlightWindow(QObject *window);
     Q_INVOKABLE void registerQuicksettingsWindow(QObject *window);
+    Q_INVOKABLE void registerNotificationWindow(QObject *window);
     Q_INVOKABLE void registerSysmonWindow(QObject *window);
     Q_INVOKABLE void registerMenuWindow(QObject *window);
     Q_INVOKABLE void registerWorkspaceHudWindow(QObject *window);
