@@ -7,7 +7,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Network)
+find_package(Qt6 REQUIRED COMPONENTS Core Concurrent Gui Quick Qml Network)
 find_package(LayerShellQt REQUIRED)
 
 add_executable(titan-spotlight
@@ -31,6 +31,7 @@ target_include_directories(titan-spotlight PRIVATE src)
 
 target_link_libraries(titan-spotlight PRIVATE
     Qt6::Core
+    Qt6::Concurrent
     Qt6::Gui
     Qt6::Quick
     Qt6::Qml

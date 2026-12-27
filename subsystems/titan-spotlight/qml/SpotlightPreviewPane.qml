@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import ArchTitan.TitanUI
-import "qrc:/ui"
 
 /**
  * SpotlightPreviewPane — Inset Smoked-Glass Detail Stage.
@@ -138,7 +137,7 @@ Item {
             // Structured Monospace Breakdown Table
             Rectangle {
                 Layout.fillWidth: true
-                visible: paneRoot.currentItem && paneRoot.currentItem.breakdown && paneRoot.currentItem.breakdown.length > 0
+                visible: Boolean(paneRoot.currentItem && paneRoot.currentItem.breakdown && paneRoot.currentItem.breakdown.length > 0)
                 implicitHeight: breakdownCol.implicitHeight + 20
                 radius: 11
                 color: TitanTheme.alphaColor(TitanTheme.surface0, 0.35)

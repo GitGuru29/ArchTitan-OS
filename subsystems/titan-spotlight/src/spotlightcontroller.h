@@ -1,6 +1,9 @@
 #pragma once
 
 #include <QObject>
+#include <QFutureWatcher>
+#include <QTimer>
+#include <memory>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QHash>
@@ -22,6 +25,7 @@ class SpotlightController : public QObject
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(QVariantList results READ results NOTIFY resultsChanged)
     Q_PROPERTY(int selectedIndex READ selectedIndex WRITE setSelectedIndex NOTIFY selectedIndexChanged)
+    Q_PROPERTY(bool searchingFiles READ searchingFiles NOTIFY resultsChanged)
     Q_PROPERTY(bool expanded READ expanded NOTIFY expandedChanged)
     Q_PROPERTY(bool hasCalcResult READ hasCalcResult NOTIFY calcResultChanged)
     Q_PROPERTY(QString calcFormula READ calcFormula NOTIFY calcResultChanged)
@@ -46,6 +50,7 @@ public:
     void setSelectedIndex(int idx);
 
     bool expanded() const;
+    bool searchingFiles() const { return !m_fileQuery.isEmpty(); }
 
     bool hasCalcResult() const { return m_calcResult.valid; }
     QString calcFormula() const { return m_calcResult.formula; }
@@ -126,7 +131,16 @@ private:
     QString m_activeCategory = QStringLiteral("ALL");
 
     AppIndexer m_indexer;
-    FileIndexer m_fileIndexer;
+    // Only one worker owns the index at a time. Its lifetime can exceed the window's.
+    std::shared_ptr<FileIndexer> m_fileIndexer = std::make_shared<FileIndexer>();
+    QFutureWatcher<QList<FileSearchResult>> m_fileWorker;
+    QTimer m_fileDebounce;
+    QString m_fileQuery;
+    quint64 m_generation = 0;
+    quint64 m_runningGeneration = 0;
+    bool m_fileBusy = false;
+    void startFileSearch();
+    void finishFileSearch();
     QList<QVariantMap> m_systemActions;
 
     QStringList m_pinnedIds;

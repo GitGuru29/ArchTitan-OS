@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Window
 import ArchTitan.TitanUI
-import "qrc:/ui"
 
 Window {
     id: root
@@ -66,9 +65,10 @@ Window {
         id: card
         onCloseRequested: root.closeSpotlight()
 
-        width: Math.min(720, Math.max(540, root.width - 80))
+        width: Math.min(720, root.width - 32)
+        availableHeight: root.height - y - 16
         x: Math.round((root.width - width) / 2)
-        y: Math.round(Math.max(84, root.height * 0.20)) + (root.spotlightOpen ? 0 : -8)
+        y: Math.round(Math.min(root.height * 0.22, Math.max(24, root.height - 455))) + (root.spotlightOpen ? 0 : -8)
 
         opacity: root.spotlightOpen ? 1.0 : 0.0
         scale: root.spotlightOpen ? 1.0 : 0.975
