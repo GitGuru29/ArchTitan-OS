@@ -1,14 +1,13 @@
 import QtQuick
 import ArchTitan.TitanUI
-import "qrc:/ui"
 
-/**
- * SpotlightInput — Clean, unboxed macOS Spotlight / Raycast search bar (56px).
- * Zero decorative clutter: pure glyph, crisp typography, subtle inline badges only when active.
- */
-Item {
+Rectangle {
     id: inputRoot
-    height: 56
+    height: 54
+    radius: 16
+    color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.058 : 0.04)
+    border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.25)
+    signal previewPressed()
 
     property color modeAccent: TitanTheme.accent
     property alias text: textInput.text
@@ -43,29 +42,48 @@ Item {
         anchors.rightMargin: 16
         spacing: 14
 
-        // 1. Clean Unboxed Search / Mode Icon
-        Text {
+        Item {
             id: modeGlyph
+            width: 34
+            height: 28
             anchors.verticalCenter: parent.verticalCenter
-            text: {
-                if (spotlight.isClipboardMode) return "󰅍";
-                if (spotlight.hasCalcResult) return "󰃬";
-                if (spotlight.isCommandMode) return "󰞷";
-                if (spotlight.isFileMode) return "󰉋";
-                return "󰍉";
-            }
-            font.family: TitanTheme.monoFamily
-            font.pixelSize: 20
-            color: inputRoot.isSpecialMode ? inputRoot.modeAccent : TitanTheme.textMid
 
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Rectangle {
+                visible: !inputRoot.isSpecialMode
+                x: 5
+                y: 2
+                width: 19
+                height: 19
+                radius: width / 2
+                color: "transparent"
+                border.width: 2
+                border.color: TitanTheme.textHigh
+                Rectangle {
+                    x: 14
+                    y: 18
+                    width: 12
+                    height: 2
+                    rotation: 45
+                    radius: 1
+                    color: TitanTheme.textHigh
+                }
+            }
+            Text {
+                visible: inputRoot.isSpecialMode
+                anchors.centerIn: parent
+                text: spotlight.isClipboardMode ? "󰅍" : spotlight.hasCalcResult ? "󰃬"
+                      : spotlight.isCommandMode ? "󰞷" : "󰉋"
+                font.family: TitanTheme.monoFamily
+                font.pixelSize: 23
+                color: inputRoot.modeAccent
+            }
         }
 
-        // 2. Removable Clipboard Mode Tag (only visible in Clipboard mode)
+        // Remove the clipboard filter without clearing the query.
         Rectangle {
             id: clipTag
             anchors.verticalCenter: parent.verticalCenter
-            visible: spotlight.isClipboardMode
+            visible: spotlight.isClipboardMode && inputRoot.width > 425
             height: 24
             width: visible ? (clipTagRow.implicitWidth + 14) : 0
             radius: 6
@@ -112,10 +130,10 @@ Item {
             id: inputContainer
             anchors.verticalCenter: parent.verticalCenter
             height: parent.height
-            width: Math.max(120, parent.width
+            width: Math.max(30, parent.width
                    - modeGlyph.width - 14
                    - (clipTag.visible ? (clipTag.width + 14) : 0)
-                   - (rightControls.width > 0 ? (rightControls.width + 12) : 0))
+                   - (rightControls.width > 0 ? (rightControls.width + 14) : 0))
 
             TextInput {
                 id: textInput
@@ -123,8 +141,13 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: TitanTheme.fontFamily
-                font.pixelSize: 18
-                font.weight: TitanTheme.weightRegular
+                font.pixelSize: 22
+                font.weight: TitanTheme.weightSemiBold
+                cursorDelegate: Rectangle {
+                    width: 2
+                    color: inputRoot.modeAccent
+                    visible: textInput.activeFocus
+                }
                 color: TitanTheme.textHigh
                 selectionColor: TitanTheme.alphaColor(TitanTheme.accent, 0.40)
                 selectedTextColor: TitanTheme.textHigh
@@ -137,7 +160,7 @@ Item {
                     anchors.right: parent.right
                     text: spotlight.isClipboardMode
                           ? "Search clipboard history..."
-                          : "Search apps, files, math, or >command..."
+                          : "Search apps, files, calculations or >commands"
                     font.family: textInput.font.family
                     font.pixelSize: 17
                     font.weight: TitanTheme.weightRegular
@@ -184,6 +207,9 @@ Item {
                     } else if (event.key === Qt.Key_Backspace && textInput.text.length === 0 && spotlight.isClipboardMode) {
                         spotlight.isClipboardMode = false;
                         event.accepted = true;
+                    } else if (ctrl && event.key === Qt.Key_I) {
+                        inputRoot.previewPressed();
+                        event.accepted = true;
                     } else if (ctrl && event.key === Qt.Key_P) {
                         spotlight.togglePinCurrent();
                         event.accepted = true;
@@ -213,16 +239,24 @@ Item {
             // Inline calculation pill (only when math/conversion matches)
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: spotlight.hasCalcResult
+                visible: spotlight.hasCalcResult && inputRoot.width > 500
                 height: 26
-                width: visible ? (calcPillText.implicitWidth + 16) : 0
+                width: visible ? Math.min(inputRoot.width * 0.38, Math.ceil(calcPillMetrics.advanceWidth) + 18) : 0
                 radius: 7
                 color: TitanTheme.alphaColor(TitanTheme.teal, 0.16)
                 border.width: 1
                 border.color: TitanTheme.alphaColor(TitanTheme.teal, 0.36)
 
+                TextMetrics {
+                    id: calcPillMetrics
+                    font: calcPillText.font
+                    text: calcPillText.text
+                }
+
                 Text {
                     id: calcPillText
+                    width: Math.max(0, parent.width - 16)
+                    elide: Text.ElideRight
                     anchors.centerIn: parent
                     text: "= " + spotlight.calcResult
                     font.family: TitanTheme.monoFamily
@@ -238,7 +272,6 @@ Item {
                 }
             }
 
-            // Quiet unboxed Esc / Browse hint when idle & empty (zero circular button clutter!)
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !spotlight.expanded && textInput.text.length === 0 && !spotlight.isClipboardMode
@@ -261,26 +294,27 @@ Item {
                 }
             }
 
-            // Clean Clear X (only when typing)
-            Text {
+            Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: textInput.text.length > 0
-                text: "✕"
-                font.family: TitanTheme.fontFamily
-                font.pixelSize: 12
-                font.weight: TitanTheme.weightMedium
-                color: clearMouse.containsMouse ? TitanTheme.textHigh : TitanTheme.textLow
+                width: 43
+                height: 27
+                radius: 7
+                color: TitanTheme.alphaColor(TitanTheme.textHigh, escMouse.containsMouse ? 0.15 : 0.06)
+                border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.2)
 
+                Text {
+                    anchors.centerIn: parent
+                    text: "esc"
+                    color: TitanTheme.textHigh
+                    font.family: TitanTheme.fontFamily
+                    font.pixelSize: 14
+                }
                 MouseArea {
-                    id: clearMouse
+                    id: escMouse
                     anchors.fill: parent
-                    anchors.margins: -6
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        textInput.text = "";
-                        textInput.forceActiveFocus();
-                    }
+                    onClicked: inputRoot.escapePressed()
                 }
             }
         }

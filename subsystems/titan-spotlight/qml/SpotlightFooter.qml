@@ -1,144 +1,61 @@
 import QtQuick
 import ArchTitan.TitanUI
-import "qrc:/ui"
 
-/**
- * SpotlightFooter — Ultra-clean translucent ArchTitan status & shortcut footer (34px).
- */
 Item {
-    id: footerRoot
-    height: 34
+    id: footer
+    required property bool previewOpen
+    signal togglePreview()
+    readonly property var result: spotlight.results[spotlight.selectedIndex] || ({})
+    readonly property string type: result.type || ""
+    height: 44
 
-    property color modeAccent: TitanTheme.accent
-
-    readonly property var currentItem: (spotlight.results && spotlight.selectedIndex >= 0 && spotlight.selectedIndex < spotlight.results.length)
-                                       ? spotlight.results[spotlight.selectedIndex]
-                                       : null
-    readonly property string itemType: currentItem ? (currentItem.type || "") : ""
-
-    // Soft fading top hairline
     Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
+        width: parent.width
         height: 1
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.15; color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.09) }
-            GradientStop { position: 0.85; color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.09) }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
+        color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.23)
     }
 
-    Item {
-        anchors.fill: parent
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
+    component Hint: Text {
+        anchors.verticalCenter: parent.verticalCenter
+        color: TitanTheme.textMid
+        font.family: TitanTheme.fontFamily
+        font.pixelSize: 13
+    }
 
-        // Left: Live Context Dot + Counter
-        Row {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 6
-                height: 6
-                radius: 3
-                color: footerRoot.modeAccent
-                Behavior on color { ColorAnimation { duration: 180 } }
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: {
-                    const n = spotlight.results ? spotlight.results.length : 0;
-                    if (spotlight.isClipboardMode) return "Clipboard · " + n;
-                    if (spotlight.hasCalcResult) return spotlight.calcKind;
-                    if (spotlight.isFileMode) return "Files · " + n;
-                    if (spotlight.isCommandMode) return "Terminal";
-                    return n + (n === 1 ? " match" : " matches");
-                }
-                font.family: TitanTheme.fontFamily
-                font.pixelSize: 11
-                font.weight: TitanTheme.weightMedium
-                color: TitanTheme.textLow
+    Row {
+        x: 12
+        height: parent.height
+        spacing: 28
+        visible: footer.type !== ""
+        Hint { text: "↑ ↓   Navigate" }
+        Hint {
+            text: "↵   " + (footer.type === "calc" || footer.type === "clipboard" ? "Copy"
+                  : footer.type === "command" || footer.result.audioIcon === "mic" ? "Run" : "Open")
+        }
+    }
+    Row {
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        height: parent.height
+        spacing: 18
+        visible: footer.width > 405 && footer.type !== ""
+        Hint {
+            visible: footer.type === "app" && footer.width > 520
+            text: footer.result.pinned ? "Ctrl P   Unpin" : "Ctrl P   Pin"
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: spotlight.togglePinCurrent()
             }
         }
-
-        // Right: Minimal Keycap Hints
-        Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 14
-
-            Row {
-                spacing: 5
-                anchors.verticalCenter: parent.verticalCenter
-                visible: footerRoot.itemType === "app" || footerRoot.itemType === "file" || footerRoot.itemType === "folder"
-
-                KeycapHint {
-                    anchors.verticalCenter: parent.verticalCenter
-                    label: footerRoot.itemType === "app" ? "^P" : "^⏎"
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: footerRoot.itemType === "app"
-                          ? ((footerRoot.currentItem && footerRoot.currentItem.pinned) ? "Unpin" : "Pin")
-                          : "Reveal"
-                    font.family: TitanTheme.fontFamily
-                    font.pixelSize: 10
-                    color: TitanTheme.textLow
-                }
-            }
-
-            Row {
-                spacing: 5
-                anchors.verticalCenter: parent.verticalCenter
-                KeycapHint {
-                    anchors.verticalCenter: parent.verticalCenter
-                    label: "Alt+C"
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: spotlight.isClipboardMode ? "Search" : "Clip"
-                    font.family: TitanTheme.fontFamily
-                    font.pixelSize: 10
-                    color: TitanTheme.textLow
-                }
-            }
-
-            Row {
-                spacing: 5
-                anchors.verticalCenter: parent.verticalCenter
-                Rectangle {
-                    height: 18
-                    width: 20
-                    radius: 5
-                    color: TitanTheme.alphaColor(footerRoot.modeAccent, 0.16)
-                    border.width: 1
-                    border.color: TitanTheme.alphaColor(footerRoot.modeAccent, 0.35)
-                    anchors.verticalCenter: parent.verticalCenter
-                    Text {
-                        anchors.centerIn: parent
-                        text: "⏎"
-                        font.family: TitanTheme.monoFamily
-                        font.pixelSize: 10
-                        font.weight: TitanTheme.weightBold
-                        color: TitanTheme.textHigh
-                    }
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: footerRoot.itemType === "calc" || footerRoot.itemType === "clipboard" ? "Copy" : "Open"
-                    font.family: TitanTheme.fontFamily
-                    font.pixelSize: 10
-                    color: TitanTheme.textMid
-                }
+        Hint {
+            visible: !footer.result.audioIcon || footer.previewOpen
+            text: footer.previewOpen ? "Esc   Back" : "Ctrl I   Preview"
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -5
+                cursorShape: Qt.PointingHandCursor
+                onClicked: footer.togglePreview()
             }
         }
     }

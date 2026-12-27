@@ -72,6 +72,7 @@ void FileIndexer::ensureIndexed(bool force)
     };
 
     for (const QFileInfo &fi : topEntries) {
+        if (budget <= 0) break;
         const QString name = fi.fileName();
         if (name.startsWith(QLatin1Char('.'))) continue;
         if (fi.isSymLink()) continue;

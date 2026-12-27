@@ -1,3 +1,4 @@
+#include <QtConcurrentRun>
 #include "spotlightcontroller.h"
 #include "clipboard.h"
 
@@ -19,10 +20,14 @@ SpotlightController::SpotlightController(QObject *parent)
     : QObject(parent)
 {
     loadPreferences();
+    m_fileDebounce.setSingleShot(true);
+    m_fileDebounce.setInterval(80);
+    connect(&m_fileDebounce, &QTimer::timeout, this, &SpotlightController::startFileSearch);
+    connect(&m_fileWorker, &QFutureWatcherBase::finished, this, &SpotlightController::finishFileSearch);
 
     // Standard ArchTitan system quick actions
     auto addSysAction = [this](const QString &title, const QString &subtitle, const QString &icon,
-                               const QString &command, const QString &keywords) {
+                               const QString &command, const QString &keywords, const QString &audioIcon = {}) {
         QVariantMap item;
         item[QStringLiteral("type")] = QStringLiteral("system");
         item[QStringLiteral("title")] = title;
@@ -32,6 +37,7 @@ SpotlightController::SpotlightController(QObject *parent)
         item[QStringLiteral("keywords")] = keywords;
         item[QStringLiteral("category")] = QStringLiteral("System");
         item[QStringLiteral("badge")] = QStringLiteral("SYS");
+        if (!audioIcon.isEmpty()) item["audioIcon"] = audioIcon;
         m_systemActions.append(item);
     };
 
@@ -50,9 +56,16 @@ SpotlightController::SpotlightController(QObject *parent)
     addSysAction(QStringLiteral("File Manager"), QStringLiteral("Browse filesystem in terminal"),
                  QStringLiteral("system-file-manager"), QStringLiteral("kitty -e ranger"),
                  QStringLiteral("files ranger explore directories home"));
-    addSysAction(QStringLiteral("Volume Mixer"), QStringLiteral("Audio levels and PipeWire devices"),
-                 QStringLiteral("audio-volume-high"), QStringLiteral("pavucontrol"),
-                 QStringLiteral("volume audio sound mixer pavucontrol"));
+    addSysAction("Sound", "Audio settings", "audio-volume-high",
+                 "pavucontrol", "audio sound devices settings", "speaker");
+    addSysAction("Switch audio output", "Choose speakers or headphones", "audio-headphones",
+                 "pavucontrol --tab=3", "sound speakers headphones sink", "headphones");
+    addSysAction("Mute microphone", "Mute the default input", "microphone-sensitivity-muted",
+                 "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1", "audio sound mic input", "mic");
+    addSysAction("Open volume mixer", "Adjust volume by application", "multimedia-volume-control",
+                 "pavucontrol --tab=1", "volume audio sound mixer pavucontrol", "mixer");
+    addSysAction("Unmute microphone", "Enable the default input", "audio-input-microphone",
+                 "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0", "unmute mic input");
     addSysAction(QStringLiteral("Full Screen Screenshot"), QStringLiteral("One-shot full screen capture (Print / Super+Ctrl+S)"),
                  QStringLiteral("applets-screenshooter"), QStringLiteral("titan-screenshot --full"),
                  QStringLiteral("screenshot fullscreen full screen capture print grim"));
@@ -472,7 +485,7 @@ void SpotlightController::reset()
 void SpotlightController::refreshApps()
 {
     m_indexer.scan();
-    m_fileIndexer.ensureIndexed(true);
+    m_fileIndexer = std::make_shared<FileIndexer>();
     updateResults();
 }
 
@@ -534,8 +547,50 @@ int SpotlightController::folderItemCount(const QString &dirPath)
     return FileIndexer::folderItemCount(dirPath);
 }
 
+void SpotlightController::startFileSearch()
+{
+    if (m_fileBusy || m_fileQuery.isEmpty()) return;
+    m_fileBusy = true;
+    m_runningGeneration = m_generation;
+    const int limit = isFileMode() ? 25 : 6;
+    m_fileWorker.setFuture(QtConcurrent::run([index = m_fileIndexer, query = m_fileQuery, limit]() {
+        index->ensureIndexed();
+        return index->search(query, limit);
+    }));
+}
+
+void SpotlightController::finishFileSearch()
+{
+    m_fileBusy = false;
+    if (m_runningGeneration != m_generation) {
+        if (!m_fileDebounce.isActive()) startFileSearch();
+        return;
+    }
+
+    m_fileQuery.clear();
+    const auto hits = m_fileWorker.result();
+    if (hits.isEmpty() && !isFileMode()) return;
+    // Keep an explicitly selected web action selected when files arrive.
+    int pos = m_results.size();
+    if (pos && m_results.last().toMap()["type"] == "web") --pos;
+    const bool keepWeb = pos > 0 && m_selectedIndex == pos;
+    bool first = true;
+    for (const auto &hit : hits) {
+        QVariantMap item = makeFileItem(hit.entry, "Files & Folders");
+        item["isFirstInSection"] = first;
+        first = false;
+        m_results.insert(pos++, item);
+    }
+    if (keepWeb) m_selectedIndex = pos;
+    emit resultsChanged();
+    if (keepWeb) emit selectedIndexChanged();
+}
+
 void SpotlightController::updateResults()
 {
+    ++m_generation;
+    m_fileDebounce.stop();
+    m_fileQuery.clear();
     m_results.clear();
 
     const QString trimmed = m_query.trimmed();
@@ -648,7 +703,7 @@ void SpotlightController::updateResults()
         // Top quick system actions
         for (int i = 0; i < qMin(4, m_systemActions.size()); ++i) {
             QVariantMap sys = m_systemActions.at(i);
-            sys[QStringLiteral("section")] = QStringLiteral("Quick Actions");
+            sys[QStringLiteral("section")] = QStringLiteral("Quick actions");
             m_results.append(sys);
         }
 
@@ -683,11 +738,8 @@ void SpotlightController::updateResults()
         } else if (fileQ.startsWith(QStringLiteral("f:"), Qt::CaseInsensitive)) {
             fileQ = fileQ.mid(2).trimmed();
         }
-        m_fileIndexer.ensureIndexed();
-        const QList<FileSearchResult> files = m_fileIndexer.search(fileQ.isEmpty() ? QStringLiteral("~/") : fileQ, 25);
-        for (const auto &fr : files) {
-            m_results.append(makeFileItem(fr.entry, QStringLiteral("Files & Folders")));
-        }
+        m_fileQuery = fileQ.isEmpty() ? QStringLiteral("~/") : fileQ;
+        m_fileDebounce.start();
         finalizeAndEmit();
         return;
     }
@@ -710,6 +762,17 @@ void SpotlightController::updateResults()
         m_results.append(calcItem);
     }
 
+    // Promote the audio controls together, ahead of fuzzy application matches.
+    const bool audioGroup = trimmed.compare("audio", Qt::CaseInsensitive) == 0
+                            || trimmed.compare("sound", Qt::CaseInsensitive) == 0;
+    if (audioGroup) {
+        for (auto action : m_systemActions) {
+            if (!action.contains("audioIcon")) continue;
+            action["section"] = m_results.isEmpty() ? "Top hit" : "Quick actions";
+            m_results.append(action);
+        }
+    }
+
     // 8. Applications (fuzzy + frecency ranked)
     QList<SearchResult> appResults = m_indexer.search(trimmed, 40);
     for (auto &sr : appResults) {
@@ -725,30 +788,28 @@ void SpotlightController::updateResults()
         const AppEntry &e = appResults.at(i).entry;
         const bool isPinned = m_pinnedSet.contains(e.id);
         const int useCount = m_usage.value(e.id).count;
-        const QString sec = (!m_calcResult.valid && i == 0 && appResults.at(i).score >= 900)
-                                ? QStringLiteral("Top Hit")
+        const QString sec = (m_results.isEmpty() && i == 0 && appResults.at(i).score >= 900)
+                                ? QStringLiteral("Top hit")
                                 : QStringLiteral("Applications");
         m_results.append(makeAppItem(e, sec, isPinned, useCount, classifyAppGroup(e)));
     }
 
     // 9. System Quick Actions
     for (const auto &sys : m_systemActions) {
+        if (audioGroup && sys.contains("audioIcon")) continue;
         const QString title = sys.value(QStringLiteral("title")).toString();
         const QString kw = sys.value(QStringLiteral("keywords")).toString();
         if (title.contains(trimmed, Qt::CaseInsensitive) || kw.contains(trimmed, Qt::CaseInsensitive)) {
             QVariantMap copy = sys;
-            copy[QStringLiteral("section")] = QStringLiteral("System Actions");
+            copy[QStringLiteral("section")] = QStringLiteral("Quick actions");
             m_results.append(copy);
         }
     }
 
     // 10. Local Files & Folders (for queries >= 2 chars when not pure math)
     if (trimmed.length() >= 2 && !m_calcResult.valid) {
-        m_fileIndexer.ensureIndexed();
-        const QList<FileSearchResult> fileHits = m_fileIndexer.search(trimmed, 6);
-        for (const auto &fr : fileHits) {
-            m_results.append(makeFileItem(fr.entry, QStringLiteral("Files & Folders")));
-        }
+        m_fileQuery = trimmed;
+        m_fileDebounce.start();
     }
 
     // 11. Web Search Fallback
