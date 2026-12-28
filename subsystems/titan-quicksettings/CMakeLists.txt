@@ -26,6 +26,7 @@ set(SOURCES
 )
 
 set(HEADERS
+    src/statusquery.h
     src/ipcserver.h
     src/systemcontroller.h
     src/controlcentercontroller.h

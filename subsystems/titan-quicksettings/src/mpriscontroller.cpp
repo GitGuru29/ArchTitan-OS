@@ -67,6 +67,7 @@ void MprisController::onPlayerctlOutput()
     while (m_process->canReadLine()) {
         QString line = QString::fromUtf8(m_process->readLine()).trimmed();
         if (!line.isEmpty()) {
+            m_metadataQuery.cancel();
             parseMetadataLine(line);
         }
     }
@@ -137,6 +138,10 @@ void MprisController::parseMetadataLine(const QString &line)
     }
 
     if (isNewTrack) {
+        m_positionQuery.cancel();
+        m_volumeQuery.cancel();
+        m_shuffleQuery.cancel();
+        m_loopQuery.cancel();
         m_lastTrackId = trackId;
         emit trackChanged();
     }
@@ -239,22 +244,17 @@ void MprisController::onDriftCorrection()
 {
     if (!isPlaying()) return;
 
-    // Query real position from playerctl to correct drift
-    QProcess queryProc;
-    queryProc.start("playerctl", QStringList() << "position");
-    if (queryProc.waitForFinished(500)) {
-        QString out = QString::fromUtf8(queryProc.readAllStandardOutput()).trimmed();
+    m_positionQuery.run("playerctl", {"position"}, [this](int code, const QString &out) {
+        if (code != 0 || !isPlaying()) return;
         bool ok = false;
-        double seconds = out.toDouble(&ok);
-        if (ok) {
-            qint64 realPos = static_cast<qint64>(seconds * 1000000.0);
-            // Only correct if drift > 1 second
-            if (qAbs(realPos - m_position) > 1000000) {
-                m_position = realPos;
-                emit positionChanged();
-            }
+        const double seconds = out.toDouble(&ok);
+        if (!ok) return;
+        const auto realPos = static_cast<qint64>(seconds * 1000000.0);
+        if (qAbs(realPos - m_position) > 1000000) {
+            m_position = realPos;
+            emit positionChanged();
         }
-    }
+    });
 }
 
 void MprisController::playPause()
@@ -310,66 +310,56 @@ void MprisController::cycleLoop()
 
 void MprisController::queryVolume()
 {
-    QProcess proc;
-    proc.start("playerctl", QStringList() << "volume");
-    if (proc.waitForFinished(500)) {
+    m_volumeQuery.run("playerctl", {"volume"}, [this](int code, const QString &out) {
         bool ok = false;
-        qreal vol = QString::fromUtf8(proc.readAllStandardOutput()).trimmed().toDouble(&ok);
-        if (ok && vol != m_volume) {
+        const qreal vol = out.toDouble(&ok);
+        if (code == 0 && ok && vol != m_volume) {
             m_volume = vol;
             emit volumeChanged();
         }
-    }
+    });
 }
 
 void MprisController::queryShuffle()
 {
-    QProcess proc;
-    proc.start("playerctl", QStringList() << "shuffle");
-    if (proc.waitForFinished(500)) {
-        QString out = QString::fromUtf8(proc.readAllStandardOutput()).trimmed().toLower();
-        bool shuf = (out == "on" || out == "true");
-        if (shuf != m_shuffle) {
-            m_shuffle = shuf;
+    m_shuffleQuery.run("playerctl", {"shuffle"}, [this](int code, const QString &out) {
+        const bool shuffled = out.compare("on", Qt::CaseInsensitive) == 0
+                           || out.compare("true", Qt::CaseInsensitive) == 0;
+        if (code == 0 && shuffled != m_shuffle) {
+            m_shuffle = shuffled;
             emit shuffleChanged();
         }
-    }
+    });
 }
 
 void MprisController::queryLoop()
 {
-    QProcess proc;
-    proc.start("playerctl", QStringList() << "loop");
-    if (proc.waitForFinished(500)) {
-        QString out = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
-        if (!out.isEmpty() && out != m_loopStatus) {
+    m_loopQuery.run("playerctl", {"loop"}, [this](int code, const QString &out) {
+        if (code == 0 && !out.isEmpty() && out != m_loopStatus) {
             m_loopStatus = out;
             emit loopStatusChanged();
         }
-    }
+    });
 }
 
 void MprisController::refresh()
 {
-    QProcess queryProc;
-    queryProc.start("playerctl", QStringList()
-                    << "--player=chromium,firefox,spotify,vlc,mpv,%any"
-                    << "metadata"
-                    << "--format"
-                    << "{{playerName}};;{{status}};;{{title}};;{{artist}};;{{album}};;{{mpris:artUrl}};;{{position}};;{{mpris:length}}");
-    if (queryProc.waitForFinished(1000)) {
-        QString out = QString::fromUtf8(queryProc.readAllStandardOutput()).trimmed();
+    m_metadataQuery.run("playerctl", {"--player=chromium,firefox,spotify,vlc,mpv,%any",
+                        "metadata", "--format",
+                        "{{playerName}};;{{status}};;{{title}};;{{artist}};;{{album}};;{{mpris:artUrl}};;{{position}};;{{mpris:length}}"},
+                        [this](int code, const QString &out) {
+        if (code < 0) return;
         if (!out.isEmpty()) {
             parseMetadataLine(out);
-        } else {
-            if (m_hasMedia) {
-                m_hasMedia = false;
-                m_playbackStatus = "Stopped";
-                emit mediaStateChanged();
-                emit playbackStatusChanged();
-            }
+        } else if (m_hasMedia) {
+            m_hasMedia = false;
+            m_playbackStatus = "Stopped";
+            m_positionTimer->stop();
+            m_driftTimer->stop();
+            emit mediaStateChanged();
+            emit playbackStatusChanged();
         }
-    }
+    });
 }
 
 QString MprisController::formatTime(qint64 microseconds)

@@ -97,6 +97,7 @@ set(SHELL_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/notificationmodel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/notificationserver.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/mpriscontroller.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../titan-quicksettings/src/statusquery.h
 
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-menu/src/menucontroller.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../titan-menu/src/menutree.hpp

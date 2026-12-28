@@ -1,5 +1,7 @@
 #pragma once
 
+#include "statusquery.h"
+
 #include <QObject>
 #include <QTimer>
 
@@ -20,6 +22,7 @@ public:
     QString statusText() const { return m_statusText; }
 
 public slots:
+    void setPanelVisible(bool visible);
     void toggleBluetooth();
     void refresh();
 
@@ -30,10 +33,12 @@ signals:
 
 private:
     void queryStatus();
+    void setConnection(const QString &name);
 
     bool m_powered{false};
     bool m_connected{false};
     QString m_statusText{"Not connected"};
 
+    StatusQuery m_statusQuery;
     QTimer *m_timer;
 };

@@ -26,7 +26,7 @@ Rectangle {
     property string formError: ""
     property int eventsRev: 0
 
-    onInitialDateIsoChanged: {
+    function applyInitialSelection() {
         if (initialDateIso && initialDateIso.length === 10) {
             selectedIso = initialDateIso
             const p = initialDateIso.split("-")
@@ -38,7 +38,17 @@ Rectangle {
         }
     }
 
+    onInitialDateIsoChanged: applyInitialSelection()
+
     onOpenAddFormChanged: {
+        if (openAddForm) {
+            showForm = true
+            titleField.forceActiveFocus()
+        }
+    }
+
+    Component.onCompleted: {
+        applyInitialSelection()
         if (openAddForm) {
             showForm = true
             titleField.forceActiveFocus()

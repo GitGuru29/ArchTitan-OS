@@ -1,5 +1,7 @@
 #pragma once
 
+#include "statusquery.h"
+
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
@@ -27,6 +29,7 @@ public:
     QString audioError() const { return m_audioError; }
 
 public slots:
+    void setPanelVisible(bool visible);
     void toggleSinkMute();
     void toggleSourceMute();
     void setVolume(int vol);
@@ -51,8 +54,8 @@ private:
     QString m_currentOutputName{"Default Output"};
     QVariantList m_outputDevices;
     QString m_audioError;
-    bool m_queryRunning{false};
-    bool m_outputsRunning{false};
 
+    StatusQuery m_volumeQuery;
+    StatusQuery m_outputsQuery;
     QTimer *m_timer;
 };

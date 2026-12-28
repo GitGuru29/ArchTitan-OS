@@ -44,21 +44,41 @@ Window {
         }
     }
 
-    onDrawerOpenChanged: {
-        if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.setPanelVisible(drawerOpen)
+    function syncControllerVisibility(open) {
+        if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.setPanelVisible(open)
+        if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.setPanelVisible(open)
+        if (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) bluetoothCtrl.setPanelVisible(open)
+        if (typeof audioCtrl !== "undefined" && audioCtrl) audioCtrl.setPanelVisible(open)
+        if (typeof networkCtrl !== "undefined" && networkCtrl) {
+            networkCtrl.setPanelVisible(open)
+            networkCtrl.setWifiPageVisible(open && rootWindow.showWifiPage)
+        }
     }
 
+    onDrawerOpenChanged: syncControllerVisibility(drawerOpen)
+
+    onShowWifiPageChanged: {
+        if (typeof networkCtrl !== "undefined" && networkCtrl) {
+            networkCtrl.setWifiPageVisible(drawerOpen && showWifiPage)
+        }
+    }
+
+    Component.onDestruction: syncControllerVisibility(false)
+
     function openDrawer() {
+        const wasOpen = drawerOpen
         closeTimer.stop()
         drawerOpen = true
         rootWindow.visible = true
         rootWindow.requestActivate()
-        if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.refresh()
-        if (typeof networkCtrl !== "undefined" && networkCtrl) networkCtrl.refresh()
-        if (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) bluetoothCtrl.refresh()
-        if (typeof audioCtrl !== "undefined" && audioCtrl) audioCtrl.refresh()
         if (typeof mprisCtrl !== "undefined" && mprisCtrl) mprisCtrl.refresh()
-        if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.setPanelVisible(true)
+        if (wasOpen) {
+            if (typeof ccCtrl !== "undefined" && ccCtrl) ccCtrl.setPanelVisible(true)
+            if (typeof systemCtrl !== "undefined" && systemCtrl) systemCtrl.refresh()
+            if (typeof networkCtrl !== "undefined" && networkCtrl) networkCtrl.refresh()
+            if (typeof bluetoothCtrl !== "undefined" && bluetoothCtrl) bluetoothCtrl.refresh()
+            if (typeof audioCtrl !== "undefined" && audioCtrl) audioCtrl.refresh()
+        }
     }
 
     function closeDrawer() {
@@ -335,15 +355,26 @@ Window {
                     }
 
                     // 2. EDIT CONTROLS TOOLBAR (Section 3)
-                    TitanEditLibrary {
+                    Loader {
+                        Layout.fillWidth: true
                         visible: rootWindow.isEditing
+                        active: visible && rootWindow.drawerOpen
+                        sourceComponent: Component {
+                            TitanEditLibrary {}
+                        }
                     }
 
                     // 3. DELIBERATE POWER CONFIRMATION BAR (never active in edit mode)
-                    TitanPowerBar {
+                    Loader {
+                        Layout.fillWidth: true
                         visible: rootWindow.showPowerMenu && !rootWindow.isEditing
-                        onClosePanelRequested: rootWindow.closeDrawer()
-                        onDismissBarRequested: rootWindow.showPowerMenu = false
+                        active: visible && rootWindow.drawerOpen
+                        sourceComponent: Component {
+                            TitanPowerBar {
+                                onClosePanelRequested: rootWindow.closeDrawer()
+                                onDismissBarRequested: rootWindow.showPowerMenu = false
+                            }
+                        }
                     }
 
                     // 4. OPTIONAL LIVE LIQUID GLASS OPACITY STRIP (from bottom dock)
@@ -365,9 +396,16 @@ Window {
                         visible: rootWindow.showWifiPage
                         Layout.fillWidth: true
                         Layout.preferredHeight: 420
-                        TitanWifiDrawer {
+                        Loader {
+                            id: wifiLoader
+                            objectName: "wifiDrawerLoader"
                             anchors.fill: parent
-                            onCloseRequested: rootWindow.showWifiPage = false
+                            active: parent.visible && rootWindow.drawerOpen
+                            sourceComponent: Component {
+                                TitanWifiDrawer {
+                                    onCloseRequested: rootWindow.showWifiPage = false
+                                }
+                            }
                         }
                     }
 
@@ -376,9 +414,16 @@ Window {
                         visible: rootWindow.showNotificationPanel && !rootWindow.showWifiPage && !rootWindow.showCalendarPage
                         Layout.fillWidth: true
                         Layout.preferredHeight: 494
-                        TitanInboxView {
+                        Loader {
+                            id: inboxLoader
+                            objectName: "inboxDrawerLoader"
                             anchors.fill: parent
-                            onCloseRequested: rootWindow.showNotificationPanel = false
+                            active: parent.visible && rootWindow.drawerOpen
+                            sourceComponent: Component {
+                                TitanInboxView {
+                                    onCloseRequested: rootWindow.showNotificationPanel = false
+                                }
+                            }
                         }
                     }
 
@@ -387,13 +432,20 @@ Window {
                         visible: rootWindow.showCalendarPage && !rootWindow.showWifiPage
                         Layout.fillWidth: true
                         Layout.preferredHeight: 494
-                        TitanCalendarDrawer {
+                        Loader {
+                            id: calendarLoader
+                            objectName: "calendarDrawerLoader"
                             anchors.fill: parent
-                            openAddForm: rootWindow.calendarOpenAddForm
-                            initialDateIso: rootWindow.calendarSelectedIso
-                            onCloseRequested: {
-                                rootWindow.showCalendarPage = false
-                                rootWindow.calendarOpenAddForm = false
+                            active: parent.visible && rootWindow.drawerOpen
+                            sourceComponent: Component {
+                                TitanCalendarDrawer {
+                                    openAddForm: rootWindow.calendarOpenAddForm
+                                    initialDateIso: rootWindow.calendarSelectedIso
+                                    onCloseRequested: {
+                                        rootWindow.showCalendarPage = false
+                                        rootWindow.calendarOpenAddForm = false
+                                    }
+                                }
                             }
                         }
                     }
@@ -482,9 +534,17 @@ Window {
                                 }
                             }
 
-                            TitanAudioOutputsDrawer {
+                            Loader {
+                                id: audioOutputsLoader
+                                objectName: "audioOutputsLoader"
+                                Layout.fillWidth: true
                                 visible: rootWindow.showAudioOutputs && rootWindow.isExpanded
-                                onCloseRequested: rootWindow.showAudioOutputs = false
+                                active: visible && rootWindow.drawerOpen
+                                sourceComponent: Component {
+                                    TitanAudioOutputsDrawer {
+                                        onCloseRequested: rootWindow.showAudioOutputs = false
+                                    }
+                                }
                             }
 
                             // Native MPRIS Now Playing & Media Controls Card

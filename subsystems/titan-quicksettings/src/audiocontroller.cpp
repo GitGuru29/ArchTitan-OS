@@ -7,64 +7,57 @@ AudioController::AudioController(QObject *parent)
     : QObject(parent)
     , m_timer(new QTimer(this))
 {
-    queryStatus();
-    refreshOutputs();
     connect(m_timer, &QTimer::timeout, this, &AudioController::queryStatus);
-    m_timer->start(3000);
+}
+
+void AudioController::setPanelVisible(bool visible)
+{
+    if (visible == m_timer->isActive()) return;
+    if (visible) {
+        m_timer->start(3000);
+        refresh();
+    } else {
+        m_timer->stop();
+        m_volumeQuery.cancel();
+        m_outputsQuery.cancel();
+    }
 }
 
 void AudioController::queryStatus()
 {
-    if (m_queryRunning) return;
-    m_queryRunning = true;
+    m_volumeQuery.run("wpctl", {"get-volume", "@DEFAULT_AUDIO_SINK@"}, [this](int code, const QString &out) {
+        if (code != 0) return;
+        const bool isMuted = out.contains(QStringLiteral("[MUTED]"));
+        if (isMuted != m_sinkMuted) {
+            m_sinkMuted = isMuted;
+            emit sinkMutedChanged();
+        }
 
-    auto *proc = new QProcess(this);
-    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc](int exitCode, QProcess::ExitStatus) {
-        m_queryRunning = false;
-        if (exitCode == 0) {
-            const QString out = QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
-            const bool isMuted = out.contains(QStringLiteral("[MUTED]"));
-            if (isMuted != m_sinkMuted) {
-                m_sinkMuted = isMuted;
-                emit sinkMutedChanged();
-            }
-
-            static const QRegularExpression re(QStringLiteral("Volume:\\s+([0-9.]+)"));
-            const auto match = re.match(out);
-            if (match.hasMatch()) {
-                const int vol = static_cast<int>(match.captured(1).toDouble() * 100.0 + 0.5);
-                if (vol != m_sinkVolume) {
-                    m_sinkVolume = vol;
-                    emit sinkVolumeChanged();
-                }
-            }
-
-            const QString text = m_sinkMuted ? QStringLiteral("Muted") : QStringLiteral("%1%").arg(m_sinkVolume);
-            if (text != m_statusText) {
-                m_statusText = text;
-                emit statusTextChanged();
+        static const QRegularExpression re(QStringLiteral("Volume:\\s+([0-9.]+)"));
+        const auto match = re.match(out);
+        if (match.hasMatch()) {
+            const int vol = static_cast<int>(match.captured(1).toDouble() * 100.0 + 0.5);
+            if (vol != m_sinkVolume) {
+                m_sinkVolume = vol;
+                emit sinkVolumeChanged();
             }
         }
-        proc->deleteLater();
+
+        const QString text = m_sinkMuted ? QStringLiteral("Muted") : QStringLiteral("%1%").arg(m_sinkVolume);
+        if (text != m_statusText) {
+            m_statusText = text;
+            emit statusTextChanged();
+        }
     });
-    proc->start(QStringLiteral("wpctl"), {QStringLiteral("get-volume"), QStringLiteral("@DEFAULT_AUDIO_SINK@")});
 }
 
 void AudioController::refreshOutputs()
 {
-    if (m_outputsRunning) return;
-    m_outputsRunning = true;
-
-    auto *proc = new QProcess(this);
-    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc](int exitCode, QProcess::ExitStatus) {
-        m_outputsRunning = false;
+    m_outputsQuery.run("wpctl", {"status"}, [this](int exitCode, const QString &out) {
         QVariantList list;
         QString activeName;
 
         if (exitCode == 0) {
-            const QString out = QString::fromUtf8(proc->readAllStandardOutput());
             const QStringList lines = out.split('\n');
             bool inSinks = false;
             static const QRegularExpression reSink(QStringLiteral("([*\\s]+)(\\d+)\\.\\s+([^\\[]+)"));
@@ -102,9 +95,7 @@ void AudioController::refreshOutputs()
                             : (!list.isEmpty() ? list.first().toMap().value(QStringLiteral("name")).toString()
                                                : QStringLiteral("No output device"));
         emit outputsChanged();
-        proc->deleteLater();
     });
-    proc->start(QStringLiteral("wpctl"), {QStringLiteral("status")});
 }
 
 void AudioController::setDefaultOutput(const QString &sinkId)
@@ -118,8 +109,9 @@ void AudioController::setDefaultOutput(const QString &sinkId)
             emit outputsChanged();
         } else {
             m_audioError.clear();
-            refreshOutputs();
-            queryStatus();
+            m_volumeQuery.cancel();
+            m_outputsQuery.cancel();
+            if (m_timer->isActive()) refresh();
         }
         proc->deleteLater();
     });
@@ -128,13 +120,16 @@ void AudioController::setDefaultOutput(const QString &sinkId)
 
 void AudioController::toggleSinkMute()
 {
+    m_volumeQuery.cancel();
     QProcess::startDetached(QStringLiteral("wpctl"),
                             {QStringLiteral("set-mute"), QStringLiteral("@DEFAULT_AUDIO_SINK@"), QStringLiteral("toggle")});
     m_sinkMuted = !m_sinkMuted;
     m_statusText = m_sinkMuted ? QStringLiteral("Muted") : QStringLiteral("%1%").arg(m_sinkVolume);
     emit sinkMutedChanged();
     emit statusTextChanged();
-    QTimer::singleShot(150, this, &AudioController::queryStatus);
+    QTimer::singleShot(150, this, [this]() {
+        if (m_timer->isActive()) queryStatus();
+    });
 }
 
 void AudioController::toggleSourceMute()
@@ -147,6 +142,7 @@ void AudioController::toggleSourceMute()
 
 void AudioController::setVolume(int vol)
 {
+    m_volumeQuery.cancel();
     vol = qBound(0, vol, 150);
     m_sinkVolume = vol;
     m_sinkMuted = (vol == 0);

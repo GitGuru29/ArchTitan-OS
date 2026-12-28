@@ -1,5 +1,7 @@
 #pragma once
 
+#include "statusquery.h"
+
 #include <QDateTime>
 #include <QObject>
 #include <QTimer>
@@ -88,6 +90,7 @@ public:
   Q_INVOKABLE void toggleWidgetSize(const QString &widgetKey);
 
 public slots:
+  void setPanelVisible(bool visible);
   void refresh();
   void openSettings();
   void openSysmon();
@@ -157,6 +160,9 @@ private:
   unsigned long long m_prevCpuIdle{0};
   unsigned long long m_prevCpuTotal{0};
 
+  StatusQuery m_recordingQuery;
+  StatusQuery m_airplaneQuery;
+  StatusQuery m_themeQuery;
   QTimer *m_timer;
   QTimer *m_glassApplyTimer{nullptr};
   class QFileSystemWatcher *m_themeWatcher{nullptr};
