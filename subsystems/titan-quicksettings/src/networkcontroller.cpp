@@ -4,148 +4,155 @@
 #include <QPointer>
 #include <algorithm>
 
+// Both network names and connection profiles can contain escaped colons.
+static QStringList nmcliFields(const QString &line)
+{
+    // nmcli -t format escapes colons as \:
+    QStringList parts;
+    QString cur;
+    bool esc = false;
+    for (QChar c : line) {
+        if (esc) {
+            cur.append(c);
+            esc = false;
+        } else if (c == '\\') {
+            esc = true;
+        } else if (c == ':') {
+            parts.append(cur);
+            cur.clear();
+        } else {
+            cur.append(c);
+        }
+    }
+    parts.append(cur);
+
+    return parts;
+}
+
 NetworkController::NetworkController(QObject *parent)
     : QObject(parent)
     , m_timer(new QTimer(this))
 {
-    queryStatus();
     connect(m_timer, &QTimer::timeout, this, &NetworkController::queryStatus);
-    m_timer->start(5000);
+}
+
+void NetworkController::setPanelVisible(bool visible)
+{
+    if (visible == m_timer->isActive()) return;
+    if (visible) {
+        m_timer->start(5000);
+        queryStatus();
+    } else {
+        m_timer->stop();
+        m_statusQuery.cancel();
+        setWifiPageVisible(false);
+    }
+}
+
+void NetworkController::setWifiPageVisible(bool visible)
+{
+    if (visible == m_wifiPageVisible) return;
+    m_wifiPageVisible = visible;
+    if (visible) {
+        scanNetworks();
+    } else if (m_isScanning) {
+        m_scanQuery.cancel();
+        m_isScanning = false;
+        emit isScanningChanged();
+    }
 }
 
 void NetworkController::queryStatus()
 {
-    // Check radio wifi state
-    QProcess radioProc;
-    radioProc.start("nmcli", {"radio", "wifi"});
-    if (radioProc.waitForFinished(1000)) {
-        QString out = radioProc.readAllStandardOutput().trimmed();
-        bool enabled = (out.compare("enabled", Qt::CaseInsensitive) == 0);
+    m_statusQuery.run("nmcli", {"radio", "wifi"}, [this](int code, const QString &out) {
+        if (code != 0) return;
+        const bool enabled = out.compare("enabled", Qt::CaseInsensitive) == 0;
         if (enabled != m_wifiEnabled) {
             m_wifiEnabled = enabled;
             emit wifiEnabledChanged();
+            if (enabled && m_wifiPageVisible) scanNetworks();
         }
-    }
+        if (!enabled) {
+            setConnection({});
+            return;
+        }
 
-    if (!m_wifiEnabled) {
-        if (m_connected) {
-            m_connected = false;
-            emit connectedChanged();
-        }
-        if (m_ssid != "Disabled") {
-            m_ssid = "Disabled";
-            emit ssidChanged();
-        }
-        return;
-    }
-
-    // Check active wifi connection SSID using nmcli device status
-    QProcess devProc;
-    devProc.start("nmcli", {"-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "dev"});
-    if (devProc.waitForFinished(1000)) {
-        QString out = QString::fromUtf8(devProc.readAllStandardOutput());
-        const QStringList lines = out.split('\n', Qt::SkipEmptyParts);
-        for (const QString &line : lines) {
-            const QStringList parts = line.split(':');
-            if (parts.size() >= 4 && parts[1].compare("wifi", Qt::CaseInsensitive) == 0) {
-                if (parts[2].compare("connected", Qt::CaseInsensitive) == 0) {
-                    QString activeCon = parts[3].trimmed();
-                    if (!activeCon.isEmpty()) {
-                        if (!m_connected) {
-                            m_connected = true;
-                            emit connectedChanged();
-                        }
-                        if (m_ssid != activeCon) {
-                            m_ssid = activeCon;
-                            emit ssidChanged();
-                        }
+        m_statusQuery.run("nmcli", {"-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "dev"},
+                          [this](int code, const QString &devices) {
+            if (code == 0) {
+                for (const QString &line : devices.split('\n', Qt::SkipEmptyParts)) {
+                    const auto fields = nmcliFields(line);
+                    if (fields.value(1) == "wifi" && fields.value(2) == "connected"
+                        && !fields.value(3).isEmpty()) {
+                        setConnection(fields.at(3));
                         return;
                     }
                 }
             }
-        }
-    }
+            queryActiveConnection();
+        });
+    });
+}
 
-    // Secondary fallback: active connection name
-    QProcess conProc;
-    conProc.start("nmcli", {"-t", "-f", "NAME,TYPE", "con", "show", "--active"});
-    if (conProc.waitForFinished(1000)) {
-        QString out = QString::fromUtf8(conProc.readAllStandardOutput());
-        const QStringList lines = out.split('\n', Qt::SkipEmptyParts);
-        for (const QString &line : lines) {
-            const QStringList parts = line.split(':');
-            if (parts.size() >= 2 && (parts[1].contains("wireless", Qt::CaseInsensitive) || parts[1].compare("wifi", Qt::CaseInsensitive) == 0)) {
-                QString activeCon = parts[0].trimmed();
-                if (!activeCon.isEmpty()) {
-                    if (!m_connected) {
-                        m_connected = true;
-                        emit connectedChanged();
-                    }
-                    if (m_ssid != activeCon) {
-                        m_ssid = activeCon;
-                        emit ssidChanged();
-                    }
-                    return;
-                }
+void NetworkController::queryActiveConnection()
+{
+    m_statusQuery.run("nmcli", {"-t", "-f", "NAME,TYPE", "con", "show", "--active"},
+                      [this](int code, const QString &connections) {
+        if (code != 0) return;
+        for (const QString &line : connections.split('\n', Qt::SkipEmptyParts)) {
+            const auto fields = nmcliFields(line);
+            const auto type = fields.value(1);
+            if (type.contains("wireless") || type == "wifi") {
+                setConnection(fields.first());
+                return;
             }
         }
-    }
+        setConnection({});
+    });
+}
 
-    // If no wifi connection active, mark as Not connected
-    if (m_connected || m_ssid != "Not connected") {
-        m_connected = false;
-        m_ssid = "Not connected";
+void NetworkController::setConnection(const QString &name)
+{
+    const bool connected = !name.isEmpty();
+    const QString ssid = !m_wifiEnabled ? "Disabled" : (connected ? name : "Not connected");
+    if (m_connected != connected) {
+        m_connected = connected;
         emit connectedChanged();
+    }
+    if (m_ssid != ssid) {
+        m_ssid = ssid;
         emit ssidChanged();
     }
 }
 
 void NetworkController::toggleWifi()
 {
+    m_statusQuery.cancel();
     m_wifiEnabled = !m_wifiEnabled;
     emit wifiEnabledChanged();
+    setConnection({});
     QProcess::startDetached("nmcli", {"radio", "wifi", m_wifiEnabled ? "on" : "off"});
-    QTimer::singleShot(800, this, &NetworkController::queryStatus);
+    QTimer::singleShot(800, this, &NetworkController::refresh);
 }
 
 void NetworkController::refresh()
 {
+    if (!m_timer->isActive()) return;
     queryStatus();
-    scanNetworks();
+    if (m_wifiPageVisible) scanNetworks();
 }
 
 void NetworkController::scanNetworks()
 {
-    if (m_isScanning || !m_wifiEnabled)
-        return;
-
+    if (m_isScanning || !m_wifiEnabled || !m_wifiPageVisible) return;
     m_isScanning = true;
     emit isScanningChanged();
-
-    auto *proc = new QProcess(this);
-    proc->closeWriteChannel();
-
-    QPointer<QProcess> safeProc(proc);
-    QTimer::singleShot(12000, this, [this, safeProc]() {
-        if (safeProc && safeProc->state() != QProcess::NotRunning) {
-            safeProc->kill();
-            m_isScanning = false;
-            emit isScanningChanged();
-        }
-    });
-
-    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc](int exitCode, QProcess::ExitStatus) {
-        if (exitCode == 0) {
-            QString out = QString::fromUtf8(proc->readAllStandardOutput());
-            parseWifiList(out);
-        }
+    m_scanQuery.run("nmcli", {"-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "auto"},
+                    [this](int code, const QString &out) {
+        if (code == 0 && m_wifiEnabled) parseWifiList(out);
         m_isScanning = false;
         emit isScanningChanged();
-        proc->deleteLater();
-    });
-
-    proc->start("nmcli", {"-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "auto"});
+    }, 12000);
 }
 
 void NetworkController::parseWifiList(const QString &output)
@@ -154,25 +161,7 @@ void NetworkController::parseWifiList(const QString &output)
 
     QStringList lines = output.split('\n', Qt::SkipEmptyParts);
     for (const QString &line : lines) {
-        // nmcli -t format escapes colons as \:
-        QStringList parts;
-        QString cur;
-        bool esc = false;
-        for (QChar c : line) {
-            if (esc) {
-                cur.append(c);
-                esc = false;
-            } else if (c == '\\') {
-                esc = true;
-            } else if (c == ':') {
-                parts.append(cur);
-                cur.clear();
-            } else {
-                cur.append(c);
-            }
-        }
-        parts.append(cur);
-
+        const QStringList parts = nmcliFields(line);
         if (parts.size() < 4)
             continue;
 
@@ -256,8 +245,8 @@ void NetworkController::connectToNetwork(const QString &ssid, const QString &pas
             m_statusMessage = QStringLiteral("Connected to %1").arg(ssid);
             emit statusMessageChanged();
             emit connectionResult(true, m_statusMessage);
-            queryStatus();
-            scanNetworks();
+            m_statusQuery.cancel();
+            refresh();
         } else {
             QString err = QString::fromUtf8(proc->readAllStandardError()).trimmed();
             if (err.isEmpty())
@@ -286,8 +275,5 @@ void NetworkController::disconnectNetwork()
     // Disconnect any active wifi interface dynamically without hardcoding wlan0
     QProcess::startDetached("bash", {"-c", "for d in $(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | cut -d: -f1); do nmcli dev disconnect \"$d\" 2>/dev/null; done"});
 
-    QTimer::singleShot(800, this, [this]() {
-        queryStatus();
-        scanNetworks();
-    });
+    QTimer::singleShot(800, this, &NetworkController::refresh);
 }

@@ -67,8 +67,6 @@ SystemController::SystemController(QObject *parent)
     updateDate();
     updateBrightness();
     updateTheme();
-    updateScreenRecording();
-    updateAirplaneMode();
     updateStats();
 
     QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
@@ -95,16 +93,21 @@ SystemController::SystemController(QObject *parent)
     connect(m_themeWatcher, &QFileSystemWatcher::fileChanged, this, onThemeChanged);
     connect(m_themeWatcher, &QFileSystemWatcher::directoryChanged, this, onThemeChanged);
 
-    connect(m_timer, &QTimer::timeout, this, [this]() {
-        updateUptime();
-        updateDate();
-        updateBrightness();
-        updateTheme();
-        updateScreenRecording();
-        updateAirplaneMode();
-        updateStats();
-    });
-    m_timer->start(2000); // Check every 2s
+    connect(m_timer, &QTimer::timeout, this, &SystemController::refresh);
+}
+
+void SystemController::setPanelVisible(bool visible)
+{
+    if (visible == m_timer->isActive()) return;
+    if (visible) {
+        m_timer->start(2000);
+        refresh();
+    } else {
+        m_timer->stop();
+        m_recordingQuery.cancel();
+        m_airplaneQuery.cancel();
+        m_themeQuery.cancel();
+    }
 }
 
 void SystemController::updateUptime()
@@ -247,6 +250,7 @@ void SystemController::setCaffeineActive(bool active)
 
 void SystemController::setThemeDark(bool dark)
 {
+    m_themeQuery.cancel();
     if (m_themeDark != dark) {
         m_themeDark = dark;
         emit themeDarkChanged();
@@ -316,22 +320,15 @@ void SystemController::updateTheme()
         }
     }
 
-    QProcess proc;
-    proc.start("gsettings", {"get", "org.gnome.desktop.interface", "color-scheme"});
-    if (proc.waitForFinished(300)) {
-        QString out = proc.readAllStandardOutput().trimmed();
-        if (out.contains("prefer-light")) {
-            if (m_themeDark != false) {
-                m_themeDark = false;
-                emit themeDarkChanged();
-            }
-        } else if (out.contains("prefer-dark")) {
-            if (m_themeDark != true) {
-                m_themeDark = true;
-                emit themeDarkChanged();
-            }
+    m_themeQuery.run("gsettings", {"get", "org.gnome.desktop.interface", "color-scheme"},
+                     [this](int code, const QString &out) {
+        if (code != 0 || m_themeSwitching) return;
+        const bool dark = out.contains("prefer-dark");
+        if ((dark || out.contains("prefer-light")) && m_themeDark != dark) {
+            m_themeDark = dark;
+            emit themeDarkChanged();
         }
-    }
+    });
 }
 
 void SystemController::setVisualizerActive(bool active)
@@ -368,6 +365,7 @@ void SystemController::setVpnActive(bool active)
 
 void SystemController::toggleScreenRecording()
 {
+    m_recordingQuery.cancel();
     if (m_screenRecordingActive) {
         QProcess::startDetached("killall", {"-SIGINT", "wf-recorder"});
         m_screenRecordingActive = false;
@@ -401,22 +399,19 @@ void SystemController::toggleScreenRecording()
 
 void SystemController::updateScreenRecording()
 {
-    auto *proc = new QProcess(this);
-    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc](int exitCode, QProcess::ExitStatus status) {
-        bool active = (status == QProcess::NormalExit && exitCode == 0);
+    m_recordingQuery.run("pgrep", {"-x", "wf-recorder"}, [this](int code, const QString &) {
+        if (code != 0 && code != 1) return;
+        const bool active = code == 0;
         if (active != m_screenRecordingActive) {
             m_screenRecordingActive = active;
             emit screenRecordingActiveChanged();
         }
-        proc->deleteLater();
     });
-    connect(proc, &QProcess::errorOccurred, proc, &QObject::deleteLater);
-    proc->start(QStringLiteral("pgrep"), {QStringLiteral("-x"), QStringLiteral("wf-recorder")});
 }
 
 void SystemController::setAirplaneMode(bool active)
 {
+    m_airplaneQuery.cancel();
     if (m_airplaneMode != active) {
         m_airplaneMode = active;
         emit airplaneModeChanged();
@@ -435,16 +430,14 @@ void SystemController::toggleAirplaneMode()
 
 void SystemController::updateAirplaneMode()
 {
-    QProcess proc;
-    proc.start("bash", {"-c", "rfkill list | grep -i 'Soft blocked: yes'"});
-    if (proc.waitForFinished(300)) {
-        QString out = proc.readAllStandardOutput().trimmed();
-        bool active = !out.isEmpty();
+    m_airplaneQuery.run("rfkill", {"list"}, [this](int code, const QString &out) {
+        if (code != 0) return;
+        const bool active = out.contains("Soft blocked: yes", Qt::CaseInsensitive);
         if (active != m_airplaneMode) {
             m_airplaneMode = active;
             emit airplaneModeChanged();
         }
-    }
+    });
 }
 
 void SystemController::openClipboard()

@@ -1,75 +1,70 @@
 #include "bluetoothcontroller.h"
-#include <QProcess>
-#include <QDebug>
 
 BluetoothController::BluetoothController(QObject *parent)
     : QObject(parent)
     , m_timer(new QTimer(this))
 {
-    queryStatus();
     connect(m_timer, &QTimer::timeout, this, &BluetoothController::queryStatus);
-    m_timer->start(5000);
+}
+
+void BluetoothController::setPanelVisible(bool visible)
+{
+    if (visible == m_timer->isActive()) return;
+    if (visible) {
+        m_timer->start(5000);
+        queryStatus();
+    } else {
+        m_timer->stop();
+        m_statusQuery.cancel();
+    }
 }
 
 void BluetoothController::queryStatus()
 {
-    QProcess showProc;
-    showProc.start("bash", {"-c", "bluetoothctl show 2>/dev/null"});
-    if (showProc.waitForFinished(1000)) {
-        QString out = showProc.readAllStandardOutput();
-        bool isPowered = out.contains("Powered: yes", Qt::CaseInsensitive);
-        if (isPowered != m_powered) {
-            m_powered = isPowered;
+    m_statusQuery.run("bluetoothctl", {"show"}, [this](int code, const QString &out) {
+        if (code != 0) return;
+        const bool powered = out.contains("Powered: yes", Qt::CaseInsensitive);
+        if (powered != m_powered) {
+            m_powered = powered;
             emit poweredChanged();
         }
-    }
-
-    if (!m_powered) {
-        if (m_connected) {
-            m_connected = false;
-            emit connectedChanged();
-        }
-        if (m_statusText != "Off") {
-            m_statusText = "Off";
-            emit statusTextChanged();
-        }
-        return;
-    }
-
-    // Check connected devices
-    QProcess infoProc;
-    infoProc.start("bash", {"-c", "bluetoothctl devices Connected 2>/dev/null | head -n 1 | cut -d ' ' -f 3-"});
-    if (infoProc.waitForFinished(1000)) {
-        QString device = infoProc.readAllStandardOutput().trimmed();
-        if (!device.isEmpty()) {
-            if (!m_connected) {
-                m_connected = true;
-                emit connectedChanged();
-            }
-            if (m_statusText != device) {
-                m_statusText = device;
-                emit statusTextChanged();
-            }
+        if (!powered) {
+            setConnection({});
             return;
         }
-    }
 
-    if (m_connected) {
-        m_connected = false;
+        m_statusQuery.run("bluetoothctl", {"devices", "Connected"}, [this](int code, const QString &devices) {
+            if (code != 0) return;
+            // bluetoothctl prints "Device <address> <display name>".
+            setConnection(devices.section('\n', 0, 0).section(' ', 2).trimmed());
+        });
+    });
+}
+
+void BluetoothController::setConnection(const QString &name)
+{
+    const bool connected = !name.isEmpty();
+    const QString text = !m_powered ? "Off" : (connected ? name : "Not connected");
+    if (m_connected != connected) {
+        m_connected = connected;
         emit connectedChanged();
     }
-    if (m_statusText != "Not connected") {
-        m_statusText = "Not connected";
+    if (m_statusText != text) {
+        m_statusText = text;
         emit statusTextChanged();
     }
 }
 
 void BluetoothController::toggleBluetooth()
 {
+    m_statusQuery.cancel();
     m_powered = !m_powered;
     emit poweredChanged();
+    setConnection({});
     QProcess::startDetached("bluetoothctl", {"power", m_powered ? "on" : "off"});
-    QTimer::singleShot(800, this, &BluetoothController::queryStatus);
+    QTimer::singleShot(800, this, [this]() {
+        if (m_timer->isActive()) queryStatus();
+    });
 }
 
 void BluetoothController::refresh()

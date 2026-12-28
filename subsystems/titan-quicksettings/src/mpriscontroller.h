@@ -1,5 +1,7 @@
 #pragma once
 
+#include "statusquery.h"
+
 #include <QObject>
 #include <QString>
 #include <QUrl>
@@ -90,6 +92,11 @@ private:
     void queryLoop();
     static QString formatTime(qint64 microseconds);
 
+    StatusQuery m_metadataQuery;
+    StatusQuery m_positionQuery;
+    StatusQuery m_volumeQuery;
+    StatusQuery m_shuffleQuery;
+    StatusQuery m_loopQuery;
     QProcess *m_process{nullptr};
     QTimer *m_positionTimer{nullptr};
     QTimer *m_driftTimer{nullptr};

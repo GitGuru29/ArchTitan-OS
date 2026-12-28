@@ -1,5 +1,7 @@
 #pragma once
 
+#include "statusquery.h"
+
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
@@ -29,6 +31,8 @@ public:
     bool isConnecting() const { return m_isConnecting; }
 
 public slots:
+    void setPanelVisible(bool visible);
+    void setWifiPageVisible(bool visible);
     void toggleWifi();
     void refresh();
     void scanNetworks();
@@ -47,9 +51,12 @@ signals:
 
 private:
     void queryStatus();
+    void setConnection(const QString &name);
+    void queryActiveConnection();
     void parseWifiList(const QString &output);
 
-    bool m_wifiEnabled{true};
+    bool m_wifiEnabled{false};
+    bool m_wifiPageVisible{false};
     bool m_connected{false};
     QString m_ssid{"Not connected"};
     QVariantList m_wifiList;
@@ -57,5 +64,7 @@ private:
     bool m_isConnecting{false};
     QString m_statusMessage;
 
+    StatusQuery m_statusQuery;
+    StatusQuery m_scanQuery;
     QTimer *m_timer;
 };

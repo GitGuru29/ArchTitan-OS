@@ -1,6 +1,6 @@
 <!DOCTYPE RCC>
 <RCC version="1.0">
-    <qresource prefix="/">
+    <qresource prefix="/quicksettings">
         <file>qml/QuickSettingsWindow.qml</file>
         <file>qml/style/TitanTheme.qml</file>
         <file>qml/style/qmldir</file>
@@ -22,5 +22,10 @@
         <file>qml/shaders/titan_pulse.frag.qsb</file>
         <file>qml/assets/archtitan-logo-mark.png</file>
         <file>qml/assets/archtitan-logo-full.png</file>
+    </qresource>
+    <qresource prefix="/ui">
+        <file alias="qmldir">../titan-shell/qml/ui/qmldir</file>
+        <file alias="Tokens.qml">../titan-shell/qml/ui/Tokens.qml</file>
+        <file alias="PanelSurface.qml">../titan-shell/qml/ui/PanelSurface.qml</file>
     </qresource>
 </RCC>

@@ -235,6 +235,15 @@ int main(int argc, char *argv[])
     QObject::connect(&ipc, &ShellIpc::quicksettingsHideRequested,   &shell, &ShellController::hideQuicksettings);
     QObject::connect(&ipc, &ShellIpc::quicksettingsWifiRequested,   &shell, &ShellController::showQuicksettingsWifi);
     QObject::connect(&ipc, &ShellIpc::quicksettingsNotifsRequested, &shell, &ShellController::showQuicksettingsNotifs);
+    QObject::connect(&shell, &ShellController::quicksettingsActiveChanged, &shell, [&]() {
+        if (!shell.quicksettingsActive()) {
+            ccCtrl.setPanelVisible(false);
+            systemCtrl.setPanelVisible(false);
+            networkCtrl.setPanelVisible(false);
+            bluetoothCtrl.setPanelVisible(false);
+            audioCtrl.setPanelVisible(false);
+        }
+    });
 
     QObject::connect(&ipc, &ShellIpc::sysmonToggleRequested, &shell, &ShellController::toggleSysmon);
     QObject::connect(&ipc, &ShellIpc::sysmonShowRequested,   &shell, &ShellController::showSysmon);

@@ -235,7 +235,7 @@ int main(int argc, char *argv[])
     context->setContextProperty("notifModel", notifServer.model());
     context->setContextProperty("mprisCtrl", &mprisCtrl);
 
-    const QUrl url(QStringLiteral("qrc:/qml/QuickSettingsWindow.qml"));
+    const QUrl url(QStringLiteral("qrc:/quicksettings/qml/QuickSettingsWindow.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
                      &app, [url, &ipc, &ccCtrl, startHidden](QObject *obj, const QUrl &objUrl) {
         if (!obj && url == objUrl) {
