@@ -39,7 +39,7 @@ Use [Balena Etcher](https://etcher.balena.io/) or [Rufus](https://rufus.ie/) in 
 
 ### Live session notes
 
-- **Screen lock is disabled** on the live ISO (`Super + L` does nothing) to prevent lockout without a known password.
+- **Screen lock is disabled** on the live ISO (`Super + Alt + L` / `Ctrl + Alt + L` does nothing) to prevent lockout without a known password.
 - Default live credentials follow archiso conventions (`archtitan:archtitan`).
 - `sudo` is passwordless for the live user.
 - **`launch-installer` Helper**: Launching Calamares executes `/usr/local/bin/launch-installer`, which detects the active Wayland socket, sets `XDG_RUNTIME_DIR`, grants display access for root, and launches Calamares cleanly.

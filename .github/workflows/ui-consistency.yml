@@ -41,6 +41,9 @@ jobs:
       - name: Config tree drift (skel / root / live)
         run: python3 scripts/config-drift.py
 
+      - name: Shortcut parity (Hyprland .lua/.conf, Menu, Tour, Docs)
+        run: python3 scripts/shortcut-parity.py
+
       - name: Contrast audit (WCAG 2.1)
         run: python3 scripts/contrast-audit.py
 

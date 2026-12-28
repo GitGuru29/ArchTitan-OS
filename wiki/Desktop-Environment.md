@@ -98,8 +98,8 @@ All keybindings use the **Super** key (Windows/Cmd key) as the primary modifier:
 
 | Keybinding | Action | Command / Target |
 | :--- | :--- | :--- |
-| <kbd>Super</kbd> *(Single Tap)* | Open **Titan Spotlight** (Search, Calculator & Launcher) | `titan-spotlight --toggle` |
-| <kbd>Super</kbd> + <kbd>Space</kbd> / <kbd>Super</kbd> + <kbd>K</kbd> | Open **ArchTitan Menu** (Central Command Palette & Shortcuts) | `titan-menu --toggle` |
+| <kbd>Super</kbd> + <kbd>Space</kbd> | Open **Titan Spotlight** (Search, Calculator & Launcher) | `titan-spotlight --toggle` |
+| <kbd>Super</kbd> + <kbd>/</kbd> / <kbd>Super</kbd> + <kbd>?</kbd> | Open **ArchTitan Menu** (Central Command Palette & Shortcuts) | `titan-menu --toggle` |
 | <kbd>Super</kbd> + <kbd>Tab</kbd> | Toggle **Titan Workspace HUD** (10-Workspace Mission Control Grid) | `titan-workspace-hud --toggle` |
 | <kbd>Super</kbd> + <kbd>N</kbd> | **Control Center (Quick Settings & Titan Pulse)** | `titan-quicksettings --toggle` |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> | **Titan System Monitor (Telemetry Sidebar)** | `titan-sysmon --toggle` |
@@ -152,12 +152,12 @@ The shipped Kitty setup uses JetBrains Mono at 11pt, beam cursor with trail, `wi
 | :--- | :--- |
 | <kbd>Super</kbd> + <kbd>Q</kbd> | Close active window |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd> | Forcefully kill focused window (`hyprctl kill`) |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> | Toggle Floating / Tiling mode |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> / <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> | Toggle Floating / Tiling mode |
 | <kbd>Super</kbd> + <kbd>F</kbd> | Toggle Fullscreen mode |
 | <kbd>Super</kbd> + <kbd>D</kbd> | Toggle Maximized mode (fullscreen with desktop gaps) |
-| <kbd>Super</kbd> + <kbd>J</kbd> | Toggle split orientation (horizontal vs vertical) |
-| <kbd>Super</kbd> + <kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> | Move focus Left / Right / Up / Down |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> | Move window position Left / Right / Up / Down |
+| <kbd>Super</kbd> + <kbd>P</kbd> | Toggle split orientation (dwindle `togglesplit`) |
+| <kbd>Super</kbd> + <kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd> *(or <kbd>H</kbd>/<kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd>)* | Move focus Left / Down / Up / Right |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + Arrows *(or <kbd>H</kbd>/<kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd>)* | Move window position Left / Down / Up / Right |
 | <kbd>Super</kbd> + Left Click Drag | Move floating window |
 | <kbd>Super</kbd> + Right Click Drag | Resize floating window |
 
@@ -177,20 +177,19 @@ The shipped Kitty setup uses JetBrains Mono at 11pt, beam cursor with trail, `wi
 
 | Keybinding | Action |
 | :--- | :--- |
-| <kbd>Super</kbd> + <kbd>P</kbd> / <kbd>Fn</kbd> + <kbd>P</kbd> | Cycle Power Profile (`titan-cycle-power` via `power-profiles-daemon`) |
-| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd> | Open **Titan Power Menu** (`titan-powermenu`) |
-| <kbd>Super</kbd> + <kbd>L</kbd> | Lock screen (`hyprlock`) *(disabled on live ISO)* |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Suspend / Sleep system (`systemctl suspend -i`) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Cycle Power Profile (`titan-cycle-power` via `power-profiles-daemon`) |
+| <kbd>Super</kbd> + <kbd>Escape</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd> | Open **Titan Power Menu** (`titan-powermenu`) |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> | Lock screen (`hyprlock`) |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Suspend / Sleep system (`systemctl suspend -i`) |
 
 ### 7. Touchpad Gestures
 
 | Gesture | Action |
 | :--- | :--- |
-| **3-Finger Horizontal Swipe** | Workspace slide (1:1 continuous trackpad swipe) |
-| **3-Finger Swipe Down** | Close active window |
-| **3-Finger Swipe Up** | Open App Overview / Search |
-| **4-Finger Swipe Up** | Toggle Scratchpad (`special:magic`) |
-| **4-Finger Swipe Down** | Show Desktop (toggle `showdesktop` special workspace) |
+| **3-Finger Swipe** | Move window (`move`, with edge snapping) |
+| **3-Finger Pinch** | Toggle window fullscreen |
+| **4-Finger Horizontal Swipe** | Workspace slide (1:1 continuous trackpad swipe) |
+| **4-Finger Vertical Swipe (Up / Down)** | Toggle **Titan Workspace HUD** (`titan-shell --workspace-hud`) |
 
 ### 8. Hardware & Media Keys
 
@@ -209,7 +208,7 @@ The shipped Kitty setup uses JetBrains Mono at 11pt, beam cursor with trail, `wi
 
 On live mkarchiso media (`/run/archiso`), specific key behaviors ensure a safe, frictionless test environment:
 - **<kbd>Super</kbd> + <kbd>I</kbd>**: Dispatches `launch-installer` (Calamares GUI) with proper Wayland root socket permissions.
-- **<kbd>Super</kbd> + <kbd>L</kbd>**: Disabled on the live ISO to avoid locking users out of a session.
+- **<kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd>**: Lock screen (`hyprlock`; disabled/noop if session lock is omitted on live media).
 - **<kbd>XF86Sleep</kbd>**: Swallowed on the live ISO to prevent accidental suspend while installing.
 - **Sandbox Bypass**: App launches automatically bypass `titan-sandboxd` namespace wrapping on live squashfs media.
 

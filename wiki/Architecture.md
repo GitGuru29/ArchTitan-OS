@@ -156,7 +156,7 @@ Policies define filesystem allowlists, network access, device nodes, and syscall
 - **Sandbox runs per-app** — reduces blast radius of compromised GUI apps and quarantines newly installed AUR executables with Landlock LSM, namespaces, secret masking, and seccomp-BPF.
 - **Signed First-Party Updates** — `tpac` verifies GPG signatures on the ArchTitan repository index and restricts writes to configured `allowed_prefixes`.
 - **Live ISO Immutability Guard** — `archtitan-immutable-guard.service` handles squashfs/overlayfs immutability with non-blocking error flags (`ExecStart=-`, `SuccessExitStatus=0 1 2 255`) ensuring live booting never hangs.
-- **Live ISO** — screen lock is disabled (`Super+L` noop) to prevent lockout; Calamares runs via `launch-installer` handling Wayland/XWayland root socket permissions.
+- **Live ISO** — screen lock is disabled (`Super+Alt+L` / `Ctrl+Alt+L` noop) to prevent lockout; Calamares runs via `launch-installer` handling Wayland/XWayland root socket permissions.
 
 ---
 

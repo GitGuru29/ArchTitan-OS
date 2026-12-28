@@ -66,6 +66,20 @@ def main() -> int:
     expect("palette-parity clean after restore", "palette-parity.py", 0,
            rc("palette-parity.py"), "tree restored")
 
+    # 5. shortcut-parity must reject drifted Tour/Menu hints, then pass on restore.
+    feat = REPO / "subsystems" / "titan-tour" / "data" / "features.json"
+    feat_backup = feat.read_bytes()
+    try:
+        feat.write_text(feat.read_text(encoding="utf-8").replace('"Super + Space"', '"Super"', 1),
+                        encoding="utf-8")
+        expect("shortcut-parity catches drift", "shortcut-parity.py", 1,
+               rc("shortcut-parity.py"), "Tour shortcut drifted back to Super")
+    finally:
+        feat.write_bytes(feat_backup)
+
+    expect("shortcut-parity clean after restore", "shortcut-parity.py", 0,
+           rc("shortcut-parity.py"), "tree restored")
+
     if failures:
         print(f"\n✗ {len(failures)} checker(s) failed their probe: "
               + ", ".join(failures))

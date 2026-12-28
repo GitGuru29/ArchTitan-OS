@@ -11,7 +11,7 @@
 ## Key Features
 
 - **TDL 3.0 Liquid Glass UI & Low-RAM Architecture**: Frameless Obsidian-Indigo glass window shell with 1px specular rim and ambient top aura, frosted bento `SettingsCard`s, luminous gradient sliders, shared `ArchTitan.TitanUI` `TitanButton`, and RAM-hardened virtualized `ListView` + `sourceSize` wallpaper thumbnail grids.
-- **Live Power Profile Manager**: Synchronizes startup and live state directly with `power-profiles-daemon` over system D-Bus (`org.freedesktop.UPower.PowerProfiles` / `net.hadess.PowerProfiles` with automatic rollback on failure), staying instantly in sync with **Titan Quick Settings / Titan Pulse**, **Titan System Monitor**, **Waybar**, and the `Super + P` / `Fn + P` hotkey (`titan-cycle-power`).
+- **Live Power Profile Manager**: Synchronizes startup and live state directly with `power-profiles-daemon` over system D-Bus (`org.freedesktop.UPower.PowerProfiles` / `net.hadess.PowerProfiles` with automatic rollback on failure), staying instantly in sync with **Titan Quick Settings / Titan Pulse**, **Titan System Monitor**, **Waybar**, and the <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> hotkey (`titan-cycle-power`).
 - **Hyprland & Display Configuration**: Adjust monitor resolution, refresh rate, scaling, brightness, Night Light (`wlsunset` / `hyprsunset`), window gaps, borders, animations, and rounded corners.
 - **Appearance, Unified GTK/Qt Sync & Adaptive Wallpaper**: Switch between **ArchTitan Signature (TDL 3.0)**, Catppuccin Mocha/Latte, and curated theme presets, adjust live `glassOpacity`, toggle **Titan Adaptive Wallpaper (TAW)**, and automatically propagate palettes to GTK3 (`adw-gtk-theme`), GTK4/Libadwaita, Qt6 (`qt6ct`), and Qt5 (`qt5ct`) via `titan-theme`.
 - **Audio & Network**: PipeWire/WirePlumber output/input controls, NetworkManager Wi-Fi management, and BlueZ Bluetooth pairing.
@@ -51,7 +51,7 @@ flowchart TD
 | :--- | :--- |
 | `/usr/local/bin/archtitan-settings` | Primary compiled Qt6 binary |
 | `/usr/local/bin/titan-settings` | Symlink helper for CLI/launcher calls |
-| `/usr/local/bin/titan-cycle-power` | Hardware-aware power profile cycling script (`Super + P`) |
+| `/usr/local/bin/titan-cycle-power` | Hardware-aware power profile cycling script (`Super + Shift + P`) |
 | `/usr/share/polkit-1/rules.d/50-archtitan-power.rules` | Wayland polkit authorization rule for seamless power profile switching |
 | `/usr/share/applications/archtitan-settings.desktop` | Desktop menu entry |
 | `/usr/share/icons/hicolor/scalable/apps/archtitan-settings.svg` | App icon |
