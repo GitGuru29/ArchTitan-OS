@@ -40,7 +40,7 @@ Item {
                 Column {
                     spacing: 2
                     Text { text: "TITAN SPOTLIGHT · ZERO COLD-START LAUNCHER"; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.2; color: "#00D2FF" }
-                    Text { text: "Single-tap Super key invocation · LayerShellQt hardware blur"; font.family: "Inter"; font.pixelSize: 12; color: "#A6ADC8" }
+                    Text { text: "Super + Space invocation · LayerShellQt hardware blur"; font.family: "Inter"; font.pixelSize: 12; color: "#A6ADC8" }
                 }
             }
 
@@ -74,9 +74,9 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 68; height: 26; radius: 7
+                    width: Math.max(68, spKeyTxt.implicitWidth + 18); height: 26; radius: 7
                     color: "#2200D2FF"; border.width: 1; border.color: "#5500D2FF"
-                    Text { anchors.centerIn: parent; text: "Super"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.weight: Font.Bold; color: "#00D2FF" }
+                    Text { id: spKeyTxt; anchors.centerIn: parent; text: "Super + Space"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.weight: Font.Bold; color: "#00D2FF" }
                 }
             }
 
@@ -87,7 +87,7 @@ Item {
 
                 Repeater {
                     model: [
-                        { tag: "APPS", title: "XDG Desktop Indexer", desc: "Fuzzy prefix & substring search across all installed native and sandboxed apps.", key: "Super" },
+                        { tag: "APPS", title: "XDG Desktop Indexer", desc: "Fuzzy prefix & substring search across all installed native and sandboxed apps.", key: "Super + Space" },
                         { tag: "MATH", title: "Instant Calculator", desc: "Evaluate 42 * 10, sqrt(144), 2^8, or trig expressions live as you type.", key: "Enter → Copy" },
                         { tag: "CLIPBOARD", title: "Clipboard History", desc: "Recall recent copied text snippets and code blocks instantly via cliphist.", key: "Super + V" }
                     ]
@@ -145,7 +145,7 @@ Item {
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.liveActive ? "Close Spotlight" : "Launch Spotlight Live"
-                    shortcutHint: "Super"
+                    shortcutHint: "Super + Space"
                     variant: "primary"
                     buttonHeight: 34
                     onClicked: root.launchLiveRequested()

@@ -6,7 +6,7 @@ import "../animations"
  * SpotlightScene — Slide 03: "Everything, Instantly"
  * Matches panel 3/10 in Image 2 (media_1795534773489_da4d70fb.jpg):
  *   - Left: "Everything, Instantly", "Find apps, files, and more with Titan Spotlight.",
- *           and "[ ⌘  Super ]" badge
+ *           and "[ ⌘  Super + Space ]" badge
  *   - Right: Glowing cyan-bordered frosted Spotlight card with "Search anything..."
  *            and 5 staggered items: Titan Browser, Settings, Calculator, Terminal, Files
  */
@@ -25,7 +25,7 @@ Item {
         anchors.fill: parent
         title: "Everything,\nInstantly"
         subtitle: "Find apps, files, and more\nwith Titan Spotlight."
-        shortcutText: "Super"
+        shortcutText: "Super + Space"
         featureId: "spotlight"
         featureExplored: typeof tourCtrl !== "undefined" ? tourCtrl.featureTried : false
         onShortcutTriggered: if (typeof tourCtrl !== "undefined") tourCtrl.toggleLiveFeature()

@@ -167,7 +167,7 @@ ArchTitan provides a suite of native C++/Qt6 applications and system utilities b
   - **Appearance:** ArchTitan Signature (TDL 3.0), Catppuccin Mocha/Latte & curated theme presets, Titan Adaptive Wallpaper controls, live `glassOpacity` slider, and automatic GTK3/GTK4/Qt6/Qt5 sync via `titan-theme`.
   - **Display:** Brightness, Night Light (`wlsunset` / `hyprsunset`), resolution, and scaling.
   - **Audio:** Output/input volume and live PipeWire audio profile controls.
-  - **Power Management:** Live D-Bus power profile sync (`org.freedesktop.UPower.PowerProfiles` / `net.hadess.PowerProfiles`) and hardware-aware cycling (`Super + P` / `Fn + P` via `titan-cycle-power`).
+  - **Power Management:** Live D-Bus power profile sync (`org.freedesktop.UPower.PowerProfiles` / `net.hadess.PowerProfiles`) and hardware-aware cycling (<kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> / <kbd>Fn</kbd> + <kbd>P</kbd> via `titan-cycle-power`).
   - **Network & Security:** NetworkManager Wi-Fi scanner, Titan Sandbox status, screen autolock, and firewall inspection.
 
 ### 5. Titan Browser (`titan-browser`) — *Under Modification*
@@ -202,7 +202,7 @@ ArchTitan provides a suite of native C++/Qt6 applications and system utilities b
 
 ### 11. Titan Menu & Titan Spotlight (`titan-menu` & `titan-spotlight`)
 * **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-menu/` & `subsystems/titan-spotlight/`
-* Keyboard-first LayerShell command palette (`Super + K` / `Super + Alt + Space`) and macOS-style instant search, calculator, and clipboard history modal (`Super` tap / `Super + V`).
+* Keyboard-first LayerShell command palette & shortcut cheat sheet (`Super + /` / `Super + ?`) alongside macOS-style instant search, calculator, and clipboard history (`Super + Space` / `Super + V`).
 
 ### 12. Titan Tour v2 (`titan-tour`)
 * **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-tour/`
@@ -269,7 +269,9 @@ mindmap
 
 | Shortcut | Action | Description |
 | :--- | :--- | :--- |
-| <kbd>Super</kbd> *(tap)* / <kbd>Super</kbd> + <kbd>Space</kbd> | Spotlight / Menu | Opens Titan Spotlight / Titan Menu command palette |
+| <kbd>Super</kbd> + <kbd>Space</kbd> | Titan Spotlight | Opens instant search, calculator, and app launcher (`titan-spotlight --toggle`) |
+| <kbd>Super</kbd> + <kbd>/</kbd> / <kbd>Super</kbd> + <kbd>?</kbd> | Titan Menu | Opens Central Menu & shortcut cheat sheet (`titan-menu --toggle`) |
+| <kbd>Super</kbd> + <kbd>Tab</kbd> | Workspace Overview | Toggles 10-workspace Mission Control HUD (`titan-workspace-hud --toggle`) |
 | <kbd>Super</kbd> + <kbd>F1</kbd> | Virtual Tour | Launches interactive onboarding tour (`titan-tour --force`) |
 | <kbd>Super</kbd> + <kbd>N</kbd> | Control Center | Opens Titan Quick Settings & Titan Pulse (`titan-quicksettings --toggle`) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> | System Monitor | Toggles Titan System Monitor sidebar (`titan-sysmon --toggle`) |
@@ -281,29 +283,31 @@ mindmap
 | <kbd>Super</kbd> + <kbd>W</kbd> | Web Browser | Launches Titan Browser or installed browser fallback (`titan-browser-launch`) |
 | <kbd>Super</kbd> + <kbd>,</kbd> | ArchTitan Settings | Opens unified System Settings panel |
 | <kbd>Super</kbd> + <kbd>E</kbd> | File Manager | Opens Ranger terminal file manager |
-| <kbd>Super</kbd> + <kbd>P</kbd> / <kbd>Fn</kbd> + <kbd>P</kbd> | Power Profile | Cycles hardware-aware power profiles (`Power Saver` ➔ `Balanced` ➔ `Performance`) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Power Profile | Cycles hardware-aware power profiles (`Power Saver` ➔ `Balanced` ➔ `Performance`) |
+| <kbd>Super</kbd> + <kbd>P</kbd> | Toggle Split | Toggles dwindle split orientation |
 | <kbd>Super</kbd> + <kbd>V</kbd> | Clipboard History | Opens clipboard history picker (`titan-spotlight --clipboard`) |
 | <kbd>Print</kbd> / <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>S</kbd> | Fullscreen Screenshot | One-shot full screen capture saved to `~/Pictures/Screenshots` & copied (`titan-screenshot --full`) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> / <kbd>Shift</kbd> + <kbd>Print</kbd> | Area Screenshot | Interactive area snip saved & copied to clipboard (`titan-screenshot --area`) |
 | <kbd>Ctrl</kbd> + <kbd>Super</kbd> + <kbd>V</kbd> | Volume Mixer | Launches PipeWire volume control (`pavucontrol`) |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Esc</kbd> | Task Manager | Launches terminal task monitor (`btop`) |
-| <kbd>Super</kbd> + <kbd>L</kbd> | Lock Screen | Locks session (`hyprlock`; disabled on live ISO) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Suspend | Suspends system to RAM |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> | Lock Screen | Locks session (`hyprlock`) *(Note: `Super + L` moves focus right)* |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Suspend | Suspends system to RAM |
 | <kbd>Super</kbd> + <kbd>Q</kbd> | Close Window | Closes active window |
 | <kbd>Super</kbd> + <kbd>F</kbd> / <kbd>Super</kbd> + <kbd>D</kbd> | Fullscreen / Maximize | Toggles fullscreen or maximized with gaps |
 | <kbd>Super</kbd> + <kbd>I</kbd> | System Installer | Launches Calamares on live media / Settings on installed OS |
-| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd> | Power Menu | Opens Titan Power Menu overlay |
+| <kbd>Super</kbd> + <kbd>Esc</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd> | Power Menu | Opens Titan Power Menu overlay |
 
 ### Touchpad Gestures & Pointer Hotzones
 
 | Interaction | Trigger | Action |
 | :--- | :--- | :--- |
-| **3-Finger Horizontal** | Swipe Left / Right | 1:1 continuous workspace stepping |
-| **3-Finger Down** | Swipe Down | Closes active window |
-| **3-Finger Up** | Swipe Up | Opens App Overview / Launcher |
-| **4-Finger Up** | Swipe Up | Toggles special scratchpad workspace (`magic`) |
-| **4-Finger Down** | Swipe Down | Show Desktop toggle |
-| **Hotzone Left Edge Midpoint** | Pointer Dwell (250 ms) | Toggles Titan System Monitor overlay (`titan-sysmon --toggle`) |
+| **3-Finger Swipe** | Drag / Swipe | Moves active window (with Hyprland edge snapping) |
+| **3-Finger Pinch** | Pinch | Toggles window fullscreen |
+| **4-Finger Horizontal** | Swipe Left / Right | 1:1 continuous workspace stepping (`r+1` / `r-1`) |
+| **4-Finger Vertical** | Swipe Up / Down | Toggles Titan Workspace Overview (`titan-shell --workspace-hud`) |
+| **Hotzone Top-Right Corner** | Pointer Dwell (180 ms) | Toggles Control Center (`titan-quicksettings --toggle`) |
+| **Hotzone Left Edge Midpoint** | Pointer Dwell (180 ms) | Toggles Titan System Monitor overlay (`titan-sysmon --toggle`) |
+| **Hotzone Bottom-Right Corner** | Pointer Dwell (180 ms) | Opens Notification Center (`titan-quicksettings --notifications`) |
 | **Hotzone OSD Feedback** | Screen Edge / Corner | Displays radial dwell countdown ring before action fires |
 
 ---

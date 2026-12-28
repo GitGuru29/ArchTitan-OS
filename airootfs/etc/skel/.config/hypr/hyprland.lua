@@ -64,6 +64,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("bash -c 'command -v titan-theme >/dev/null && titan-theme glass --restore'")
     hl.exec_cmd("titan-hotzones")
     hl.exec_cmd("swayosd-server")
+    hl.exec_cmd("bash -c 'command -v wl-paste >/dev/null && command -v cliphist >/dev/null && wl-paste --type text --watch cliphist store'")
+    hl.exec_cmd("bash -c 'command -v wl-paste >/dev/null && command -v cliphist >/dev/null && wl-paste --type image --watch cliphist store'")
     hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
     hl.exec_cmd("xdg-user-dirs-update")
 
@@ -118,6 +120,9 @@ hl.bind("ALT + Print", hl.dsp.exec_cmd("titan-screenshot --window"))            
 superBind(mainMod .. " + Print", hl.dsp.exec_cmd("titan-screenshot --full"))       -- Super+Print: Fullscreen screenshot (one-shot)
 superBind(mainMod .. " + ALT + Print", hl.dsp.exec_cmd("titan-screenshot --window"))
 superBind(mainMod .. " + N", hl.dsp.exec_cmd("titan-quicksettings --toggle"))  -- Quick Settings & Notification Center
+superBind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd("titan-sysmon --toggle"))  -- System Monitor sidebar
+superBind(mainMod .. " + V", hl.dsp.exec_cmd("titan-spotlight --clipboard"))    -- Clipboard history
+superBind("CTRL + " .. mainMod .. " + Space", hl.dsp.exec_cmd("titan-theme next"))  -- Cycle desktop theme
 
 -- Session & Power
 superBind(mainMod .. " + Escape", hl.dsp.exec_cmd("titan-powermenu"))            -- Super+Escape: Power menu

@@ -5,7 +5,7 @@
       "title": "Apps",
       "hint": "Launch an application",
       "icon": "\uf00a",
-      "keys": "Super",
+      "keys": "Super+Space",
       "exec": "titan-spotlight --toggle"
     },
     {
@@ -89,7 +89,7 @@
         { "id": "media", "title": "Media island", "hint": "Now playing", "icon": "\uf001",
           "keys": "Super+M", "requires": "titan-media-hud", "exec": "titan-media-hud --toggle" },
         { "id": "sysmon", "title": "System monitor", "hint": "CPU, memory, GPU and thermals", "icon": "\uf080",
-          "requires": "titan-sysmon", "exec": "titan-sysmon --toggle" },
+          "keys": "Super+Shift+D", "requires": "titan-sysmon", "exec": "titan-sysmon --toggle" },
         { "id": "btop", "title": "Task manager", "hint": "btop in a terminal", "icon": "\uf120",
           "keys": "Ctrl+Shift+Esc", "requires": "btop", "exec": "titan-exec-hook kitty -e btop" }
       ]
@@ -132,8 +132,12 @@
       "hint": "Keyboard shortcuts cheat sheet",
       "icon": "\uf11c",
       "children": [
-        { "id": "sc-menu", "title": "Titan Central Menu", "hint": "Search, apps, toggles & settings", "icon": "\uf00a",
-          "keys": "Super / Super+Space / Super+/", "exec": "titan-menu --toggle" },
+        { "id": "sc-spotlight", "title": "Titan Spotlight", "hint": "Search apps, files, math & commands", "icon": "\uf002",
+          "keys": "Super+Space", "exec": "titan-spotlight --toggle" },
+        { "id": "sc-menu", "title": "Titan Central Menu", "hint": "Actions, toggles, theme & shortcut help", "icon": "\uf00a",
+          "keys": "Super+/ / Super+?", "exec": "titan-menu --toggle" },
+        { "id": "sc-overview", "title": "Workspace Overview", "hint": "Mission Control across all workspaces", "icon": "\uf2d0",
+          "keys": "Super+Tab", "exec": "titan-workspace-hud --toggle" },
         { "id": "sc-term", "title": "Terminal", "hint": "Open Kitty terminal emulator", "icon": "\uf120",
           "keys": "Super+Enter / Super+T", "exec": "titan-exec-hook kitty" },
         { "id": "sc-browser", "title": "Web Browser", "hint": "Launch default browser", "icon": "\uf268",
@@ -156,8 +160,12 @@
           "keys": "Super+\\", "exec": "titan-wallpaper-picker" },
         { "id": "sc-kill", "title": "Close Active Window", "hint": "Close currently focused window", "icon": "\uf00d",
           "keys": "Super+Q / Alt+F4", "exec": "hyprctl dispatch killactive" },
+        { "id": "sc-sysmon", "title": "System Monitor", "hint": "CPU, memory, GPU & thermal sidebar", "icon": "\uf080",
+          "keys": "Super+Shift+D", "exec": "titan-sysmon --toggle" },
+        { "id": "sc-powerprofile", "title": "Cycle Power Profile", "hint": "Power Saver, Balanced & Performance", "icon": "\uf0e7",
+          "keys": "Super+Shift+P", "exec": "titan-cycle-power" },
         { "id": "sc-float", "title": "Toggle Floating", "hint": "Toggle window float/tile", "icon": "\uf2d0",
-          "keys": "Super+Shift+Space", "exec": "hyprctl dispatch togglefloating" },
+          "keys": "Super+Shift+Space / Super+Alt+Space", "exec": "hyprctl dispatch togglefloating" },
         { "id": "sc-fs", "title": "Toggle Fullscreen", "hint": "Maximize window to fullscreen", "icon": "\uf065",
           "keys": "Super+F", "exec": "hyprctl dispatch fullscreen 0" },
         { "id": "sc-nav", "title": "Focus Navigation", "hint": "Vim keys or arrows to focus window", "icon": "\uf047",

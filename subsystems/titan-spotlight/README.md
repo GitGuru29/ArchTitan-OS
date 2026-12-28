@@ -3,7 +3,7 @@
 **macOS-style High Performance Native Spotlight Search & Launcher for ArchTitan OS**
 
 ## Overview
-`titan-spotlight` is a native C++20 / Qt6 LayerShellQt subsystem providing a hardware-accelerated, keyboard-first Spotlight search modal for **ArchTitan OS**. Inspired by macOS Spotlight and Raycast, it replaces `rofi` with instant 0ms zero-overhead invocation directly bound to the single tap of the **<kbd>Super</kbd>** key.
+`titan-spotlight` is a native C++20 / Qt6 LayerShellQt subsystem providing a hardware-accelerated, keyboard-first Spotlight search modal for **ArchTitan OS**. Inspired by macOS Spotlight and Raycast, it replaces `rofi` with instant zero-overhead invocation bound to **<kbd>Super</kbd> + <kbd>Space</kbd>**.
 
 ---
 

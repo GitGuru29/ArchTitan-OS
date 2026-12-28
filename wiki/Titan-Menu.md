@@ -6,7 +6,7 @@
 
 The **ArchTitan Central Menu & Command Palette** (`titan-menu`) is a hardware-accelerated Wayland LayerShell application providing an integrated, keyboard-first desktop hub for ArchTitan OS. It unifies application launching, wallpaper management, theme switching, system toggles, desktop overlays, settings, package updates, and interactive keyboard shortcut references.
 
-Triggered via **<kbd>Super</kbd> + <kbd>Space</kbd>**, **<kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>**, or **<kbd>Super</kbd> + <kbd>K</kbd>**.
+Triggered via **<kbd>Super</kbd> + <kbd>/</kbd>** or **<kbd>Super</kbd> + <kbd>?</kbd>**.
 
 ---
 
@@ -69,7 +69,7 @@ Items declaring a `"requires"` binary (such as `titan-theme`, `cliphist`, `hyprp
 
 | Key | Action |
 | :--- | :--- |
-| <kbd>Super</kbd> + <kbd>Space</kbd> / <kbd>Super</kbd> + <kbd>K</kbd> | Toggle Central Menu & Command Palette |
+| <kbd>Super</kbd> + <kbd>/</kbd> / <kbd>Super</kbd> + <kbd>?</kbd> | Toggle Central Menu & Command Palette |
 | <kbd>↑</kbd> / <kbd>↓</kbd> or <kbd>Ctrl+P</kbd> / <kbd>Ctrl+N</kbd> | Move row selection |
 | <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> | Cycle forward / backward |
 | <kbd>Return</kbd> / <kbd>Enter</kbd> | Activate item or drill down into subcategory |

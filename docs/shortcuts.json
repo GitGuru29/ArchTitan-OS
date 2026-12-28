@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "forbid_bare_super": true,
+  "shortcuts": [
+    {
+      "id": "spotlight",
+      "label": "Super + Space",
+      "menu_keys": "Super+Space",
+      "chords": ["SUPER+Space"],
+      "command": "titan-spotlight --toggle",
+      "menu_ids": ["apps", "sc-spotlight"],
+      "tour_step": "spotlight"
+    },
+    {
+      "id": "menu",
+      "label": "Super + /",
+      "menu_keys": "Super+/ / Super+?",
+      "chords": ["SUPER+slash", "SUPER+question"],
+      "command": "titan-menu --toggle",
+      "menu_ids": ["sc-menu"]
+    },
+    {
+      "id": "workspace_hud",
+      "label": "Super + Tab",
+      "menu_keys": "Super+Tab",
+      "chords": ["SUPER+Tab"],
+      "command": "titan-workspace-hud --toggle",
+      "menu_ids": ["windows", "sc-overview"],
+      "tour_step": "workspace"
+    },
+    {
+      "id": "quicksettings",
+      "label": "Super + N",
+      "menu_keys": "Super+N",
+      "chords": ["SUPER+N"],
+      "command": "titan-quicksettings --toggle",
+      "menu_ids": ["quicksettings", "sc-qs"],
+      "tour_step": "quicksettings"
+    },
+    {
+      "id": "sysmon",
+      "label": "Super + Shift + D",
+      "menu_keys": "Super+Shift+D",
+      "chords": ["SUPER+SHIFT+D"],
+      "command": "titan-sysmon --toggle",
+      "menu_ids": ["sysmon", "sc-sysmon"]
+    },
+    {
+      "id": "media_hud",
+      "label": "Super + M",
+      "menu_keys": "Super+M",
+      "chords": ["SUPER+M"],
+      "command": "titan-media-hud --toggle",
+      "menu_ids": ["media", "sc-media"],
+      "tour_step": "media"
+    },
+    {
+      "id": "titan_focus",
+      "label": "Super + Alt + F",
+      "chords": ["SUPER+ALT+F"],
+      "command": "titan-focus --toggle"
+    },
+    {
+      "id": "wallpaper",
+      "label": "Super + \\",
+      "menu_keys": "Super+\\",
+      "chords": ["SUPER+backslash", "SUPER+bar", "SUPER+SHIFT+backslash", "SUPER+SHIFT+bar"],
+      "command": "titan-wallpaper-picker",
+      "menu_ids": ["wallpaper", "sc-wall"]
+    },
+    {
+      "id": "clipboard",
+      "label": "Super + V",
+      "menu_keys": "Super+V",
+      "chords": ["SUPER+V"],
+      "command": "titan-spotlight --clipboard",
+      "menu_ids": ["clipboard", "sc-clip"]
+    },
+    {
+      "id": "theme_next",
+      "label": "Super + Ctrl + Space",
+      "menu_keys": "Super+Ctrl+Space",
+      "chords": ["CTRL+SUPER+Space"],
+      "command": "titan-theme next",
+      "menu_ids": ["theme-next"]
+    },
+    {
+      "id": "power_profile",
+      "label": "Super + Shift + P",
+      "menu_keys": "Super+Shift+P",
+      "chords": ["SUPER+SHIFT+P"],
+      "command": "titan-cycle-power",
+      "menu_ids": ["power-profile", "sc-powerprofile"]
+    },
+    {
+      "id": "settings",
+      "label": "Super + ,",
+      "menu_keys": "Super+,",
+      "chords": ["SUPER+comma"],
+      "command": "archtitan-settings",
+      "menu_ids": ["settings-app", "sc-settings"],
+      "tour_step": "personalization"
+    },
+    {
+      "id": "tour",
+      "label": "Super + F1",
+      "chords": ["SUPER+F1"],
+      "command": "titan-tour --force",
+      "tour_step": "completion"
+    },
+    {
+      "id": "browser",
+      "label": "Super + W",
+      "menu_keys": "Super+W / Super+B",
+      "chords": ["SUPER+W", "SUPER+B"],
+      "command": "titan-browser-launch",
+      "menu_ids": ["sc-browser"]
+    },
+    {
+      "id": "terminal",
+      "label": "Super + Return",
+      "menu_keys": "Super+Enter / Super+T",
+      "chords": ["SUPER+Return", "SUPER+KP_Enter", "SUPER+T"],
+      "command": "kitty",
+      "menu_ids": ["sc-term"]
+    },
+    {
+      "id": "file_manager",
+      "label": "Super + E",
+      "menu_keys": "Super+E",
+      "chords": ["SUPER+E"],
+      "command": "kitty -e ranger",
+      "menu_ids": ["sc-fm"]
+    },
+    {
+      "id": "pavucontrol",
+      "label": "Super + Ctrl + V",
+      "menu_keys": "Super+Ctrl+V",
+      "chords": ["CTRL+SUPER+V"],
+      "command": "pavucontrol",
+      "menu_ids": ["audio"]
+    },
+    {
+      "id": "task_manager",
+      "label": "Ctrl + Shift + Esc",
+      "menu_keys": "Ctrl+Shift+Esc",
+      "chords": ["CTRL+SHIFT+Escape"],
+      "command": "kitty -e btop",
+      "menu_ids": ["btop"]
+    },
+    {
+      "id": "screenshot_full",
+      "label": "Print / Super + Ctrl + S",
+      "menu_keys": "Print / Super+Ctrl+S",
+      "chords": ["Print", "SUPER+CTRL+S", "SUPER+Print"],
+      "command": "titan-screenshot --full",
+      "menu_ids": ["shot-full-file", "sc-fullshot"]
+    },
+    {
+      "id": "screenshot_area",
+      "label": "Super + Shift + S",
+      "chords": ["SUPER+SHIFT+S", "SHIFT+Print"],
+      "command": "titan-screenshot --area"
+    },
+    {
+      "id": "screenshot_window",
+      "label": "Alt + Print",
+      "chords": ["ALT+Print", "SUPER+ALT+Print"],
+      "command": "titan-screenshot --window"
+    },
+    {
+      "id": "powermenu",
+      "label": "Super + Esc / Ctrl + Alt + Del",
+      "menu_keys": "Super+Esc / Ctrl+Alt+Del",
+      "chords": ["SUPER+Escape", "CTRL+ALT+Delete"],
+      "command": "titan-powermenu",
+      "menu_ids": ["powermenu", "sc-power"]
+    },
+    {
+      "id": "lock",
+      "label": "Super + Alt + L / Ctrl + Alt + L",
+      "menu_keys": "Super+Alt+L / Ctrl+Alt+L",
+      "chords": ["SUPER+ALT+L", "CTRL+ALT+L"],
+      "command": "hyprlock",
+      "menu_ids": ["sc-lock"]
+    },
+    {
+      "id": "suspend",
+      "label": "Super + Alt + Shift + L",
+      "chords": ["SUPER+ALT+SHIFT+L"],
+      "command": "systemctl suspend"
+    },
+    {
+      "id": "close_window",
+      "label": "Super + Q / Alt + F4",
+      "menu_keys": "Super+Q / Alt+F4",
+      "chords": ["SUPER+Q", "SUPER+SHIFT+Q", "ALT+F4"],
+      "action": "window.close",
+      "menu_ids": ["sc-kill"]
+    },
+    {
+      "id": "float_window",
+      "label": "Super + Shift + Space / Super + Alt + Space",
+      "menu_keys": "Super+Shift+Space / Super+Alt+Space",
+      "chords": ["SUPER+SHIFT+Space", "SUPER+ALT+Space"],
+      "action": "window.float",
+      "menu_ids": ["sc-float"]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Super + F",
+      "menu_keys": "Super+F",
+      "chords": ["SUPER+F"],
+      "action": "window.fullscreen",
+      "menu_ids": ["sc-fs"]
+    },
+    {
+      "id": "maximize",
+      "label": "Super + D",
+      "chords": ["SUPER+D"],
+      "action": "window.maximize"
+    },
+    {
+      "id": "toggle_split",
+      "label": "Super + P",
+      "chords": ["SUPER+P"],
+      "action": "togglesplit"
+    },
+    {
+      "id": "scratchpad",
+      "label": "Super + S",
+      "chords": ["SUPER+S"],
+      "action": "scratchpad"
+    }
+  ]
+}
+
