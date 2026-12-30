@@ -199,12 +199,11 @@ ColumnLayout {
             MouseArea {
                 id: rowMa
                 anchors.fill: parent
+                enabled: !root.connecting && !modelData.inUse
                 hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                cursorShape: (!root.connecting && !modelData.inUse) ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onClicked: {
-                    if (modelData.inUse) {
-                        if (typeof networkCtrl !== "undefined" && networkCtrl) networkCtrl.disconnectNetwork()
-                    } else if (modelData.isProtected) {
+                    if (modelData.isProtected) {
                         root.pendingSsid = modelData.ssid
                         pwdInput.text = ""
                         pwdInput.forceActiveFocus()
@@ -236,12 +235,45 @@ ColumnLayout {
                         renderType: Text.NativeRendering
                     }
                     Text {
-                        text: modelData.inUse ? "Connected · click to disconnect"
+                        text: modelData.inUse ? "Connected"
                             : (modelData.isProtected ? (modelData.security || "Secured") : "Open")
                         font.family: TitanTheme.fontFamily
                         font.pixelSize: TitanTheme.sizeCaption
                         color: modelData.inUse ? TitanTheme.violetBright : TitanTheme.textMuted
                         renderType: Text.NativeRendering
+                    }
+                }
+
+                Rectangle {
+                    visible: !!modelData.inUse
+                    Layout.preferredWidth: disconnectLbl.implicitWidth + 16
+                    Layout.preferredHeight: 24
+                    radius: 7
+                    color: disconnectMa.containsMouse ? TitanTheme.dangerRim : TitanTheme.dangerFill
+                    border.width: 1
+                    border.color: TitanTheme.dangerRim
+
+                    Text {
+                        id: disconnectLbl
+                        anchors.centerIn: parent
+                        text: "Disconnect"
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: TitanTheme.sizeSmall
+                        font.weight: Font.Medium
+                        color: TitanTheme.danger
+                        renderType: Text.NativeRendering
+                    }
+
+                    MouseArea {
+                        id: disconnectMa
+                        anchors.fill: parent
+                        enabled: !root.connecting
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (typeof networkCtrl !== "undefined" && networkCtrl)
+                                networkCtrl.disconnectNetwork()
+                        }
                     }
                 }
 

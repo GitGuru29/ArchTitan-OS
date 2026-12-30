@@ -21,7 +21,9 @@ int main(int argc, char *argv[])
     qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 
     // Fast-path CLI IPC dispatch:
-    if (argc > 1) {
+    if (argc == 1) {
+        if (IpcServer::sendCommand(QStringLiteral("TOGGLE"))) return 0;
+    } else {
         QString first = QString::fromUtf8(argv[1]).trimmed().toLower();
         if (first == QStringLiteral("-t") || first == QStringLiteral("--toggle") || first == QStringLiteral("toggle")) {
             if (IpcServer::sendCommand(QStringLiteral("TOGGLE"))) return 0;
@@ -104,7 +106,11 @@ int main(int argc, char *argv[])
 
     IpcServer ipc;
     if (!ipc.startServer()) {
-        std::cerr << "[titan-powermenu] Note: Another instance may be active.\n";
+        if (!startHidden) {
+            IpcServer::sendCommand(parser.isSet(showOption) ? QStringLiteral("SHOW")
+                                                            : QStringLiteral("TOGGLE"));
+        }
+        return 0;
     }
 
     QQmlApplicationEngine engine;

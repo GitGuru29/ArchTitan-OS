@@ -3,6 +3,7 @@
 #include <QDebug>
 #include <QPointer>
 #include <algorithm>
+#include <memory>
 
 // Both network names and connection profiles can contain escaped colons.
 static QStringList nmcliFields(const QString &line)
@@ -203,6 +204,11 @@ void NetworkController::parseWifiList(const QString &output)
     emit wifiListChanged();
 }
 
+static QString tempConnectionName(const QString &ssid)
+{
+    return ssid + QStringLiteral(".__archtitan_tmp");
+}
+
 void NetworkController::connectToNetwork(const QString &ssid, const QString &password)
 {
     if (m_isConnecting || ssid.isEmpty())
@@ -213,49 +219,167 @@ void NetworkController::connectToNetwork(const QString &ssid, const QString &pas
     emit isConnectingChanged();
     emit statusMessageChanged();
 
-    // If password was provided, delete any stale or conflicting profile for this SSID
-    // so NetworkManager does not fail with cached/stale secrets or duplicate profile errors.
-    if (!password.isEmpty()) {
-        QProcess delProc;
-        delProc.start("nmcli", {"connection", "delete", "id", ssid});
-        delProc.waitForFinished(1000);
+    // No password supplied: connect using any open/saved profile as-is.
+    if (password.isEmpty()) {
+        runWifiConnect(ssid, password, {}, {});
+        return;
     }
 
-    auto *proc = new QProcess(this);
-    proc->closeWriteChannel(); // Ensure stdin is closed so nmcli cannot block on interactive prompts
+    // Check existing NetworkManager profiles asynchronously before changing anything.
+    // Deleting an existing profile up-front blocks the UI thread and destroys a
+    // working saved profile if the new password fails or contains a typo.
+    auto *probe = new QProcess(this);
+    probe->setStandardInputFile(QProcess::nullDevice());
+    auto probeDone = std::make_shared<bool>(false);
+    auto *probeTimeout = new QTimer(probe);
+    probeTimeout->setSingleShot(true);
 
-    QPointer<QProcess> safeProc(proc);
-    QTimer::singleShot(25000, this, [this, safeProc, ssid]() {
-        if (safeProc && safeProc->state() != QProcess::NotRunning) {
-            safeProc->kill();
-            m_isConnecting = false;
-            m_statusMessage = QStringLiteral("Connection timed out");
-            emit isConnectingChanged();
-            emit statusMessageChanged();
-            emit connectionResult(false, m_statusMessage);
+    QPointer<NetworkController> self(this);
+    auto finishProbe = [self, probe, probeTimeout, probeDone, ssid, password](bool ok) {
+        if (*probeDone)
+            return;
+        *probeDone = true;
+        probeTimeout->stop();
+
+        QStringList oldUuids;
+        QStringList staleTmpUuids;
+        const QString tmpName = tempConnectionName(ssid);
+        if (ok) {
+            const QString out = QString::fromUtf8(probe->readAllStandardOutput());
+            for (const QString &line : out.split('\n', Qt::SkipEmptyParts)) {
+                const QStringList fields = nmcliFields(line);
+                if (fields.size() < 2)
+                    continue;
+                const QString uuid = fields[0].trimmed();
+                const QString name = fields[1];
+                if (uuid.isEmpty())
+                    continue;
+                if (name == ssid)
+                    oldUuids.append(uuid);
+                else if (name == tmpName)
+                    staleTmpUuids.append(uuid);
+            }
         }
+        probe->deleteLater();
+        if (!self)
+            return;
+
+        auto launchConnect = [self, ssid, password, tmpName, oldUuids]() {
+            if (!self)
+                return;
+            if (oldUuids.isEmpty())
+                self->runWifiConnect(ssid, password, {}, {});
+            else
+                self->runWifiConnect(ssid, password, tmpName, oldUuids);
+        };
+
+        if (staleTmpUuids.isEmpty()) {
+            launchConnect();
+            return;
+        }
+
+        // Remove leftover temporary profiles from a prior interrupted attempt asynchronously.
+        auto *cleanProc = new QProcess(self);
+        cleanProc->setStandardInputFile(QProcess::nullDevice());
+        connect(cleanProc, &QProcess::finished, self, [cleanProc, launchConnect](int, QProcess::ExitStatus) {
+            cleanProc->deleteLater();
+            launchConnect();
+        });
+        connect(cleanProc, &QProcess::errorOccurred, self, [cleanProc, launchConnect](QProcess::ProcessError err) {
+            if (err == QProcess::FailedToStart) {
+                cleanProc->deleteLater();
+                launchConnect();
+            }
+        });
+        QStringList cleanArgs{"connection", "delete", "uuid"};
+        cleanArgs.append(staleTmpUuids);
+        cleanProc->start(QStringLiteral("nmcli"), cleanArgs);
+    };
+
+    connect(probeTimeout, &QTimer::timeout, probe, [probe, finishProbe]() {
+        probe->kill();
+        finishProbe(false);
+    });
+    connect(probe, &QProcess::finished, this, [finishProbe](int code, QProcess::ExitStatus status) {
+        finishProbe(status == QProcess::NormalExit && code == 0);
+    });
+    connect(probe, &QProcess::errorOccurred, this, [finishProbe](QProcess::ProcessError err) {
+        if (err == QProcess::FailedToStart)
+            finishProbe(false);
+    });
+    probeTimeout->start(5000);
+    probe->start(QStringLiteral("nmcli"), {"-t", "-f", "UUID,NAME", "connection", "show"});
+}
+
+void NetworkController::runWifiConnect(const QString &ssid, const QString &password,
+                                       const QString &tempName, const QStringList &oldUuids)
+{
+    auto *proc = new QProcess(this);
+    proc->setStandardInputFile(QProcess::nullDevice());
+    auto done = std::make_shared<bool>(false);
+    auto *timeoutTimer = new QTimer(proc);
+    timeoutTimer->setSingleShot(true);
+
+    QPointer<NetworkController> self(this);
+    connect(timeoutTimer, &QTimer::timeout, proc, [self, proc, done, ssid, tempName]() {
+        if (*done)
+            return;
+        *done = true;
+        proc->kill();
+        proc->deleteLater();
+        if (!tempName.isEmpty())
+            QProcess::startDetached(QStringLiteral("nmcli"), {"connection", "delete", "id", tempName});
+        if (!self)
+            return;
+        self->m_isConnecting = false;
+        self->m_statusMessage = QStringLiteral("Connection timed out");
+        emit self->isConnectingChanged();
+        emit self->statusMessageChanged();
+        emit self->connectionResult(false, self->m_statusMessage);
     });
 
-    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc, ssid](int exitCode, QProcess::ExitStatus) {
-        m_isConnecting = false;
-        emit isConnectingChanged();
+    auto handleFinish = [self, proc, timeoutTimer, done, ssid, tempName, oldUuids](int exitCode, QProcess::ExitStatus status) {
+        if (*done)
+            return;
+        *done = true;
+        timeoutTimer->stop();
 
-        if (exitCode == 0) {
-            m_statusMessage = QStringLiteral("Connected to %1").arg(ssid);
-            emit statusMessageChanged();
-            emit connectionResult(true, m_statusMessage);
-            m_statusQuery.cancel();
-            refresh();
-        } else {
-            QString err = QString::fromUtf8(proc->readAllStandardError()).trimmed();
-            if (err.isEmpty())
-                err = QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
-            m_statusMessage = err.isEmpty() ? QStringLiteral("Failed to connect to %1").arg(ssid) : err;
-            emit statusMessageChanged();
-            emit connectionResult(false, m_statusMessage);
-        }
+        const bool ok = (status == QProcess::NormalExit && exitCode == 0);
+        const QString stderrStr = QString::fromUtf8(proc->readAllStandardError()).trimmed();
+        const QString stdoutStr = QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
         proc->deleteLater();
+
+        if (!self)
+            return;
+
+        if (ok) {
+            if (!tempName.isEmpty() && !oldUuids.isEmpty()) {
+                self->finalizeTempProfile(ssid, tempName, oldUuids);
+                return;
+            }
+            self->m_isConnecting = false;
+            emit self->isConnectingChanged();
+            self->m_statusMessage = QStringLiteral("Connected to %1").arg(ssid);
+            emit self->statusMessageChanged();
+            emit self->connectionResult(true, self->m_statusMessage);
+            self->m_statusQuery.cancel();
+            self->refresh();
+        } else {
+            if (!tempName.isEmpty())
+                QProcess::startDetached(QStringLiteral("nmcli"), {"connection", "delete", "id", tempName});
+            self->m_isConnecting = false;
+            emit self->isConnectingChanged();
+            const QString err = !stderrStr.isEmpty() ? stderrStr : stdoutStr;
+            self->m_statusMessage = err.isEmpty() ? QStringLiteral("Failed to connect to %1").arg(ssid) : err;
+            emit self->statusMessageChanged();
+            emit self->connectionResult(false, self->m_statusMessage);
+        }
+    };
+
+    connect(proc, &QProcess::finished, this, handleFinish);
+    connect(proc, &QProcess::errorOccurred, this, [handleFinish](QProcess::ProcessError err) {
+        if (err == QProcess::FailedToStart)
+            handleFinish(-1, QProcess::CrashExit);
     });
 
     QStringList args;
@@ -263,7 +387,58 @@ void NetworkController::connectToNetwork(const QString &ssid, const QString &pas
     if (!password.isEmpty()) {
         args << "password" << password;
     }
-    proc->start("nmcli", args);
+    if (!tempName.isEmpty()) {
+        args << "name" << tempName;
+    }
+    timeoutTimer->start(25000);
+    proc->start(QStringLiteral("nmcli"), args);
+}
+
+void NetworkController::finalizeTempProfile(const QString &ssid, const QString &tempName,
+                                            const QStringList &oldUuids)
+{
+    QPointer<NetworkController> self(this);
+    auto *delProc = new QProcess(this);
+    delProc->setStandardInputFile(QProcess::nullDevice());
+
+    auto renameAndFinish = [self, ssid, tempName]() {
+        if (!self)
+            return;
+        auto *modProc = new QProcess(self);
+        modProc->setStandardInputFile(QProcess::nullDevice());
+        auto complete = [self, modProc, ssid]() {
+            modProc->deleteLater();
+            if (!self)
+                return;
+            self->m_isConnecting = false;
+            emit self->isConnectingChanged();
+            self->m_statusMessage = QStringLiteral("Connected to %1").arg(ssid);
+            emit self->statusMessageChanged();
+            emit self->connectionResult(true, self->m_statusMessage);
+            self->m_statusQuery.cancel();
+            self->refresh();
+        };
+        connect(modProc, &QProcess::finished, self, [complete](int, QProcess::ExitStatus) { complete(); });
+        connect(modProc, &QProcess::errorOccurred, self, [complete](QProcess::ProcessError err) {
+            if (err == QProcess::FailedToStart) complete();
+        });
+        modProc->start(QStringLiteral("nmcli"), {"connection", "modify", "id", tempName, "connection.id", ssid});
+    };
+
+    connect(delProc, &QProcess::finished, this, [delProc, renameAndFinish](int, QProcess::ExitStatus) {
+        delProc->deleteLater();
+        renameAndFinish();
+    });
+    connect(delProc, &QProcess::errorOccurred, this, [delProc, renameAndFinish](QProcess::ProcessError err) {
+        if (err == QProcess::FailedToStart) {
+            delProc->deleteLater();
+            renameAndFinish();
+        }
+    });
+
+    QStringList delArgs{"connection", "delete", "uuid"};
+    delArgs.append(oldUuids);
+    delProc->start(QStringLiteral("nmcli"), delArgs);
 }
 
 void NetworkController::disconnectNetwork()
