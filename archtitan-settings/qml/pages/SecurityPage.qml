@@ -26,6 +26,23 @@ ScrollView {
     property color accent:   TitanTheme.accent
     property color green:    TitanTheme.success
     property color red:      TitanTheme.danger
+    property string toastText: ""
+    property bool toastIsError: false
+
+    Timer {
+        id: toastTimer
+        interval: 4000
+        onTriggered: root.toastText = ""
+    }
+
+    Connections {
+        target: SecurityManager
+        function onActionMessage(ok, message) {
+            root.toastText = message
+            root.toastIsError = !ok
+            toastTimer.restart()
+        }
+    }
 
     ColumnLayout {
         width: root.availableWidth
@@ -106,7 +123,7 @@ ScrollView {
                     Row {
                         spacing: 2
                         Text {
-                            text: "2"
+                            text: SecurityManager.checking ? "…" : SecurityManager.activeFeatureCount.toString()
                             font { pixelSize: 22; family: "Inter" }
                             font.weight: Font.Bold
                             color: root.textHigh
@@ -141,10 +158,14 @@ ScrollView {
                     }
 
                     Text {
-                        text: "2 running"
+                        text: !SecurityManager.sandboxAvailable
+                              ? "Unavailable"
+                              : (SecurityManager.runningSandboxCount > 0
+                                 ? (SecurityManager.runningSandboxCount + " active")
+                                 : (SecurityManager.policyCount + " policies"))
                         font { pixelSize: 20; family: "Inter" }
                         font.weight: Font.Bold
-                        color: root.green
+                        color: SecurityManager.sandboxAvailable ? root.green : root.red
                     }
                 }
 
@@ -166,10 +187,10 @@ ScrollView {
                     }
 
                     Text {
-                        text: "Inactive"
+                        text: SecurityManager.diskEncryptionEnabled ? "Active (LUKS)" : "Inactive"
                         font { pixelSize: 20; family: "Inter" }
                         font.weight: Font.Bold
-                        color: root.red
+                        color: SecurityManager.diskEncryptionEnabled ? root.green : root.red
                     }
                 }
             }
@@ -218,7 +239,7 @@ ScrollView {
                                 color: root.textHigh
                             }
                             Text {
-                                text: "Lock when idle using swaylock"
+                                text: "Lock when idle via hypridle"
                                 font { pixelSize: 12; family: "Inter" }
                                 color: root.textSub
                             }
@@ -427,7 +448,7 @@ ScrollView {
                             MouseArea {
                                 id: lockArea
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: Qt.openUrlExternally("exec:swaylock")
+                                onClicked: SecurityManager.lockNow()
                             }
                         }
 
@@ -449,7 +470,7 @@ ScrollView {
                             MouseArea {
                                 id: pwdArea
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: Qt.openUrlExternally("exec:passwd")
+                                onClicked: SecurityManager.launchChangePassword()
                             }
                         }
                     }
@@ -468,20 +489,35 @@ ScrollView {
                     Layout.fillWidth: true
                     spacing: 12
 
-                    Text {
-                        text: "SECURITY FEATURES"
-                        font { pixelSize: 10; family: "Inter" }
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 1.2
-                        color: root.textSub
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: "SECURITY FEATURES"
+                            font { pixelSize: 10; family: "Inter" }
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 1.2
+                            color: root.textSub
+                            Layout.fillWidth: true
+                        }
+                        TitanButton {
+                            text: SecurityManager.checking ? "Scanning…" : "Rescan"
+                            variant: "ghost"
+                            enabled: !SecurityManager.checking
+                            onClicked: SecurityManager.refresh()
+                        }
                     }
 
                     Repeater {
                         model: [
-                            { label: "Titan sandbox",      enabled: true  },
-                            { label: "Secure boot",         enabled: false },
-                            { label: "Disk encryption",     enabled: false },
-                            { label: "Firewall (nftables)", enabled: true  }
+                            { label: "Titan sandbox",       enabled: SecurityManager.sandboxAvailable      },
+                            { label: "Secure Boot",         enabled: SecurityManager.secureBootEnabled     },
+                            { label: "Disk encryption",     enabled: SecurityManager.diskEncryptionEnabled },
+                            {
+                                label: SecurityManager.firewallBackend !== ""
+                                       ? ("Firewall (" + SecurityManager.firewallBackend + ")")
+                                       : "Firewall",
+                                enabled: SecurityManager.firewallActive
+                            }
                         ]
                         delegate: RowLayout {
                             Layout.fillWidth: true
@@ -496,7 +532,7 @@ ScrollView {
 
                             Rectangle {
                                 height: 24; width: badgeText.implicitWidth + 20; radius: 6
-                                color: modelData.enabled 
+                                color: modelData.enabled
                                        ? Qt.rgba(TitanTheme.success.r, TitanTheme.success.g, TitanTheme.success.b, 0.15)
                                        : Qt.rgba(TitanTheme.danger.r, TitanTheme.danger.g, TitanTheme.danger.b, 0.15)
 
@@ -513,13 +549,13 @@ ScrollView {
                     }
                 }
 
-                // SANDBOX CONTAINERS
+                // SANDBOX POLICIES & ACTIVE SANDBOXES
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 12
 
                     Text {
-                        text: "SANDBOX CONTAINERS"
+                        text: SecurityManager.runningSandboxCount > 0 ? "ACTIVE SANDBOXES" : "SANDBOX POLICIES"
                         font { pixelSize: 10; family: "Inter" }
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
@@ -527,30 +563,48 @@ ScrollView {
                     }
 
                     Repeater {
-                        model: ["titan-browser", "titan-media"]
+                        model: SecurityManager.runningSandboxCount > 0
+                               ? SecurityManager.runningSandboxes
+                               : SecurityManager.sandboxPolicies
                         delegate: RowLayout {
                             Layout.fillWidth: true
                             height: 28
 
                             Text {
-                                text: modelData
+                                text: SecurityManager.runningSandboxCount > 0
+                                      ? modelData
+                                      : (modelData.name + ".toml")
                                 font { pixelSize: 13; family: "Monospace" }
                                 color: root.textHigh
                                 Layout.fillWidth: true
+                                elide: Text.ElideRight
                             }
 
                             Text {
-                                text: "Running"
+                                text: SecurityManager.runningSandboxCount > 0
+                                      ? "Running"
+                                      : modelData.network
                                 font { pixelSize: 12; family: "Inter" }
                                 font.weight: Font.Medium
-                                color: root.green
+                                color: SecurityManager.runningSandboxCount > 0
+                                       ? root.green
+                                       : (modelData.network === "Offline" ? root.accent : root.textSub)
                             }
                         }
                     }
 
+                    Text {
+                        visible: SecurityManager.runningSandboxCount === 0 && SecurityManager.policyCount === 0
+                        text: "No sandbox policies found in /etc/titan-sandbox/policies"
+                        font { pixelSize: 12; family: "Inter" }
+                        color: root.textSub
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+
                     Item { height: 4 }
 
-                    // Open sandbox shell button
+                    // Inspect sandbox policies button
                     Rectangle {
                         Layout.fillWidth: true; height: 44; radius: 8
                         color: shellArea.containsMouse ? TitanTheme.accentSoft : TitanTheme.accentSofter
@@ -559,7 +613,7 @@ ScrollView {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "Open sandbox shell"
+                            text: "Inspect sandbox policies"
                             font { pixelSize: 13; family: "Inter" }
                             font.weight: Font.Medium
                             color: root.accent
@@ -568,8 +622,17 @@ ScrollView {
                         MouseArea {
                             id: shellArea
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: Qt.openUrlExternally("exec:kitty -e machinectl shell titan-browser")
+                            onClicked: SecurityManager.launchSandboxInspector()
                         }
+                    }
+
+                    Text {
+                        visible: root.toastText !== ""
+                        text: root.toastText
+                        font { pixelSize: 12; family: "Inter"; weight: Font.Medium }
+                        color: root.toastIsError ? root.red : root.green
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
                     }
                 }
             }

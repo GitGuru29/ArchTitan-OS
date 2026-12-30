@@ -193,6 +193,53 @@ void DriversManager::applyRecommended(bool withAur) {
     runPrivilegedCommand(args, QStringLiteral("Applying recommended driver packages & stability quirks"));
 }
 
+QVariantMap DriversManager::buildRecommendedPlan(bool withAur) const {
+    QStringList repoPkgs;
+    QStringList aurPkgs;
+    QStringList quirks;
+    QStringList units;
+
+    for (const QVariant &v : m_devices) {
+        const QVariantMap item = v.toMap();
+        const QString status = item.value(QStringLiteral("status")).toString();
+        if (status == QStringLiteral("healthy") || status == QStringLiteral("dkms_active")) {
+            continue;
+        }
+        const QString missingRepo = item.value(QStringLiteral("missingRepoText")).toString();
+        if (!missingRepo.isEmpty()) {
+            for (const QString &pkg : missingRepo.split(QStringLiteral(", "), Qt::SkipEmptyParts)) {
+                if (!repoPkgs.contains(pkg)) repoPkgs.append(pkg);
+            }
+        }
+        if (withAur) {
+            const QString aurPkg = item.value(QStringLiteral("aurDkmsPackage")).toString();
+            const bool aurInstalled = item.value(QStringLiteral("aurDkmsInstalled")).toBool();
+            if (!aurPkg.isEmpty() && !aurInstalled && !aurPkgs.contains(aurPkg)) {
+                aurPkgs.append(aurPkg);
+            }
+        }
+        if (item.value(QStringLiteral("hasQuirk")).toBool() && !item.value(QStringLiteral("quirkApplied")).toBool()) {
+            const QString qFile = item.value(QStringLiteral("quirkFile")).toString();
+            if (!qFile.isEmpty() && !quirks.contains(qFile)) quirks.append(qFile);
+        }
+        const QString enUnits = item.value(QStringLiteral("systemdEnableText")).toString();
+        if (!enUnits.isEmpty()) {
+            for (const QString &u : enUnits.split(QStringLiteral(", "), Qt::SkipEmptyParts)) {
+                if (!units.contains(u)) units.append(u);
+            }
+        }
+    }
+
+    QVariantMap plan;
+    plan.insert(QStringLiteral("repoPackages"), repoPkgs);
+    plan.insert(QStringLiteral("aurPackages"), aurPkgs);
+    plan.insert(QStringLiteral("quirks"), quirks);
+    plan.insert(QStringLiteral("units"), units);
+    plan.insert(QStringLiteral("hasActions"),
+                !repoPkgs.isEmpty() || !aurPkgs.isEmpty() || !quirks.isEmpty() || !units.isEmpty());
+    return plan;
+}
+
 void DriversManager::switchDriver(const QString &selector, const QString &mode) {
     const QStringList args = {
         QStringLiteral("switch"),

@@ -18,6 +18,7 @@
 #include "audiobackend.h"
 #include "wallpapermanager.h"
 #include "driversmanager.h"
+#include "securitymanager.h"
 
 int main(int argc, char *argv[]) {
     // ── Enable Wayland Alpha/Transparency ────────────────────────
@@ -59,6 +60,7 @@ int main(int argc, char *argv[]) {
     AudioBackend    audioBackend;
     WallpaperManager wallpaperManager;
     DriversManager  driversManager;
+    SecurityManager securityManager;
 
     engine.rootContext()->setContextProperty("SettingsBackend",   &settingsBackend);
     engine.rootContext()->setContextProperty("SystemInfo",        &systemInfo);
@@ -67,6 +69,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("AudioBackend",      &audioBackend);
     engine.rootContext()->setContextProperty("WallpaperManager",  &wallpaperManager);
     engine.rootContext()->setContextProperty("DriversManager",    &driversManager);
+    engine.rootContext()->setContextProperty("SecurityManager",   &securityManager);
 
     // ── QML URL: filesystem (dev) or embedded resource ────────────
     using namespace Qt::StringLiterals;

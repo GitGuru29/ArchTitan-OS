@@ -21,6 +21,19 @@ ScrollView {
 
     property string toastText: ""
     property bool toastIsError: false
+    property bool showApplyReview: false
+    property bool confirmWithAur: false
+    property var pendingPlan: ({
+        repoPackages: [],
+        aurPackages: [],
+        quirks: [],
+        units: [],
+        hasActions: false
+    })
+
+    function refreshApplyPlan() {
+        pendingPlan = DriversManager.buildRecommendedPlan(confirmWithAur)
+    }
 
     function showToast(msg, isErr) {
         toastText = msg
@@ -105,7 +118,110 @@ ScrollView {
                 text: DriversManager.busy ? "Applying..." : "Fix & Apply All"
                 variant: "primary"
                 enabled: !DriversManager.busy && DriversManager.attentionCount > 0
-                onClicked: DriversManager.applyRecommended(true)
+                onClicked: {
+                    root.refreshApplyPlan()
+                    root.showApplyReview = true
+                }
+            }
+        }
+
+        Item { Layout.preferredHeight: 14; visible: root.showApplyReview }
+
+        // ── Review & Confirm Driver Changes Card ──────────────────
+        SettingsCard {
+            visible: root.showApplyReview
+            Layout.fillWidth: true
+            Layout.leftMargin: 24
+            Layout.rightMargin: 24
+            title: "Review Recommended Changes"
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                Text {
+                    text: root.pendingPlan.repoPackages && root.pendingPlan.repoPackages.length > 0
+                          ? ("Official repo packages: " + root.pendingPlan.repoPackages.join(", "))
+                          : "Official repo packages: None missing"
+                    font { pixelSize: 12; family: TitanTheme.fontFamily }
+                    color: TitanTheme.textMid
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    visible: root.pendingPlan.quirks && root.pendingPlan.quirks.length > 0
+                    text: "Modprobe quirks: " + (root.pendingPlan.quirks ? root.pendingPlan.quirks.join(", ") : "")
+                    font { pixelSize: 12; family: TitanTheme.monoFamily }
+                    color: TitanTheme.textMid
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    visible: root.pendingPlan.units && root.pendingPlan.units.length > 0
+                    text: "Systemd services: " + (root.pendingPlan.units ? root.pendingPlan.units.join(", ") : "")
+                    font { pixelSize: 12; family: TitanTheme.monoFamily }
+                    color: TitanTheme.textMid
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text {
+                            text: "Include community AUR DKMS drivers (opt-in)"
+                            font { pixelSize: 12; family: TitanTheme.fontFamily; weight: Font.Medium }
+                            color: TitanTheme.textHigh
+                        }
+                        Text {
+                            text: root.confirmWithAur
+                                  ? ((root.pendingPlan.aurPackages && root.pendingPlan.aurPackages.length > 0)
+                                     ? ("AUR packages: " + root.pendingPlan.aurPackages.join(", "))
+                                     : "No uninstalled AUR DKMS packages pending")
+                                  : "Disabled by default — only official repo packages and quirks will apply."
+                            font { pixelSize: 11; family: TitanTheme.fontFamily }
+                            color: TitanTheme.textLow
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    TitanSwitch {
+                        checked: root.confirmWithAur
+                        enabled: !DriversManager.busy
+                        onToggled: {
+                            root.confirmWithAur = checked
+                            root.refreshApplyPlan()
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Item { Layout.fillWidth: true }
+                    TitanButton {
+                        text: "Cancel"
+                        variant: "secondary"
+                        enabled: !DriversManager.busy
+                        onClicked: root.showApplyReview = false
+                    }
+                    TitanButton {
+                        text: "Confirm & Apply"
+                        variant: "primary"
+                        enabled: !DriversManager.busy && !!root.pendingPlan.hasActions
+                        onClicked: {
+                            root.showApplyReview = false
+                            DriversManager.applyRecommended(root.confirmWithAur)
+                        }
+                    }
+                }
             }
         }
 
