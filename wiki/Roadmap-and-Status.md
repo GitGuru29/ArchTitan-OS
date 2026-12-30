@@ -31,7 +31,7 @@ This page tracks the current implementation state of **ArchTitan OS** components
 | **Titan Media HUD & Power Menu** | @GitGuru29 (Lead) | Desktop Overlay | 🟢 **Shipped** | Dynamic Island overlay, Waybar center capsule, GPU/context HUD & Power Menu (`subsystems/titan-media-hud/`, `subsystems/titan-powermenu/`) |
 | **ArchTitan Guard (`archtitan-guard`)** | @GitGuru29 (Lead) | Integrity | 🟢 **Shipped** | Hardened SDDM/display-manager & pacman integrity protection (`subsystems/archtitan-guard/`) |
 | **Calamares Installer** | @GitGuru29 (Lead) | Installation | 🟢 **Shipped** | Calamares graphical installer with `launch-installer`, Fish default `userShell`, and `power-profiles-daemon` enablement |
-| **BTRFS Snapshot Hook** | @GitGuru29 (Lead) | System Recovery | 🟢 **Shipped** | Automatic pacman pre-update BTRFS snapshots with GRUB rollback entries |
+| **BTRFS Snapshot Hook** | @GitGuru29 (Lead) | System Recovery | 🟡 **Planned** | Design spec (`docs/BTRFS_SNAPSHOT_HOOK_PLAN.md`); default installs currently use `ext4` |
 | **Titan Browser (`titan-browser`)** | @GitGuru29 (Lead) | Browser | 🟡 **Under Modification** | Legacy Qt6 WebEngine build archived at `archive/titan-browser`; smart fallback via `titan-browser-launch`; next-gen browser in development |
 | **Auto GPU Switcher** | @GitGuru29 (Lead) | Performance | 🟡 **In Development** | Dynamic iGPU/dGPU offloading (`subsystems/auto-gpu-switcher/`) |
 | **TITAN AI** | @Kaveesha23dil | Intelligence | 🟡 **In Development** | Unified C++ developer AI assistant (`subsystems/titan-ai/`) |
@@ -61,7 +61,7 @@ timeline
         Titan Hotzones : 7 pointer dwell zones with LayerShell OSD
         Wallpaper Picker & TAW : Gallery + OKLab perceptual wallpaper adaptation
         Boot Ceremony & Splash : "Rise, Titan." 10-orb first-boot ceremony
-        BTRFS Snapshot Hook : Automated pre-pacman snapshots & GRUB rollback
+        ArchTitan Guard : Display manager & pacman integrity protection
     section Milestone 1.2 (Shipped)
         Titan Package Manager (C++20) : Native C++20 tpac / tpac-tui, signed .tpkg repo & wallpaper packs
         TDL 3.0 Unified UI : Obsidian-Indigo Liquid Glass across native Qt6 + GTK3/GTK4/Qt6/Qt5 apps
@@ -84,7 +84,7 @@ timeline
 ## Detailed Milestone Summary
 
 - **Milestone 1.0 — Core Foundation (Shipped):** Bootable UEFI ArchTitan ISO, Hyprland + Waybar, THM background daemon, TitanFetch, ArchTitan Settings, Titan Media HUD, and Calamares.
-- **Milestone 1.1 — Interaction Layer & Visual Polish (Shipped):** `titan-sysmon`, `titan-menu`, `titan-spotlight`, `titan-tour`, `titan-hotzones`, `titan-wallpaper-picker`, `titan-adaptive-wallpaper`, "Rise, Titan." Plymouth boot ceremony, and BTRFS snapshots.
+- **Milestone 1.1 — Interaction Layer & Visual Polish (Shipped):** `titan-sysmon`, `titan-menu`, `titan-spotlight`, `titan-tour`, `titan-hotzones`, `titan-wallpaper-picker`, `titan-adaptive-wallpaper`, and the "Rise, Titan." Plymouth boot ceremony.
 - **Milestone 1.2 — Ecosystem Updates, TDL 3.0 Unified UI & Security (Shipped):**
   - **TDL 3.0 Unified UI:** Obsidian-Indigo Liquid Glass flagship palette (`#8555F5` Electric Violet + `#00D2FF` Laser Cyan), C++ precomputed `ThemeBackend` tokens, `TitanWindowChrome`, de-shadowed `titan-shell` / Control Center, unified `archtitan-settings`, and zero-RAM-overhead GTK3 (`adw-gtk-theme`) / GTK4 / Qt6 (`qt6ct`) / Qt5 (`qt5ct`) theming via `titan-theme`.
   - **Native C++20 Titan Package Manager (`tpac` / `tpac-tui`)** with zero Python runtime dependencies, signed `.tpkg` manifests, optional curated wallpaper packs, and unified `update` workflow.

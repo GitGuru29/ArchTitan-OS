@@ -4,7 +4,7 @@
 
 # Installation Guide
 
-ArchTitan OS ships as a UEFI-only live ISO. Installation uses **Calamares** — a graphical installer preconfigured for ArchTitan branding, BTRFS/ext4 partitioning, Fish default user shell, and desktop services.
+ArchTitan OS ships as a UEFI-only live ISO. Installation uses **Calamares** — a graphical installer preconfigured for ArchTitan branding, `ext4` default partitioning (with manual partitioning options), Fish default user shell, and desktop services.
 
 ---
 
@@ -53,7 +53,7 @@ Use [Balena Etcher](https://etcher.balena.io/) or [Rufus](https://rufus.ie/) in 
 | **Welcome** | ArchTitan branding, language selection |
 | **Location** | Timezone, locale, keyboard |
 | **Keyboard** | Layout confirmation |
-| **Partitions** | Manual or guided partitioning (BTRFS supported with `@` subvolumes) |
+| **Partitions** | Guided (`ext4` default per `partition.conf`) or manual partitioning |
 | **Users** | Create username, password, hostname (default login shell: `/usr/bin/fish`; switchable anytime via `chsh`) |
 | **Summary** | Review before install |
 | **Install** | Copy squashfs, enable `power-profiles-daemon` & core services, configure bootloader and `mkinitcpio` |
@@ -131,8 +131,8 @@ Hyprland automatically detects virtualized environments and applies `AQ_NO_MODIF
 
 | Use case | Suggested layout |
 | :--- | :--- |
-| **Simple desktop** | 512 MB EFI + rest ext4 on `/` |
-| **Snapshot-friendly** | 512 MB EFI + BTRFS subvolumes (`@`, `@home`, `@snapshots`) |
+| **Default desktop** | 512 MB EFI + rest `ext4` on `/` |
+| **Custom Btrfs (manual)** | 512 MB EFI + Btrfs partition (automated `pacman` / `grub-btrfs` hooks are not preinstalled) |
 | **Dual boot** | Shrink Windows partition first; leave EFI entry intact |
 
 Calamares `partition.conf` in `airootfs/etc/calamares/modules/` defines ArchTitan defaults.
