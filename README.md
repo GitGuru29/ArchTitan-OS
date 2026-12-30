@@ -275,6 +275,8 @@ mindmap
 | <kbd>Super</kbd> + <kbd>F1</kbd> | Virtual Tour | Launches interactive onboarding tour (`titan-tour --force`) |
 | <kbd>Super</kbd> + <kbd>N</kbd> | Control Center | Opens Titan Quick Settings & Titan Pulse (`titan-quicksettings --toggle`) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> | System Monitor | Toggles Titan System Monitor sidebar (`titan-sysmon --toggle`) |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd> | THM Quick View | Opens Titan Hardware Manager live status & scan in Kitty |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | THM Top Processes | Opens live `titan-hwm top 15` view in Kitty |
 | <kbd>Super</kbd> + <kbd>M</kbd> | Media HUD | Toggles Dynamic Island media overlay (`titan-media-hud --toggle`) |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | TitanFocus | Toggles advisory focus pill (`titan-focus --toggle`) |
 | <kbd>Super</kbd> + <kbd>\\</kbd> | Wallpaper Picker | Opens grid-based wallpaper selector (`titan-wallpaper-picker`) |
@@ -295,7 +297,7 @@ mindmap
 | <kbd>Super</kbd> + <kbd>Q</kbd> | Close Window | Closes active window |
 | <kbd>Super</kbd> + <kbd>F</kbd> / <kbd>Super</kbd> + <kbd>D</kbd> | Fullscreen / Maximize | Toggles fullscreen or maximized with gaps |
 | <kbd>Super</kbd> + <kbd>I</kbd> | System Installer | Launches Calamares on live media / Settings on installed OS |
-| <kbd>Super</kbd> + <kbd>Esc</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd> | Power Menu | Opens Titan Power Menu overlay |
+| <kbd>Super</kbd> + <kbd>Esc</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd> | Power Menu | Toggles Titan Power Menu overlay (`titan-powermenu --toggle`) |
 
 ### Touchpad Gestures & Pointer Hotzones
 
@@ -304,7 +306,7 @@ mindmap
 | **3-Finger Swipe** | Drag / Swipe | Moves active window (with Hyprland edge snapping) |
 | **3-Finger Pinch** | Pinch | Toggles window fullscreen |
 | **4-Finger Horizontal** | Swipe Left / Right | 1:1 continuous workspace stepping (`r+1` / `r-1`) |
-| **4-Finger Vertical** | Swipe Up / Down | Toggles Titan Workspace Overview (`titan-shell --workspace-hud`) |
+| **4-Finger Vertical** | Swipe Up / Down | Swipe Up opens (`titan-workspace-hud --open`) / Swipe Down closes (`titan-workspace-hud --close`) Titan Workspace Overview |
 | **Hotzone Top-Right Corner** | Pointer Dwell (180 ms) | Toggles Control Center (`titan-quicksettings --toggle`) |
 | **Hotzone Left Edge Midpoint** | Pointer Dwell (180 ms) | Toggles Titan System Monitor overlay (`titan-sysmon --toggle`) |
 | **Hotzone Bottom-Right Corner** | Pointer Dwell (180 ms) | Opens Notification Center (`titan-quicksettings --notifications`) |

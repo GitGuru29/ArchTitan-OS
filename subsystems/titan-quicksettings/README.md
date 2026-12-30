@@ -104,10 +104,10 @@ graph TD
 ### 3. Native Linux Backend Controllers (C++)
 1. **System Controller (`SystemController.cpp`)**:
    - Reads `/proc/uptime` to format `Up 25m`.
-   - Action triggers: launches `archtitan-settings` on `⚙` click, launches `titan-powermenu` on `⏻` click.
-2. **Network Manager Controller (`NetworkController.cpp`)**:
-   - Connects to D-Bus `org.freedesktop.NetworkManager`.
-   - Reads active connection name (e.g. `moto g24 power`), signal strength, and toggles Wi-Fi enabled/disabled.
+   - Action triggers: launches `archtitan-settings` on `⚙` click, launches `titan-powermenu --toggle` on `⏻` click.
+2. **Network Manager Controller (`NetworkController.cpp` & `TitanWifiDrawer.qml`)**:
+   - Queries Wi-Fi status, active SSID, and nearby networks asynchronously via `nmcli`.
+   - Inline Wi-Fi drawer requires tapping the explicit `Disconnect` action pill on the active SSID row (preventing accidental disconnects on row clicks), and replaces stale NetworkManager profiles asynchronously using a temporary connection only after the new password connects.
 3. **Bluetooth Controller (`BluetoothController.cpp`)**:
    - Connects to BlueZ D-Bus `org.bluez`.
    - Reads adapter powered state and connected device name; toggles Bluetooth power.
