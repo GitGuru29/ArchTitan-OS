@@ -12,6 +12,7 @@
 
 #include "appindexer.h"
 #include "calculator.h"
+#include "clipboard.h"
 #include "fileindexer.h"
 
 struct UsageStats {
@@ -141,6 +142,12 @@ private:
     bool m_fileBusy = false;
     void startFileSearch();
     void finishFileSearch();
+    QFutureWatcher<QList<ClipboardEntry>> m_clipWorker;
+    QList<ClipboardEntry> m_clipEntries;
+    bool m_clipLoaded = false;
+    bool m_clipLoading = false;
+    void startClipboardRefresh();
+    void finishClipboardRefresh();
     QList<QVariantMap> m_systemActions;
 
     QStringList m_pinnedIds;

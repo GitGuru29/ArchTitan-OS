@@ -8,6 +8,8 @@
 #include <QFontDatabase>
 #include <QIcon>
 #include <QFile>
+#include <QCommandLineParser>
+#include <QCommandLineOption>
 #include <QDir>
 #include <QSurfaceFormat>
 
@@ -35,6 +37,29 @@ int main(int argc, char *argv[]) {
     app.setDesktopFileName(QStringLiteral("archtitan-settings"));
 
     QQuickStyle::setStyle("Basic");
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription(QStringLiteral("ArchTitan OS Settings"));
+    parser.addHelpOption();
+    parser.addVersionOption();
+    QCommandLineOption pageOpt(
+        QStringList() << QStringLiteral("p") << QStringLiteral("page"),
+        QStringLiteral("Open directly on a settings page (appearance, display, network, audio, power, drivers, security, system, about)"),
+        QStringLiteral("name"));
+    parser.addOption(pageOpt);
+    parser.process(app);
+
+    int initialPageIndex = 0;
+    const QString requestedPage = parser.value(pageOpt).trimmed().toLower();
+    if (!requestedPage.isEmpty()) {
+        const QStringList slugs = {
+            QStringLiteral("appearance"), QStringLiteral("display"), QStringLiteral("network"),
+            QStringLiteral("audio"),      QStringLiteral("power"),   QStringLiteral("drivers"),
+            QStringLiteral("security"),   QStringLiteral("system"),  QStringLiteral("about")
+        };
+        const int foundIdx = slugs.indexOf(requestedPage);
+        if (foundIdx >= 0) initialPageIndex = foundIdx;
+    }
 
     // ── Load Inter font if available ─────────────────────────────
     // Try multiple common font paths on Arch Linux
@@ -70,6 +95,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("WallpaperManager",  &wallpaperManager);
     engine.rootContext()->setContextProperty("DriversManager",    &driversManager);
     engine.rootContext()->setContextProperty("SecurityManager",   &securityManager);
+    engine.rootContext()->setContextProperty("InitialPageIndex",  initialPageIndex);
 
     // ── QML URL: filesystem (dev) or embedded resource ────────────
     using namespace Qt::StringLiterals;

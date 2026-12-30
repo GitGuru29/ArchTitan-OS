@@ -24,6 +24,13 @@ Item {
 
     signal clicked()
 
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: root.label
+    Accessible.checked: root.active
+    Keys.onReturnPressed: root.clicked()
+    Keys.onSpacePressed: root.clicked()
+
     Rectangle {
         id: pill
         anchors {
@@ -37,8 +44,8 @@ Item {
         color: root.active
                ? (TitanTheme.isDark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(1, 1, 1, 0.92))
                : (hover.containsMouse ? TitanTheme.stateHover : "transparent")
-        border.width: root.active ? 1 : 0
-        border.color: TitanTheme.borderCard
+        border.width: root.activeFocus ? 2 : (root.active ? 1 : 0)
+        border.color: root.activeFocus ? TitanTheme.accent : TitanTheme.borderCard
         Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
     }
 

@@ -24,6 +24,7 @@ SpotlightController::SpotlightController(QObject *parent)
     m_fileDebounce.setInterval(80);
     connect(&m_fileDebounce, &QTimer::timeout, this, &SpotlightController::startFileSearch);
     connect(&m_fileWorker, &QFutureWatcherBase::finished, this, &SpotlightController::finishFileSearch);
+    connect(&m_clipWorker, &QFutureWatcherBase::finished, this, &SpotlightController::finishClipboardRefresh);
 
     // Standard ArchTitan system quick actions
     auto addSysAction = [this](const QString &title, const QString &subtitle, const QString &icon,
@@ -56,8 +57,8 @@ SpotlightController::SpotlightController(QObject *parent)
     addSysAction(QStringLiteral("File Manager"), QStringLiteral("Browse filesystem in terminal"),
                  QStringLiteral("system-file-manager"), QStringLiteral("kitty -e ranger"),
                  QStringLiteral("files ranger explore directories home"));
-    addSysAction("Sound", "Audio settings", "audio-volume-high",
-                 "pavucontrol", "audio sound devices settings", "speaker");
+    addSysAction("Sound", "Audio settings (ArchTitan Settings -> Audio)", "audio-volume-high",
+                 "archtitan-settings --page audio", "audio sound devices output settings", "speaker");
     addSysAction("Switch audio output", "Choose speakers or headphones", "audio-headphones",
                  "pavucontrol --tab=3", "sound speakers headphones sink", "headphones");
     addSysAction("Mute microphone", "Mute the default input", "microphone-sensitivity-muted",
@@ -392,6 +393,8 @@ void SpotlightController::setClipboardMode(bool enabled)
         m_isClipboardMode = enabled;
         if (enabled) {
             m_clipDecodeCache.clear();
+            m_clipLoaded = false;
+            startClipboardRefresh();
         }
         emit clipboardModeChanged();
         emit viewModeChanged();
@@ -473,6 +476,7 @@ void SpotlightController::reset()
     m_selectedIndex = 0;
     m_calcResult = CalcResult();
     m_clipDecodeCache.clear();
+    m_clipLoaded = false;
     m_filePreviewCache.clear();
     emit queryChanged();
     emit calcResultChanged();
@@ -486,6 +490,7 @@ void SpotlightController::refreshApps()
 {
     m_indexer.scan();
     m_fileIndexer = std::make_shared<FileIndexer>();
+    m_clipLoaded = false;
     updateResults();
 }
 
@@ -545,6 +550,39 @@ QString SpotlightController::filePreviewText(const QString &filePath)
 int SpotlightController::folderItemCount(const QString &dirPath)
 {
     return FileIndexer::folderItemCount(dirPath);
+}
+
+void SpotlightController::startClipboardRefresh()
+{
+    if (m_clipLoading) return;
+    m_clipLoading = true;
+    m_clipWorker.setFuture(QtConcurrent::run([]() {
+        return ClipboardManager::getRecent(60);
+    }));
+}
+
+void SpotlightController::finishClipboardRefresh()
+{
+    m_clipLoading = false;
+    QString selectedRaw;
+    if (m_selectedIndex >= 0 && m_selectedIndex < m_results.size()) {
+        selectedRaw = m_results.at(m_selectedIndex).toMap().value(QStringLiteral("rawLine")).toString();
+    }
+    m_clipEntries = m_clipWorker.result();
+    m_clipLoaded = true;
+
+    const QString trimmed = m_query.trimmed();
+    if (m_isClipboardMode || trimmed.startsWith(QStringLiteral("@clip"), Qt::CaseInsensitive)) {
+        updateResults();
+        if (!selectedRaw.isEmpty()) {
+            for (int i = 0; i < m_results.size(); ++i) {
+                if (m_results.at(i).toMap().value(QStringLiteral("rawLine")).toString() == selectedRaw) {
+                    setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+    }
 }
 
 void SpotlightController::startFileSearch()
@@ -633,8 +671,11 @@ void SpotlightController::updateResults()
         if (filter.startsWith(QStringLiteral("@clip"), Qt::CaseInsensitive)) {
             filter = filter.mid(5).trimmed();
         }
-        const QList<ClipboardEntry> clips = ClipboardManager::getRecent(40);
-        for (const auto &c : clips) {
+        if (!m_clipLoaded) {
+            startClipboardRefresh();
+        }
+        for (const auto &c : m_clipEntries) {
+            if (m_results.size() >= 40) break;
             if (!filter.isEmpty() && !c.preview.contains(filter, Qt::CaseInsensitive)) {
                 continue;
             }
