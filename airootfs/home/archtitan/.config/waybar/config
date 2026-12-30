@@ -312,7 +312,6 @@
 
     "custom/notification": {
         "tooltip": true,
-        "tooltip-format": "Notifications &amp; Quick Settings (Super+N)",
         "format": "{icon}",
         "format-icons": {
             "notification": "󱅫",
@@ -325,10 +324,12 @@
             "dnd-inhibited-none": "󰂛"
         },
         "return-type": "json",
-        "exec-if": "which swaync-client",
-        "exec": "swaync-client -swb",
-        "on-click": "titan-quicksettings --toggle",
-        "on-click-right": "swaync-client -d -sw 2>/dev/null || true",
+        "exec-if": "command -v titan-notifications",
+        "exec": "titan-notifications --status",
+        "interval": 30,
+        "signal": 9,
+        "on-click": "titan-quicksettings --notifications",
+        "on-click-right": "titan-notifications --dnd-toggle",
         "escape": true
     },
 

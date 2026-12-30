@@ -84,7 +84,7 @@ graph TD
 | **Titan Tour v2** | 3-island Liquid Glass Bento welcome walkthrough | `subsystems/titan-tour/` (`titan-tour`) |
 | **Smart Browser Launcher** | Launches `titan-browser` when installed, or falls back to Firefox/Chromium/Brave | `/usr/local/bin/titan-browser-launch` |
 | **ArchTitan Settings** | Unified system configuration GUI | `archtitan-settings/` |
-| **SwayNC** | Lightweight Wayland notification daemon backend | `~/.config/swaync/` |
+| **Titan Notifications** | Native `org.freedesktop.Notifications` daemon inside `titan-shell` + `titan-notifications` Waybar bridge (`~/.config/swaync/` legacy fallback) | `subsystems/titan-quicksettings/src/notificationserver.cpp`, `/usr/local/bin/titan-notifications` |
 | **Kitty** | GPU-accelerated terminal emulator (`shell .` respects `chsh`) | `~/.config/kitty/kitty.conf` |
 | **Fish / Bash + Starship** | Fish default login shell with full Bash parity (`update`, `tupdate`, `ai`) | `~/.config/fish/config.fish`, `~/.bashrc`, `~/.config/starship.toml` |
 

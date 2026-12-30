@@ -49,6 +49,8 @@ signals:
 private:
     void scheduleExpiry();
     void expireDue();
+    void publishState() const;
+    QString stateFilePath() const;
 
     NotificationModel *m_model;
     QHash<uint, QDeadlineTimer> m_deadlines;

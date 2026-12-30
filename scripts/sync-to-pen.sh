@@ -47,6 +47,8 @@ BINARIES=(
     "titan-theme"
     "titan-waybar-theme"
     "titan-screenshot"
+    "titan-recorder"
+    "titan-notifications"
     "titan-tour"
     "titan-ai"
     "titan-ai-kitty"
