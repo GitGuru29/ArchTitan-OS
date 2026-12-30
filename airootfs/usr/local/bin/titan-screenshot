@@ -33,13 +33,29 @@ play_shutter() {
 
 notify_success() {
     local target="$1"
+    local clip_ok="$2"
     local name
     name="$(basename "$target")"
-    notify-send -u low \
-        -i "$target" \
-        -a "ArchTitan" \
-        "Screenshot Captured" \
-        "Saved ${name} & copied to clipboard" 2>/dev/null || true
+    if [[ "$clip_ok" -eq 1 ]]; then
+        notify-send -u low \
+            -i "$target" \
+            -a "ArchTitan" \
+            "Screenshot Captured" \
+            "Saved ${name} & copied to clipboard" 2>/dev/null || true
+    else
+        notify-send -u normal \
+            -i "$target" \
+            -a "ArchTitan" \
+            "Screenshot Saved" \
+            "Saved ${name} (clipboard copy unavailable)" 2>/dev/null || true
+    fi
+}
+
+notify_error() {
+    local title="$1"
+    local body="$2"
+    echo "titan-screenshot: ${title}: ${body}" >&2
+    notify-send -u normal -a "ArchTitan" "$title" "$body" 2>/dev/null || true
 }
 
 case "$MODE" in
@@ -56,22 +72,23 @@ case "$MODE" in
         grim "$FILE"
         ;;
     --monitor|-m)
-        # Grab focused monitor output via hyprctl, falling back to full desktop
-        OUTPUT="$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true) | .name' 2>/dev/null | head -n1 || true)"
-        if [[ -n "$OUTPUT" ]]; then
+        # Never widen a scoped monitor capture into a full multi-monitor desktop capture on lookup failure.
+        OUTPUT="$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true) | .name // empty' 2>/dev/null | head -n1 || true)"
+        if [[ -n "$OUTPUT" && "$OUTPUT" != "null" ]]; then
             grim -o "$OUTPUT" "$FILE"
         else
-            grim "$FILE"
+            notify_error "Monitor Capture Cancelled" "No focused monitor detected. Retry or use Print for full desktop."
+            exit 1
         fi
         ;;
     --window|-w)
-        # Grab active window geometry via hyprctl
-        GEOM="$(hyprctl activewindow -j 2>/dev/null | jq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' 2>/dev/null || true)"
+        # Never widen a scoped active-window capture into a full desktop screenshot on lookup failure.
+        GEOM="$(hyprctl activewindow -j 2>/dev/null | jq -r 'select(.at != null and .size != null and (.size[0] | tonumber) > 0 and (.size[1] | tonumber) > 0) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' 2>/dev/null || true)"
         if [[ -z "$GEOM" || "$GEOM" == "null,null nullxnull" ]]; then
-            grim "$FILE"
-        else
-            grim -g "$GEOM" "$FILE"
+            notify_error "Window Capture Cancelled" "No active window detected. Select an area or retry."
+            exit 1
         fi
+        grim -g "$GEOM" "$FILE"
         ;;
     *)
         echo "Usage: titan-screenshot [--full|--area|--window|--monitor]" >&2
@@ -79,8 +96,11 @@ case "$MODE" in
         ;;
 esac
 
-if [[ -f "$FILE" ]]; then
-    wl-copy -t image/png < "$FILE" >/dev/null 2>&1 || true
+if [[ -s "$FILE" ]]; then
+    clip_ok=0
+    if command -v wl-copy >/dev/null 2>&1 && wl-copy -t image/png < "$FILE" >/dev/null 2>&1; then
+        clip_ok=1
+    fi
     play_shutter
-    notify_success "$FILE"
+    notify_success "$FILE" "$clip_ok"
 fi
