@@ -33,6 +33,16 @@ QString IpcServer::socketPath()
 bool IpcServer::startServer()
 {
     const QString path = socketPath();
+    {
+        QLocalSocket probe;
+        probe.connectToServer(path);
+        if (probe.waitForConnected(150)) {
+            probe.disconnectFromServer();
+            return false; // Live instance already owns the socket.
+        }
+    }
+
+    // Only unlink when no active server answered the probe (stale socket file).
     QLocalServer::removeServer(path);
 
     if (!m_server.listen(path)) {

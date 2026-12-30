@@ -458,7 +458,7 @@ void SystemController::openSysmon()
 
 void SystemController::openPowerMenu()
 {
-    QProcess::startDetached("titan-powermenu", {});
+    QProcess::startDetached("titan-powermenu", {"--toggle"});
 }
 
 void SystemController::lockSession()

@@ -125,12 +125,16 @@ superBind(mainMod .. " + V", hl.dsp.exec_cmd("titan-spotlight --clipboard"))    
 superBind("CTRL + " .. mainMod .. " + Space", hl.dsp.exec_cmd("titan-theme next"))  -- Cycle desktop theme
 
 -- Session & Power
-superBind(mainMod .. " + Escape", hl.dsp.exec_cmd("titan-powermenu"))            -- Super+Escape: Power menu
-hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("titan-powermenu"))             -- Ctrl+Alt+Del: Power menu fallback
+superBind(mainMod .. " + Escape", hl.dsp.exec_cmd("titan-powermenu --toggle"))            -- Super+Escape: Power menu
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("titan-powermenu --toggle"))             -- Ctrl+Alt+Del: Power menu fallback
 superBind(mainMod .. " + ALT + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock || swaylock -f -c 0b0e14 || loginctl lock-session"))  -- Lock Screen
 hl.bind("CTRL + ALT + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock || swaylock -f -c 0b0e14 || loginctl lock-session"))        -- Lock Screen fallback
 superBind(mainMod .. " + ALT + SHIFT + L", hl.dsp.exec_cmd("systemctl suspend -i || loginctl suspend"))  -- Sleep
 hl.bind("XF86Sleep", hl.dsp.exec_cmd(":"))  -- swallow sleep key on live ISO
+
+-- THM (Titan Hardware Manager) -- discoverability
+superBind(mainMod .. " + ALT + H", hl.dsp.exec_cmd(sandboxed .. " " .. terminal .. " -e sh -c 'clear; echo \"Titan Hardware Manager (THM) — Quick View\"; echo; titan-hwm status; echo; echo \"---\"; titan-hwm scan | tail -40; echo; echo \"Type q to close or run: titan-hwm help\"; read -r _'"))
+superBind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(sandboxed .. " " .. terminal .. " -e sh -c 'titan-hwm top 15; echo; echo \"Press Enter to close...\"; read -r _'"))
 
 -- Apps
 superBind(mainMod .. " + Return", hl.dsp.exec_cmd(sandboxed .. " " .. terminal))        -- Terminal
@@ -210,7 +214,7 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- Touchpad gestures (imported from host Arch/Hyprland setup, native engine).
 -- 3-finger swipe -> move window, 3-finger pinch -> fullscreen.
 -- 4-finger horizontal -> workspace prev/next (native 1:1 slide animation).
--- 4-finger up/down -> toggle native titan-shell workspace overview.
+-- 4-finger up -> open native titan-shell workspace overview; 4-finger down -> close it.
 --
 -- workspace_swipe_use_r is kept: by default Hyprland resolves the neighbour
 -- with "m+1"/"m-1" (open workspaces only, wrapping). Off an EMPTY workspace
@@ -224,14 +228,14 @@ hl.gesture({
     fingers = 4,
     direction = "up",
     action = function()
-        hl.dispatch(hl.dsp.exec_cmd("titan-shell --workspace-hud"))
+        hl.dispatch(hl.dsp.exec_cmd("titan-workspace-hud --open"))
     end
 })
 hl.gesture({
     fingers = 4,
     direction = "down",
     action = function()
-        hl.dispatch(hl.dsp.exec_cmd("titan-shell --workspace-hud"))
+        hl.dispatch(hl.dsp.exec_cmd("titan-workspace-hud --close"))
     end
 })
 

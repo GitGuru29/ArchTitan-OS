@@ -54,6 +54,10 @@ private:
     void setConnection(const QString &name);
     void queryActiveConnection();
     void parseWifiList(const QString &output);
+    void runWifiConnect(const QString &ssid, const QString &password,
+                        const QString &tempName, const QStringList &oldUuids);
+    void finalizeTempProfile(const QString &ssid, const QString &tempName,
+                             const QStringList &oldUuids);
 
     bool m_wifiEnabled{false};
     bool m_wifiPageVisible{false};

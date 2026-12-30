@@ -34,6 +34,15 @@ titan-hwm metrics
 journalctl -u titan-hwm -b --no-pager -n 50
 ```
 
+### Desktop Shortcuts & Waybar Integration
+
+| Trigger | Action |
+| :--- | :--- |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd> | Open **THM Quick View** (`titan-hwm status` & recent `scan` in Kitty) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | Open **THM Top 15** workload summary (`titan-hwm top 15`) |
+| Left-click `THM` module in Waybar | Show live status & recent tracked workloads |
+| Right-click `THM` module in Waybar | Run `titan-hwm scan` summary |
+
 ---
 
 ## System Integration Paths

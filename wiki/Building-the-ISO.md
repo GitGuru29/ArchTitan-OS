@@ -13,14 +13,14 @@ ArchTitan OS is built with the official Arch Linux `archiso` tooling. You need a
 ### Required packages
 
 ```bash
-sudo pacman -S archiso git base-devel cmake qt6-base qt6-declarative qt6-wayland python
+sudo pacman -S archiso git base-devel cmake pkgconf wayland qt6-base qt6-declarative qt6-5compat qt6-svg qt6-wayland layer-shell-qt python
 ```
 
 | Package | Why |
 | :--- | :--- |
 | `archiso` | ISO generation (`mkarchiso`) |
-| `base-devel` + `cmake` | Compiles native C++/Qt6 ArchTitan apps and subsystems |
-| `qt6-base`, `qt6-declarative`, `qt6-wayland` | Build dependencies for `titan-ui`, `titan-quicksettings`, `titan-sysmon`, `titanfetch`, and `archtitan-settings` |
+| `base-devel` + `cmake` + `pkgconf` + `wayland` | Compiles native C++/Qt6 ArchTitan apps, Wayland protocols, and subsystems |
+| `qt6-base`, `qt6-declarative`, `qt6-5compat`, `qt6-svg`, `qt6-wayland`, `layer-shell-qt` | Build & LayerShell dependencies for `titan-ui`, `titan-shell`, `titan-tour`, `titan-powermenu`, `titan-focus`, `titan-hotzones`, `titanfetch`, and `archtitan-settings` |
 | `python` | Used by `tpac` (`titanpkg`) staging/seeding scripts and UI consistency checks |
 
 ### Hardware recommendations
@@ -51,6 +51,12 @@ Optionally refresh staged `tpac` (`titanpkg`) files from `subsystems/titan-pm/`:
 
 ```bash
 ./scripts/install-titan-pm.sh
+```
+
+Build, unit-test, and stage all native C++/Qt6 subsystems into `airootfs/` before running `mkarchiso`:
+
+```bash
+./scripts/build-staged.sh
 ```
 
 ---

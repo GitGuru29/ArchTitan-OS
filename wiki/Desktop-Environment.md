@@ -178,9 +178,11 @@ The shipped Kitty setup uses JetBrains Mono at 11pt, beam cursor with trail, `wi
 | Keybinding | Action |
 | :--- | :--- |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Cycle Power Profile (`titan-cycle-power` via `power-profiles-daemon`) |
-| <kbd>Super</kbd> + <kbd>Escape</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd> | Open **Titan Power Menu** (`titan-powermenu`) |
+| <kbd>Super</kbd> + <kbd>Escape</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Delete</kbd> | Toggle **Titan Power Menu** (`titan-powermenu --toggle`) |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> | Lock screen (`hyprlock`) |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Suspend / Sleep system (`systemctl suspend -i`) |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd> | Open **THM Quick View** (`titan-hwm status` & `scan` in Kitty) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | Open **THM Top 15** live workloads (`titan-hwm top 15` in Kitty) |
 
 ### 7. Touchpad Gestures
 
@@ -189,7 +191,7 @@ The shipped Kitty setup uses JetBrains Mono at 11pt, beam cursor with trail, `wi
 | **3-Finger Swipe** | Move window (`move`, with edge snapping) |
 | **3-Finger Pinch** | Toggle window fullscreen |
 | **4-Finger Horizontal Swipe** | Workspace slide (1:1 continuous trackpad swipe) |
-| **4-Finger Vertical Swipe (Up / Down)** | Toggle **Titan Workspace HUD** (`titan-shell --workspace-hud`) |
+| **4-Finger Vertical Swipe (Up / Down)** | Swipe Up opens (`titan-workspace-hud --open`) / Swipe Down closes (`titan-workspace-hud --close`) **Titan Workspace HUD** |
 
 ### 8. Hardware & Media Keys
 

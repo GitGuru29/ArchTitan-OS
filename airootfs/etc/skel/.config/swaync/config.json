@@ -77,7 +77,7 @@
         },
         {
           "label": "󰐥",
-          "command": "titan-powermenu"
+          "command": "titan-powermenu --toggle"
         }
       ]
     },

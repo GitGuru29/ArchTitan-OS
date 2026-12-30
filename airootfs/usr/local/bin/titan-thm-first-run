@@ -31,7 +31,7 @@ echo "  titan-hwm top       - Top by CPU"
 echo "  titan-hwm explain   - Deep dive into a workload"
 echo
 echo "Shortcuts:"
-echo "  Super+Shift+H       - THM quick view"
+echo "  Super+Alt+H         - THM quick view"
 echo "  Super+Shift+T       - THM top list"
 echo "  Click THM in Waybar - Quick status/scan"
 echo
@@ -44,6 +44,6 @@ elif command -v foot >/dev/null 2>&1; then
   foot sh -c 'clear; echo "Titan Hardware Manager (THM) v3"; echo "Run: titan-hwm help"; echo; read -r _' >/dev/null 2>&1 &
 fi
 
-notify-send "Titan Hardware Manager (THM)" "New to THM? Run 'titan-hwm help' or press Super+Shift+H" -u normal -t 6000 2>/dev/null
+notify-send "Titan Hardware Manager (THM)" "New to THM? Run 'titan-hwm help' or press Super+Alt+H" -u normal -t 6000 2>/dev/null
 
 touch "$FLAG"

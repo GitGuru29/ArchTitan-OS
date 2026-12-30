@@ -4,7 +4,7 @@
 
 ## Features
 - **Wayland Native**: Utilizes `LayerShellQt` overlay layer for composited blur, smooth spring animations, and instant keyboard interactivity.
-- **IPC Architecture**: Prewarmable background daemon listening on `$XDG_RUNTIME_DIR/titan-powermenu.sock` for sub-millisecond invocation.
+- **IPC Architecture**: Single-instance background/on-demand daemon listening on `$XDG_RUNTIME_DIR/titan-powermenu.sock` for sub-millisecond invocation without spawning duplicate processes (even when invoked bare).
 - **Glass Bento Cards**: 5 themed glass cards (Lock, Suspend, Log Out, Restart, Shut Down) with specular hover glow and Catppuccin Mocha accent coloring.
 - **System Telemetry Badge**: Displays real-time user `@` hostname, uptime, and battery percentage with charging indicators.
 - **Full Keyboard Navigation**:
@@ -19,8 +19,8 @@
 
 ## CLI Usage
 ```bash
-titan-powermenu             # Show power menu (or dispatch IPC to running daemon)
-titan-powermenu --toggle    # Toggle power menu on/off
+titan-powermenu             # Show power menu, or toggle running daemon via IPC
+titan-powermenu --toggle    # Toggle power menu on/off (default Hyprland/SwayNC binding)
 titan-powermenu --daemon    # Run in background daemon mode
 titan-powermenu --lock      # Directly lock session
 titan-powermenu --suspend   # Directly suspend
