@@ -320,9 +320,9 @@ ArchTitan is built using the official Arch Linux `archiso` suite.
 
 ### Prerequisites
 
-An Arch Linux host system with `archiso`, `base-devel`, `cmake`, and `qt6-base` / `qt6-declarative` installed:
+An Arch Linux host system with `archiso`, `base-devel`, `cmake`, and Qt6 / Wayland build dependencies installed:
 ```bash
-sudo pacman -S archiso git base-devel cmake qt6-base qt6-declarative qt6-wayland python
+sudo pacman -S archiso git base-devel cmake pkgconf wayland qt6-base qt6-declarative qt6-5compat qt6-svg qt6-wayland layer-shell-qt python
 ```
 
 ### Build Workflow
@@ -354,6 +354,9 @@ cd ArchTitan-OS
 
 # Clean previous build artifacts
 sudo rm -rf tmp-work out
+
+# Build, unit-test, and stage all native C++/Qt6 binaries into airootfs/
+./scripts/build-staged.sh
 
 # Build the ISO
 sudo mkarchiso -v -w tmp-work/ -o out/ ./

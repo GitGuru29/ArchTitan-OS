@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${SCRIPT_DIR}/build"
 
 echo "=== Building ArchTitan Hot-Zone Daemon ==="
 mkdir -p "${BUILD_DIR}"
-cd "${BUILD_DIR}"
-cmake ..
-cmake --build . -j"$(nproc)"
+cmake -S "${SCRIPT_DIR}" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release
+cmake --build "${BUILD_DIR}" -j"$(nproc)"
 
 echo "=== Installing to airootfs ==="
 DEST_DIR="${SCRIPT_DIR}/../../airootfs/usr/local/bin"
