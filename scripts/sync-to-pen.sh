@@ -58,6 +58,8 @@ BINARIES=(
     "titan-cpu-bench"
     "titan-hwm"
     "titan-hwm-daemon"
+    "titan-hwm-waybar"
+    "titan-thm-first-run"
     "titan-bugreport"
     "titan-drivers"
     "archtitan-postinstall"
@@ -143,6 +145,13 @@ if [ -d "$REPO_DIR/airootfs/usr/share/archtitan/themes" ]; then
     sudo cp -f "$REPO_DIR/airootfs/usr/share/archtitan/themes/"*.json "$PEN_ROOT/usr/share/archtitan/themes/"
     echo "  -> Synced ArchTitan theme presets (TDL 3.0 Obsidian-Indigo Signature)"
 fi
+for wp_dir in "usr/local/share/titan/wallpaper-picker-ui" "usr/share/titan/wallpaper-picker-ui"; do
+    if [ -d "$REPO_DIR/airootfs/$wp_dir/qml" ]; then
+        sudo mkdir -p "$PEN_ROOT/$wp_dir/qml"
+        sudo cp -f "$REPO_DIR/airootfs/$wp_dir/qml/"* "$PEN_ROOT/$wp_dir/qml/"
+        echo "  -> Synced $wp_dir QML UI"
+    fi
+done
 for qtver in qt5ct qt6ct; do
     if [ -d "$REPO_DIR/airootfs/usr/share/$qtver/colors" ]; then
         sudo mkdir -p "$PEN_ROOT/usr/share/$qtver/colors"
@@ -436,6 +445,7 @@ EOF
         sudo cp -f "$src_cfg/gtk-4.0/gtk.css"           "$dst_cfg/gtk-4.0/gtk.css"           2>/dev/null || true
         sudo cp -f "$src_cfg/qt5ct/qt5ct.conf"          "$dst_cfg/qt5ct/qt5ct.conf"          2>/dev/null || true
         sudo cp -f "$src_cfg/qt6ct/qt6ct.conf"          "$dst_cfg/qt6ct/qt6ct.conf"          2>/dev/null || true
+        sudo cp -f "$src_cfg/swaync/config.json"        "$dst_cfg/swaync/config.json"        2>/dev/null || true
         sudo cp -f "$src_cfg/swaync/style.css"          "$dst_cfg/swaync/style.css"          2>/dev/null || true
         sudo cp -f "$src_cfg/swayosd/style.css"         "$dst_cfg/swayosd/style.css"         2>/dev/null || true
         sudo cp -f "$src_cfg/hypr/hyprlock.conf"        "$dst_cfg/hypr/hyprlock.conf"        2>/dev/null || true
@@ -453,6 +463,10 @@ EOF
             sudo mkdir -p "$other_home/.config/waybar"
             sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/waybar/"* "$other_home/.config/waybar/" 2>/dev/null || true
             uid_gid="$(stat -c '%u:%g' "$other_home")"
+            if [ -f "$REPO_DIR/airootfs/etc/skel/.bashrc" ]; then
+                sudo cp -f "$REPO_DIR/airootfs/etc/skel/.bashrc" "$other_home/.bashrc" 2>/dev/null || true
+                sudo chown "$uid_gid" "$other_home/.bashrc" 2>/dev/null || true
+            fi
             sudo chown -R "$uid_gid" "$other_home/.config" 2>/dev/null || true
             echo "  -> Synced TDL 3.0 configs to $other_home"
         fi
@@ -483,6 +497,7 @@ if [ -d "$PEN_ROOT/etc/skel" ]; then
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/gtk-4.0/"* "$PEN_ROOT/etc/skel/.config/gtk-4.0/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/qt5ct/qt5ct.conf" "$PEN_ROOT/etc/skel/.config/qt5ct/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/qt6ct/qt6ct.conf" "$PEN_ROOT/etc/skel/.config/qt6ct/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/swaync/config.json" "$PEN_ROOT/etc/skel/.config/swaync/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/swaync/style.css" "$PEN_ROOT/etc/skel/.config/swaync/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/swayosd/style.css" "$PEN_ROOT/etc/skel/.config/swayosd/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/etc/skel/.config/kitty/current-theme.conf" "$PEN_ROOT/etc/skel/.config/kitty/" 2>/dev/null || true
@@ -501,6 +516,7 @@ if [ -d "$PEN_ROOT/root" ]; then
     sudo mkdir -p "$PEN_ROOT/root/.config/archtitan" "$PEN_ROOT/root/.config/swaync" "$PEN_ROOT/root/.config/swayosd" "$PEN_ROOT/root/.config/kitty" "$PEN_ROOT/root/.config/hypr" "$PEN_ROOT/root/.config/waybar" "$PEN_ROOT/root/.config/quickshell" "$PEN_ROOT/root/.config/illogical-impulse"
     sudo cp -f "$REPO_DIR/airootfs/root/.bashrc" "$PEN_ROOT/root/.bashrc" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/archtitan/theme.json" "$PEN_ROOT/root/.config/archtitan/" 2>/dev/null || true
+    sudo cp -f "$REPO_DIR/airootfs/root/.config/swaync/config.json" "$PEN_ROOT/root/.config/swaync/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/swaync/style.css" "$PEN_ROOT/root/.config/swaync/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/swayosd/style.css" "$PEN_ROOT/root/.config/swayosd/" 2>/dev/null || true
     sudo cp -f "$REPO_DIR/airootfs/root/.config/kitty/current-theme.conf" "$PEN_ROOT/root/.config/kitty/" 2>/dev/null || true
