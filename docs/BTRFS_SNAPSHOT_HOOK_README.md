@@ -1,6 +1,9 @@
 # BTRFS Automatic Snapshot Hook — Developer & User Guide
 
-The **BTRFS Automatic Snapshot Hook** feature provides automated pre-update recovery and bootloader integration for ArchTitan OS.
+> **Status: Planned Design Spec (Not Currently Shipped)**\
+> Calamares currently defaults to `ext4` (`airootfs/etc/calamares/modules/partition.conf`), and the pacman hook, snapshot script, `snapper`, and `grub-btrfs` packages described below are **not** included in the current ISO profile.
+
+The **BTRFS Automatic Snapshot Hook** design outlines automated pre-update recovery and bootloader integration for ArchTitan OS.
 
 ---
 

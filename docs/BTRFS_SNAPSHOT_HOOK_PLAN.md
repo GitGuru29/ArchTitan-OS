@@ -1,6 +1,9 @@
 # BTRFS Automatic Snapshot Hook — Implementation Plan
 
-This document outlines the architecture, pacman hook specifications, bash snapshot management script, rotation policy, and GRUB bootloader integration for ArchTitan OS's automated BTRFS snapshot system.
+> **Status: Planned Design Spec (Not Currently Shipped)**\
+> Current ArchTitan ISO builds default to `ext4` (`partition.conf`) and do not stage these snapshot hooks or `snapper` / `grub-btrfs`.
+
+This document outlines the architecture, pacman hook specifications, bash snapshot management script, rotation policy, and GRUB bootloader integration for ArchTitan OS's planned automated BTRFS snapshot system.
 
 ---
 

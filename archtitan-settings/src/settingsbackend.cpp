@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QTextStream>
 #include <QDBusInterface>
 #include <QDBusReply>
@@ -148,18 +149,37 @@ QVariantList SettingsBackend::installedThemes() const { return m_installedThemes
 
 void SettingsBackend::applyThemeTemplate(const QString &id) {
     if (id.isEmpty()) return;
-    m_currentThemeId = id;
-    emit currentThemeIdChanged();
 
     QString bin = QStandardPaths::findExecutable("titan-theme");
     if (bin.isEmpty()) bin = QStringLiteral("/usr/local/bin/titan-theme");
-    QProcess::startDetached(bin, {"set", id});
 
-    // Refresh state
-    loadThemeState();
-    emit colorThemeChanged();
-    emit accentColorChanged();
-    emit settingsSaved();
+    auto *proc = new QProcess(this);
+    proc->setStandardInputFile(QProcess::nullDevice());
+    QPointer<SettingsBackend> self(this);
+    connect(proc, &QProcess::finished, this, [self, proc, id](int exitCode, QProcess::ExitStatus status) {
+        const QString err = QString::fromUtf8(proc->readAllStandardError()).trimmed();
+        proc->deleteLater();
+        if (!self) return;
+
+        if (status == QProcess::NormalExit && exitCode == 0) {
+            self->m_currentThemeId = id;
+            emit self->currentThemeIdChanged();
+            self->loadThemeState();
+            emit self->colorThemeChanged();
+            emit self->accentColorChanged();
+            emit self->settingsSaved();
+        } else {
+            self->loadThemeState();
+            emit self->settingsSaveFailed(err.isEmpty() ? QStringLiteral("titan-theme failed to apply %1").arg(id) : err);
+        }
+    });
+    connect(proc, &QProcess::errorOccurred, this, [self, proc](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) {
+            proc->deleteLater();
+            if (self) emit self->settingsSaveFailed(QStringLiteral("titan-theme helper could not be started"));
+        }
+    });
+    proc->start(bin, {QStringLiteral("set"), id});
 }
 
 void SettingsBackend::applyAppearance() {
@@ -173,32 +193,69 @@ void SettingsBackend::applyAppearance() {
     m_settings.setValue("appearance/fontSize",     m_fontSize);
     m_settings.sync();
 
-    // 2. Drive the theme engine. `titan-theme` owns every seam: the QML surfaces
-    //    follow via ThemeBackend's file watcher, and this rewrites Waybar,
-    //    SwayNC, rofi, kitty, hyprlock, GTK, qt5ct and the Hyprland border
-    //    keywords. `mode` no-ops unless the light/dark baseline changes; the
-    //    accent override applies to whatever theme is active. TITAN_QUIET keeps
-    //    this page the sole source of feedback instead of stacking two toasts.
     const QString mode =
         (m_colorTheme == QLatin1String("Light")) ? QStringLiteral("light")
                                                  : QStringLiteral("dark");
-    QProcess::startDetached("bash", {"-c",
-        QStringLiteral("TITAN_QUIET=1 titan-theme mode %1; "
-                       "TITAN_QUIET=1 titan-theme accent %2")
-            .arg(mode, m_accentColor)});
 
-    // 3. Apply icon theme via gsettings (GTK apps pick this up)
+    // 2. Apply icon and font preferences via gsettings when available.
     QProcess::startDetached("gsettings", {"set", "org.gnome.desktop.interface", "icon-theme", m_iconTheme});
-
-    // 4. Apply font family + size via gsettings
     QString fontSpec = m_fontFamily + " " + QString::number(m_fontSize);
     QProcess::startDetached("gsettings", {"set", "org.gnome.desktop.interface", "font-name", fontSpec});
     QProcess::startDetached("gsettings", {"set", "org.gnome.desktop.interface", "document-font-name", fontSpec});
-    QProcess::startDetached("gsettings", {"set", "org.gnome.desktop.interface", "monospace-font-name",
-                                          m_fontFamily + " " + QString::number(m_fontSize)});
+    QProcess::startDetached("gsettings", {"set", "org.gnome.desktop.interface", "monospace-font-name", fontSpec});
 
-    qDebug() << "[SettingsBackend] Appearance Applied:" << m_colorTheme << m_accentColor << m_iconTheme << fontSpec;
-    emit settingsSaved();
+    // 3. Drive `titan-theme` asynchronously and verify exit status before emitting settingsSaved().
+    auto *proc = new QProcess(this);
+    proc->setStandardInputFile(QProcess::nullDevice());
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("TITAN_QUIET"), QStringLiteral("1"));
+    proc->setProcessEnvironment(env);
+
+    QString bin = QStandardPaths::findExecutable("titan-theme");
+    if (bin.isEmpty()) bin = QStringLiteral("/usr/local/bin/titan-theme");
+
+    QPointer<SettingsBackend> self(this);
+    connect(proc, &QProcess::finished, this, [self, proc, bin, fontSpec](int modeRc, QProcess::ExitStatus modeSt) {
+        const QString modeErr = QString::fromUtf8(proc->readAllStandardError()).trimmed();
+        proc->deleteLater();
+        if (!self) return;
+
+        if (modeSt != QProcess::NormalExit || modeRc != 0) {
+            emit self->settingsSaveFailed(modeErr.isEmpty() ? QStringLiteral("Failed to apply theme mode") : modeErr);
+            return;
+        }
+
+        auto *accentProc = new QProcess(self);
+        accentProc->setStandardInputFile(QProcess::nullDevice());
+        QProcessEnvironment aEnv = QProcessEnvironment::systemEnvironment();
+        aEnv.insert(QStringLiteral("TITAN_QUIET"), QStringLiteral("1"));
+        accentProc->setProcessEnvironment(aEnv);
+        connect(accentProc, &QProcess::finished, self, [self, accentProc, fontSpec](int accRc, QProcess::ExitStatus accSt) {
+            const QString accErr = QString::fromUtf8(accentProc->readAllStandardError()).trimmed();
+            accentProc->deleteLater();
+            if (!self) return;
+            if (accSt == QProcess::NormalExit && accRc == 0) {
+                qDebug() << "[SettingsBackend] Appearance Applied:" << self->m_colorTheme << self->m_accentColor << self->m_iconTheme << fontSpec;
+                emit self->settingsSaved();
+            } else {
+                emit self->settingsSaveFailed(accErr.isEmpty() ? QStringLiteral("Failed to apply accent color") : accErr);
+            }
+        });
+        connect(accentProc, &QProcess::errorOccurred, self, [self, accentProc](QProcess::ProcessError e) {
+            if (e == QProcess::FailedToStart) {
+                accentProc->deleteLater();
+                if (self) emit self->settingsSaveFailed(QStringLiteral("titan-theme helper failed during accent step"));
+            }
+        });
+        accentProc->start(bin, {QStringLiteral("accent"), self->m_accentColor});
+    });
+    connect(proc, &QProcess::errorOccurred, this, [self, proc](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) {
+            proc->deleteLater();
+            if (self) emit self->settingsSaveFailed(QStringLiteral("titan-theme helper not found"));
+        }
+    });
+    proc->start(bin, {QStringLiteral("mode"), mode});
 }
 
 void SettingsBackend::applySecurity() {

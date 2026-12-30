@@ -32,6 +32,8 @@ qt_add_executable(archtitan-settings
     src/wallpapermanager.h
     src/driversmanager.cpp
     src/driversmanager.h
+    src/securitymanager.cpp
+    src/securitymanager.h
 )
 
 qt_add_qml_module(archtitan-settings

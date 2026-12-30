@@ -195,6 +195,7 @@ ScrollView {
 
                     Repeater {
                         model: [
+                            { label: "MONITOR",      value: DisplayManager.monitorName !== "" ? DisplayManager.monitorName : "Primary" },
                             { label: "RESOLUTION",   value: DisplayManager.resolution                     },
                             { label: "REFRESH RATE", value: DisplayManager.refreshRate.toFixed(1) + " Hz" }
                         ]
@@ -219,6 +220,8 @@ ScrollView {
                                     font { pixelSize: 20; family: "Inter" }
                                     font.weight: Font.Bold
                                     color: root.textHigh
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
                                 }
                             }
                         }
@@ -238,7 +241,7 @@ ScrollView {
                             color: root.textHigh
                         }
                         Text {
-                            text: "Hyprland monitor scale factor"
+                            text: "Hyprland monitor scale factor (applies with 15s revert safeguard)"
                             font { pixelSize: 12; family: "Inter" }
                             color: root.textLow
                         }
@@ -249,15 +252,61 @@ ScrollView {
                         spacing: 12
                         TitanSlider {
                             Layout.preferredWidth: 160; from: 0.5; to: 3.0; stepSize: 0.25
-                            value: DisplayManager.scaleFactor
-                            onMoved: DisplayManager.scaleFactor = value
+                            value: DisplayManager.pendingScale
+                            enabled: !DisplayManager.confirmPending
+                            onMoved: DisplayManager.pendingScale = value
                             fillColor: root.accent
                         }
                         Text {
-                            text: DisplayManager.scaleFactor.toFixed(2) + "×"
+                            text: DisplayManager.pendingScale.toFixed(2) + "×"
                             font { pixelSize: 13; family: "Inter" }
                             font.weight: Font.DemiBold
                             color: root.accent
+                        }
+                        TitanButton {
+                            text: "Apply scale"
+                            variant: "secondary"
+                            enabled: !DisplayManager.confirmPending
+                                     && Math.abs(DisplayManager.pendingScale - DisplayManager.scaleFactor) > 0.01
+                            onClicked: DisplayManager.applyPendingScale()
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: DisplayManager.confirmPending
+                    Layout.fillWidth: true
+                    implicitHeight: confirmRow.implicitHeight + 20
+                    radius: 10
+                    color: TitanTheme.bgTrack
+                    border.width: 1
+                    border.color: TitanTheme.warning
+
+                    RowLayout {
+                        id: confirmRow
+                        anchors { fill: parent; margins: 10 }
+                        spacing: 12
+
+                        Text {
+                            text: "Keep scale " + DisplayManager.scaleFactor.toFixed(2) + "× on "
+                                  + (DisplayManager.monitorName !== "" ? DisplayManager.monitorName : "display")
+                                  + "? Reverting in " + DisplayManager.revertSecondsLeft + "s"
+                            font { pixelSize: 12; family: "Inter"; weight: Font.Medium }
+                            color: root.textHigh
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        TitanButton {
+                            text: "Revert"
+                            variant: "secondary"
+                            onClicked: DisplayManager.revertScaleChange()
+                        }
+
+                        TitanButton {
+                            text: "Keep Changes"
+                            variant: "primary"
+                            onClicked: DisplayManager.confirmScaleChange()
                         }
                     }
                 }

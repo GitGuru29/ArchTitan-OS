@@ -36,6 +36,7 @@ public:
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void applyRecommended(bool withAur);
+    Q_INVOKABLE QVariantMap buildRecommendedPlan(bool withAur) const;
     Q_INVOKABLE void switchDriver(const QString &selector, const QString &mode);
     Q_INVOKABLE void toggleQuirk(const QString &quirkId, bool enable);
     Q_INVOKABLE void clearActionLog();

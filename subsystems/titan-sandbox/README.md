@@ -10,7 +10,7 @@
 `subsystems/titan-sandbox` contains the open-source ArchTitan OS application sandbox engine and 4-Layer AUR Supply-Chain Malware Shield:
 
 - **Layer 1 (`src/titan-sandboxd.cpp`)** — Unprivileged Linux namespace + Landlock LSM + `libseccomp` + capability-drop + secret-masking isolation engine (no setuid required).
-- **Layer 2 (`airootfs/usr/local/bin/titan-aur-build` + `aur-build.toml`)** — Offline sandboxed `makepkg` builder with pre-install Btrfs Snapper snapshot and auto-quarantine registration.
+- **Layer 2 (`airootfs/usr/local/bin/titan-aur-build` + `aur-build.toml`)** — Offline sandboxed `makepkg` builder with optional Snapper snapshot (when configured) and auto-quarantine registration.
 - **Layer 3 (`airootfs/usr/local/bin/titan-aur-scan`)** — Zero-dependency static scanner for `PKGBUILD`, `.install` scripts, and `.pkg.tar.*` archives.
 - **Layer 4 (`airootfs/usr/local/bin/titan-exec-hook` + `aur-untrusted.toml`)** — Fail-closed launch dispatcher with AUR auto-quarantine and `--trust`/`--untrust` management.
 

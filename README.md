@@ -35,7 +35,7 @@ ArchTitan embraces the Unix philosophy while providing a cohesive, pre-configure
 - **Resource Aware (< 1 GB Idle RAM):** Features the **Titan Hardware Manager (THM)** — an autonomous background resource manager for desktop responsiveness — alongside **Titan System Monitor (`titan-sysmon`)** for live telemetry, **Titan Pulse** inside the Control Center, and zero-overhead compositor blur + C++ precomputed theme tokens.
 - **Aesthetic First (TDL 3.0 Unified UI):** Deeply integrated **Titan Design Language 3.0 (TDL 3.0)** — **Obsidian-Indigo Liquid Glass** with **Electric Violet (`#8555F5`)** and **Laser Cyan (`#00D2FF`)** flagship accents — unified across every native Qt6/QML app (`titan-shell`, `archtitan-settings`, `titanfetch`) **and** default Linux apps (GTK3 via `adw-gtk-theme`, GTK4/Libadwaita CSS, Qt6 `qt6ct`, and Qt5 `qt5ct`).
 - **Privacy & Security Focused:** Hardened process sandboxing via Linux namespaces, Landlock LSM & seccomp-BPF (`titan-sandboxd`), plus a 4-layer AUR supply-chain malware shield (`titan-aur-scan` & `titan-aur-build`).
-- **System Safety:** Automated BTRFS pre-transaction snapshots before `pacman` updates with bootable rollback entries in GRUB, alongside **ArchTitan Guard** display manager integrity protection.
+- **System Safety:** **ArchTitan Guard** display-manager integrity protection and best-effort Snapper pre-install snapshots in `titan-aur-build` when configured on Btrfs (default installs use `ext4`; automated `pacman`/GRUB Btrfs rollback hooks remain a planned option).
 - **Developer Ready:** Ships with modern CLI utilities, an optimized `fish` + `starship` default shell (with seamless `chsh` Bash switching inside Kitty), PipeWire audio, and Qt6 development toolchains.
 
 ---
@@ -85,7 +85,6 @@ graph TD
         TDL[Titan Design System<br>ArchTitan.TitanUI / Qt6]
         TSD[Titan Sandbox<br>Namespaces + Landlock + Seccomp]
         THM[Titan Hardware Manager<br>Autonomous Resource Orchestration]
-        BTRFS[BTRFS Snapshot Hook<br>Pacman Pre-Update Safety]
         GUARD[ArchTitan Guard<br>Integrity & DM Enforcer]
     end
 
@@ -123,7 +122,6 @@ graph TD
     THM ==>|Enforces Resource Limits| CG
     THM -.->|Coordinates| DB
     TPAC -.->|Atomic Signed Updates| TDL
-    BTRFS -.->|Creates Snapshots| CG
     GUARD -.->|Locks Greeter/DM| DB
 ```
 
@@ -178,7 +176,7 @@ ArchTitan provides a suite of native C++/Qt6 applications and system utilities b
 ### 6. Titan Sandbox & AUR Malware Shield (`titan-sandboxd`)
 * **Lead:** `@GitGuru29` | **Location:** `sandbox/` & `subsystems/titan-sandbox/`
 * Fine-grained application isolation engine using Linux user/mount/PID/network namespaces, **Landlock LSM**, hardened `libseccomp` tiers, secret-path masking, and capability drops configured via declarative TOML policies.
-* Includes a **4-layer AUR supply-chain shield** (`titan-aur-scan`, offline sandboxed `titan-aur-build`, pre-install BTRFS snapshots, and automatic runtime quarantine via `titan-exec-hook`).
+* Includes a **4-layer AUR supply-chain shield** (`titan-aur-scan`, offline sandboxed `titan-aur-build`, optional Snapper pre-install snapshots when configured, and automatic runtime quarantine via `titan-exec-hook`).
 
 ### 7. Titan System Monitor (`titan-sysmon`)
 * **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-sysmon/`
@@ -216,9 +214,9 @@ ArchTitan provides a suite of native C++/Qt6 applications and system utilities b
 * **Lead:** `@GitGuru29` | **Location:** `subsystems/titan-focus/`
 * Advisory-only, pure C++20/Qt6/QML developer attention and ergonomics engine with a 12-rule nudge engine, Wayland idle awareness, and a lazy LayerShell focus pill (<kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd>). Never throttles or signals user processes.
 
-### 15. BTRFS Snapshot Hook & ArchTitan Guard
-* **Lead:** `@GitGuru29` | **Location:** `airootfs/etc/pacman.d/hooks/` & `subsystems/archtitan-guard/`
-* Automated pre-transaction BTRFS snapshots (`/.snapshots/@pre-pacman-YYYYMMDD-HHMMSS`) with 10-snapshot retention and GRUB rollback entries via `grub-btrfs`, plus hardened SDDM/display-manager transaction integrity protection.
+### 15. ArchTitan Guard & Planned Recovery Hooks
+* **Lead:** `@GitGuru29` | **Location:** `subsystems/archtitan-guard/`
+* Hardened SDDM/display-manager transaction integrity protection (`archtitan-guard`). Automated pre-transaction `pacman`/GRUB Btrfs rollback hooks remain a planned design ([`docs/BTRFS_SNAPSHOT_HOOK_PLAN.md`](docs/BTRFS_SNAPSHOT_HOOK_PLAN.md)), as Calamares currently defaults installed systems to `ext4`.
 
 ### 16. ArchTitan Boot Ceremony & Splash (`archtitan-rise` & `archtitan`)
 * **Lead:** `@GitGuru29` | **Location:** `airootfs/usr/share/plymouth/themes/`
@@ -422,7 +420,7 @@ ArchTitan is developed as a modular group project organized into core OS compone
 | **TitanFocus** | Ergonomics Engine | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/titan-focus/` |
 | **ArchTitan Guard** | Security Enforcer | @GitGuru29 (Lead) | 🟢 Shipped | `subsystems/archtitan-guard/` |
 | **Titan Boot Ceremony & Splash** | Boot Experience | @GitGuru29 (Lead) | 🟢 Shipped | `airootfs/usr/share/plymouth/themes/` |
-| **BTRFS Snapshot Hook** | Safety Feature | @GitGuru29 (Lead) | 🟢 Shipped | `airootfs/etc/pacman.d/hooks/` |
+| **BTRFS Snapshot Hook** | Safety Feature | @GitGuru29 (Lead) | 🟡 Planned / Spec | `docs/BTRFS_SNAPSHOT_HOOK_PLAN.md` |
 | **Auto GPU Switcher** | Subsystem | @GitGuru29 (Lead) | 🟡 In Dev | `subsystems/auto-gpu-switcher/` |
 | **TITAN AI** | Subsystem | @Kaveesha23dil | 🟡 In Dev | `subsystems/titan-ai/` |
 | **TITAN Task Manager** | Subsystem | Anuradhi-Gunawardhana | 🟡 In Dev | `subsystems/titan-task-manager/` |

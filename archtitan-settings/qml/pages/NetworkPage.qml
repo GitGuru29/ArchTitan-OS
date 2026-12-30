@@ -267,10 +267,10 @@ Item {
                     spacing: 16
                     Layout.alignment: Qt.AlignTop
 
-                    // SPEED TEST Card
+                    // LIVE TRAFFIC & PING Card
                     SettingsCard {
                         Layout.fillWidth: true
-                        title: "SPEED TEST"
+                        title: "LIVE TRAFFIC & PING"
 
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -280,7 +280,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 16
 
-                                // Circular Speed Gauge Badge
+                                // Circular Monitor Badge
                                 Rectangle {
                                     width: 72; height: 72; radius: 36
                                     color: globalBg4
@@ -291,7 +291,7 @@ Item {
                                         anchors.centerIn: parent
                                         spacing: 2
                                         Text {
-                                            text: NetworkManager.isSpeedTestRunning ? "RUNNING" : "IDLE"
+                                            text: NetworkManager.isSpeedTestRunning ? "ACTIVE" : "IDLE"
                                             font { pixelSize: 9; family: "Inter" }
                                             font.weight: Font.Bold
                                             color: NetworkManager.isSpeedTestRunning ? pageRoot.green : pageRoot.textLow
@@ -301,7 +301,7 @@ Item {
                                 }
 
                                 Text {
-                                    text: "Checks real-time throughput and latency. Temporarily raises background activity."
+                                    text: "Monitors real-time interface RX/TX throughput and gateway/ICMP ping latency."
                                     font { pixelSize: 12; family: "Inter" }
                                     color: pageRoot.textMid
                                     Layout.fillWidth: true
@@ -311,9 +311,9 @@ Item {
                             }
 
                             TitanButton {
-                                text: NetworkManager.isSpeedTestRunning ? "Stop test" : "Start test"
+                                text: NetworkManager.isSpeedTestRunning ? "Stop monitor" : "Start monitor"
                                 primary: !NetworkManager.isSpeedTestRunning
-                                width: 120
+                                width: 132
                                 onClicked: NetworkManager.toggleSpeedTest()
                             }
 

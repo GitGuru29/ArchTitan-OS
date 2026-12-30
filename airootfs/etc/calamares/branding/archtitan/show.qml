@@ -392,7 +392,7 @@ Presentation {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Titan Hardware Manager, Landlock sandboxing, and BTRFS\nsnapshots keep your workstation fast, isolated, and recoverable."
+                    text: "Titan Hardware Manager, Landlock sandboxing, and automatic hardware\ndetection keep your workstation fast, isolated, and reliable."
                     font.pointSize: 11
                     color: "#CBD5E1"
                     horizontalAlignment: Text.AlignHCenter

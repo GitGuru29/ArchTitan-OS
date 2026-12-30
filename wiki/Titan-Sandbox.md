@@ -21,7 +21,7 @@ flowchart TD
     L2 --> L1["Layer 1: titan-sandboxd v2<br>Offline CLONE_NEWNET • Zero $HOME • Secret Masking<br>Landlock LSM • Seccomp-BPF • Dropped Caps"]
     L1 --> L3B["Layer 3b: titan-aur-scan --pkg<br>(Audit .pkg.tar.zst, SUID bits, .INSTALL, persistence paths)"]
     L3B -->|CRITICAL Finding| BLOCK2["HARD BLOCK (Exit 2)<br>Refuse pacman -U"]
-    L3B -->|Approved| SNAP["Pre-Install Btrfs Snapper Snapshot + pacman -U"]
+    L3B -->|Approved| SNAP["Best-Effort Snapper Snapshot (if configured) + pacman -U"]
     SNAP --> L4["Layer 4: Auto-Quarantine<br>Binaries added to /etc/titan-sandbox/aur-quarantine.list"]
     L4 --> EXEC["titan-exec-hook routes runtime launches -> aur-untrusted.toml<br>(Offline • Strict Seccomp • Fail-CLOSED)"]
 ```
@@ -41,7 +41,7 @@ titan-aur-build <aur-package-name | /path/to/pkgbuild-dir> [--no-install] [--kee
 1. Stages the AUR repo in an ephemeral directory and runs `titan-aur-scan`.
 2. Runs `makepkg --verifysource --nodeps` to fetch and checksum-verify sources without executing build scripts.
 3. Executes `makepkg` inside `titan-sandboxd /etc/titan-sandbox/policies/aur-build.toml` (**completely offline via `CLONE_NEWNET`, zero `$HOME`, fail-closed**).
-4. Audits the produced `.pkg.tar.*` archive, creates a best-effort Btrfs Snapper pre-install snapshot, installs via `pacman -U`, and adds new executables to `/etc/titan-sandbox/aur-quarantine.list`.
+4. Audits the produced `.pkg.tar.*` archive, creates a best-effort Snapper pre-install snapshot when `snapper` is configured on Btrfs, installs via `pacman -U`, and adds new executables to `/etc/titan-sandbox/aur-quarantine.list`.
 
 ### Layer 3 — Static AUR & Package Scanner (`titan-aur-scan`)
 ```bash

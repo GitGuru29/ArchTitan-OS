@@ -25,6 +25,28 @@ ScrollView {
     property color accent:    TitanTheme.accent
     property color green:     TitanTheme.success
     property color orange:    TitanTheme.warning
+    property string statusFeedback: ""
+    property bool statusIsError: false
+
+    Timer {
+        id: feedbackTimer
+        interval: 3500
+        onTriggered: root.statusFeedback = ""
+    }
+
+    Connections {
+        target: SettingsBackend
+        function onSettingsSaved() {
+            root.statusFeedback = "Appearance saved"
+            root.statusIsError = false
+            feedbackTimer.restart()
+        }
+        function onSettingsSaveFailed(message) {
+            root.statusFeedback = message
+            root.statusIsError = true
+            feedbackTimer.restart()
+        }
+    }
 
     readonly property var accentColors: [
         "#4C8BF5", "#00D2D3", "#9575CD", "#66BB6A",
@@ -956,7 +978,15 @@ ScrollView {
         RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 24; Layout.rightMargin: 24
-            Item { Layout.fillWidth: true }
+            Text {
+                visible: root.statusFeedback !== ""
+                text: root.statusFeedback
+                font { pixelSize: 12; family: "Inter"; weight: Font.Medium }
+                color: root.statusIsError ? TitanTheme.danger : root.green
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+            Item { Layout.fillWidth: true; visible: root.statusFeedback === "" }
             TitanButton { text: "Reset Defaults"; primary: false; width: 140; onClicked: SettingsBackend.resetToDefaults() }
             Item { width: 10 }
             TitanButton { text: "Apply & Save"; primary: true; width: 130; onClicked: SettingsBackend.applyAppearance() }

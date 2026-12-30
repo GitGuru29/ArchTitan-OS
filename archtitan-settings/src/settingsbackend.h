@@ -111,6 +111,7 @@ signals:
     void lockscreenBlurChanged();
     void lockscreenRingColorChanged();
     void settingsSaved();
+    void settingsSaveFailed(const QString &message);
 
 private:
     QSettings m_settings;
