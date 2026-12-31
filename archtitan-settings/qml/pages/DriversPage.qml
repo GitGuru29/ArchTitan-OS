@@ -239,20 +239,23 @@ ScrollView {
             border.color: TitanTheme.borderCard
 
             RowLayout {
-                anchors.fill: parent
-                spacing: 0
+                anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
+                spacing: 20
 
                 // Kernel
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignVCenter
-                    Layout.leftMargin: 18
                     spacing: 3
 
                     Text {
                         text: "KERNEL"
                         font { pixelSize: 10; family: TitanTheme.fontFamily; weight: Font.DemiBold; letterSpacing: 1.0 }
                         color: TitanTheme.textLow
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
                     Text {
                         text: DriversManager.kernelVersion !== "" ? DriversManager.kernelVersion : "Unknown"
@@ -266,6 +269,8 @@ ScrollView {
                 // Monitored devices
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignVCenter
                     spacing: 3
 
@@ -273,25 +278,32 @@ ScrollView {
                         text: DriversManager.showAllDevices ? "ALL BUS DEVICES" : "DETECTED HARDWARE"
                         font { pixelSize: 10; family: TitanTheme.fontFamily; weight: Font.DemiBold; letterSpacing: 1.0 }
                         color: TitanTheme.textLow
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
                     Text {
                         text: DriversManager.deviceCount.toString()
                         font { pixelSize: 16; family: TitanTheme.fontFamily; weight: Font.Bold }
                         color: TitanTheme.accent
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
                 }
 
                 // Attention needed
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignVCenter
-                    Layout.rightMargin: 18
                     spacing: 3
 
                     Text {
                         text: "ACTION ITEMS"
                         font { pixelSize: 10; family: TitanTheme.fontFamily; weight: Font.DemiBold; letterSpacing: 1.0 }
                         color: TitanTheme.textLow
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
                     Text {
                         text: DriversManager.attentionCount === 0
@@ -299,6 +311,8 @@ ScrollView {
                               : (DriversManager.attentionCount + " Pending")
                         font { pixelSize: 14; family: TitanTheme.fontFamily; weight: Font.Bold }
                         color: DriversManager.attentionCount === 0 ? TitanTheme.success : TitanTheme.warning
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
                 }
             }
@@ -436,11 +450,13 @@ ScrollView {
 
                             ColumnLayout {
                                 visible: modelData.repoPackagesText !== ""
+                                Layout.fillWidth: true
                                 spacing: 2
                                 Text {
                                     text: "PACKAGES & FIRMWARE"
                                     font { pixelSize: 9; family: TitanTheme.fontFamily; weight: Font.Bold; letterSpacing: 1.0 }
                                     color: TitanTheme.textLow
+                                    Layout.fillWidth: true
                                 }
                                 Text {
                                     text: modelData.missingRepoText !== ""
@@ -450,10 +466,10 @@ ScrollView {
                                     color: (modelData.missingRepoText !== "" || !modelData.firmwarePresent)
                                            ? TitanTheme.warning
                                            : TitanTheme.textMid
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
                                 }
                             }
-
-                            Item { Layout.fillWidth: true }
                         }
 
                         // Advisory note

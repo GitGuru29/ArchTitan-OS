@@ -52,8 +52,8 @@ hl.on("hyprland.start", function()
     -- There is no hl.spawn() in Hyprland's Lua API -- calling it throws
     -- "attempt to call a nil value" and aborts this whole handler.
 
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP DISPLAY")
+    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP DISPLAY")
     hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
     hl.exec_cmd("systemctl --user restart xdg-desktop-portal-hyprland 2>/dev/null || true")
     -- titan-qs-start removed: native titan-shell panels handle overview/media
@@ -66,7 +66,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("swayosd-server")
     hl.exec_cmd("bash -c 'command -v wl-paste >/dev/null && command -v cliphist >/dev/null && wl-paste --type text --watch cliphist store'")
     hl.exec_cmd("bash -c 'command -v wl-paste >/dev/null && command -v cliphist >/dev/null && wl-paste --type image --watch cliphist store'")
-    hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
+    hl.exec_cmd("bash -c 'sleep 1; pidof polkit-kde-authentication-agent-1 >/dev/null || QT_QPA_PLATFORM=wayland exec /usr/lib/polkit-kde-authentication-agent-1'")
     hl.exec_cmd("xdg-user-dirs-update")
 
     -- Disable screen timeout / DPMS blanking on live ISO

@@ -52,6 +52,8 @@ signals:
 private:
     QString resolveBinaryPath() const;
     void    runPrivilegedCommand(const QStringList &driverArgs, const QString &label);
+    void    launchElevatedProcess(const QString &bin, const QStringList &driverArgs,
+                                  const QString &label, bool useSudoFallback);
     void    setBusy(bool value);
 
     bool         m_busy              = false;

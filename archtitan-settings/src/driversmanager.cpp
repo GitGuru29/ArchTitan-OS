@@ -272,6 +272,12 @@ void DriversManager::runPrivilegedCommand(const QStringList &driverArgs, const Q
     }
 
     setBusy(true);
+    launchElevatedProcess(bin, driverArgs, label, false);
+}
+
+void DriversManager::launchElevatedProcess(
+    const QString &bin, const QStringList &driverArgs,
+    const QString &label, bool useSudoFallback) {
     auto *proc = new QProcess(this);
 
     QString program;
@@ -279,17 +285,55 @@ void DriversManager::runPrivilegedCommand(const QStringList &driverArgs, const Q
     if (geteuid() == 0) {
         program = bin;
         args = driverArgs;
+    } else if (useSudoFallback) {
+        program = QStringLiteral("sudo");
+        args.append(QStringLiteral("-n"));
+        args.append(bin);
+        args.append(driverArgs);
     } else {
         program = QStringLiteral("pkexec");
         args.append(bin);
         args.append(driverArgs);
     }
 
+    connect(proc, &QProcess::errorOccurred, this,
+            [this, proc, bin, driverArgs, label, useSudoFallback](QProcess::ProcessError err) {
+        if (err != QProcess::FailedToStart) {
+            return;
+        }
+        proc->deleteLater();
+        if (!useSudoFallback && geteuid() != 0) {
+            launchElevatedProcess(bin, driverArgs, label, true);
+            return;
+        }
+        setBusy(false);
+        const QString msg = QStringLiteral("Could not launch privilege helper for ") + label;
+        m_lastActionLog = msg;
+        emit lastActionLogChanged();
+        emit operationFinished(false, msg);
+    });
+
     connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc, label](int exitCode, QProcess::ExitStatus status) {
+            this, [this, proc, bin, driverArgs, label, useSudoFallback](int exitCode, QProcess::ExitStatus status) {
         const QByteArray stdOut = proc->readAllStandardOutput();
         const QByteArray stdErr = proc->readAllStandardError();
         proc->deleteLater();
+
+        const QJsonDocument doc = QJsonDocument::fromJson(stdOut);
+        const QString errText = QString::fromUtf8(stdErr);
+        const bool missingAgent =
+            !useSudoFallback && geteuid() != 0 && !doc.isObject() &&
+            (exitCode == 126 || exitCode == 127 ||
+             errText.contains(QStringLiteral("authentication agent"), Qt::CaseInsensitive) ||
+             errText.contains(QStringLiteral("/dev/tty")) ||
+             errText.contains(QStringLiteral("not authorized"), Qt::CaseInsensitive));
+        if (missingAgent) {
+            // Live ISO and NOPASSWD sessions can still elevate via `sudo -n`
+            // if Polkit's agent isn't attached yet.
+            launchElevatedProcess(bin, driverArgs, label, true);
+            return;
+        }
+
         setBusy(false);
 
         bool ok = (status == QProcess::NormalExit && exitCode == 0);
@@ -297,7 +341,6 @@ void DriversManager::runPrivilegedCommand(const QStringList &driverArgs, const Q
                              : QStringLiteral("Action failed: ") + label;
         QStringList logLines;
 
-        const QJsonDocument doc = QJsonDocument::fromJson(stdOut);
         if (doc.isObject()) {
             const QJsonObject obj = doc.object();
             ok = obj.value(QStringLiteral("ok")).toBool(ok);
@@ -325,8 +368,12 @@ void DriversManager::runPrivilegedCommand(const QStringList &driverArgs, const Q
             if (!combined.isEmpty()) {
                 logLines.append(combined);
             }
-            if (!ok && !combined.isEmpty()) {
-                summary = combined.section(QLatin1Char('\n'), 0, 0);
+            if (!ok) {
+                if (useSudoFallback && errText.contains(QStringLiteral("password is required"), Qt::CaseInsensitive)) {
+                    summary = QStringLiteral("Authentication required: Polkit agent unavailable (run with sudo)");
+                } else if (!combined.isEmpty()) {
+                    summary = combined.section(QLatin1Char('\n'), 0, 0);
+                }
             }
         }
 
