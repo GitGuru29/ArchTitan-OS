@@ -113,6 +113,19 @@ for bin in "${BINARIES[@]}"; do
     fi
 done
 
+# Remove legacy custom /usr/local/bin/waybar binary (built against libgps.so.32 / libsndio.so.7)
+# so PATH uses system /usr/bin/waybar (0.16.0+), which includes workspace-taskbar max-icons support.
+if [ -e "$PEN_ROOT/usr/local/bin/waybar" ] && [ ! -f "$REPO_DIR/airootfs/usr/local/bin/waybar" ]; then
+    if lsattr "$PEN_ROOT/usr/local/bin/waybar" 2>/dev/null | grep -q -- "-i-"; then
+        sudo chattr -i "$PEN_ROOT/usr/local/bin/waybar"
+    fi
+    sudo rm -f "$PEN_ROOT/usr/local/bin/waybar"
+    echo "  -> Removed stale /usr/local/bin/waybar (using system /usr/bin/waybar)"
+fi
+if [ ! -x "$PEN_ROOT/usr/bin/waybar" ]; then
+    echo "  [!] Warning: $PEN_ROOT/usr/bin/waybar not found — install official waybar package on target!"
+fi
+
 echo ""
 echo "[*] Super+M  -> Host Quickshell media controls"
 echo "[*] Super+Tab -> Host Quickshell overview (Image 2)"
