@@ -1,10 +1,12 @@
-// Allow active local wheel desktop users to invoke titan-drivers via pkexec
-// from ArchTitan Settings without stalling when no polkit agent dialog appears.
+// Allow wheel desktop users to invoke titan-drivers via pkexec from
+// ArchTitan Settings without stalling when no polkit agent dialog appears
+// or when seat active-state fluctuates under SDDM + Wayland.
 polkit.addRule(function(action, subject) {
     if ((action.id === "org.archtitan.drivers.manage" ||
          (action.id === "org.freedesktop.policykit.exec" &&
-          action.lookup("program") === "/usr/local/bin/titan-drivers")) &&
-        subject.local && subject.active && subject.isInGroup("wheel")) {
+          (action.lookup("program") === "/usr/local/bin/titan-drivers" ||
+           action.lookup("program") === "/usr/bin/titan-drivers"))) &&
+        subject.isInGroup("wheel")) {
         return polkit.Result.YES;
     }
 });
