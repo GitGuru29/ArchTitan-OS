@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# titan-notifications — Unified Waybar status & DND bridge for titan-shell's native NotificationServer
+set -euo pipefail
+
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+STATE_FILE="${TITAN_NOTIF_STATE_PATH:-${RUNTIME_DIR}/titan-notifications.json}"
+SHELL_BIN="$(command -v titan-shell 2>/dev/null || echo "/usr/local/bin/titan-shell")"
+
+print_status() {
+    if [[ -s "$STATE_FILE" ]]; then
+        tr -d '\n' < "$STATE_FILE"
+        printf '\n'
+    else
+        printf '{"text":"","alt":"none","class":"none","count":0,"dnd":false,"tooltip":"No notifications\\nLeft-click: Quick Settings & Inbox (Super+N)\\nRight-click: Toggle Do Not Disturb"}\n'
+    fi
+}
+
+case "${1:---status}" in
+    --status)
+        print_status
+        ;;
+    --dnd-toggle)
+        "$SHELL_BIN" --dnd-toggle >/dev/null 2>&1 || true
+        pkill -RTMIN+9 waybar 2>/dev/null || true
+        ;;
+    --open|--notifications)
+        exec "$SHELL_BIN" --notifications
+        ;;
+    *)
+        echo "Usage: titan-notifications [--status|--dnd-toggle|--open]" >&2
+        exit 1
+        ;;
+esac

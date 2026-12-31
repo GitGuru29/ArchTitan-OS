@@ -9,8 +9,8 @@ ApplicationWindow {
     id: root
     width: 1100
     height: 750
-    minimumWidth: 820
-    minimumHeight: 580
+    minimumWidth: 680
+    minimumHeight: 460
     visible: true
     title: "ArchTitan Settings"
     color: "transparent"
@@ -52,8 +52,10 @@ ApplicationWindow {
     readonly property color m3Surface:    TitanTheme.bgCard
     readonly property color m3Outline:    TitanTheme.borderPanel
 
-    property bool railExpanded: true
-    property int currentPage: 0
+    readonly property bool compactLayout: root.width < 840
+    property bool userRailExpanded: true
+    readonly property bool railExpanded: !root.compactLayout && root.userRailExpanded
+    property int currentPage: (typeof InitialPageIndex !== "undefined") ? InitialPageIndex : 0
 
     readonly property var pages: [
         { name: "Appearance", icon: "appearance", source: "qrc:/ArchTitanSettings/qml/pages/AppearancePage.qml" },
@@ -279,7 +281,7 @@ ApplicationWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.railExpanded = false
+                                    onClicked: root.userRailExpanded = false
                                 }
                                 ToolTip { visible: railHover.containsMouse; text: "Collapse sidebar"; delay: 500 }
                             }
@@ -287,7 +289,7 @@ ApplicationWindow {
 
                         // Compact expand button when collapsed
                         Item {
-                            visible: !root.railExpanded
+                            visible: !root.railExpanded && !root.compactLayout
                             Layout.fillWidth: true
                             Layout.preferredHeight: 28
                             Rectangle {
@@ -307,7 +309,7 @@ ApplicationWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.railExpanded = true
+                                onClicked: root.userRailExpanded = true
                             }
                             ToolTip { visible: railExpandHover.containsMouse; text: "Expand sidebar"; delay: 500 }
                         }
@@ -341,7 +343,7 @@ ApplicationWindow {
                         anchors.fill: parent
                         anchors.topMargin: 8
                         opacity: 1
-                        source: root.pages[0].source
+                        source: root.pages[root.currentPage].source
 
                         onLoaded: {
                             if (item)

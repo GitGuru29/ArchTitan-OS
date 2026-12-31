@@ -61,9 +61,11 @@ private slots:
         const auto results = controller.results();
         QVERIFY(results.size() >= 4);
         QCOMPARE(results.at(0).toMap()["title"].toString(), "Sound");
+        QCOMPARE(results.at(0).toMap()["command"].toString(), "archtitan-settings --page audio");
         QCOMPARE(results.at(1).toMap()["title"].toString(), "Switch audio output");
         QCOMPARE(results.at(2).toMap()["title"].toString(), "Mute microphone");
         QCOMPARE(results.at(3).toMap()["title"].toString(), "Open volume mixer");
+        QCOMPARE(results.at(3).toMap()["command"].toString(), "pavucontrol --tab=1");
         capture(window, "spotlight");
         QTest::keyClick(window, Qt::Key_Down);
         QCOMPARE(controller.selectedIndex(), 1);
@@ -71,6 +73,19 @@ private slots:
         QTest::keyClick(window, Qt::Key_Escape);
         QTest::qWait(175);
         QVERIFY(window->isVisible());
+        write("cliphist", R"(#!/bin/sh
+if [ "$1" = "list" ]; then
+  printf '1\talpha secret note\n2\tbeta shopping list\n'
+fi
+)");
+        QVERIFY(QFile::setPermissions(home.filePath("cliphist"), QFile::ReadOwner | QFile::ExeOwner));
+        controller.setQuery(QString());
+        controller.setClipboardMode(true);
+        QTRY_COMPARE(controller.results().size(), 2);
+        controller.setQuery("beta");
+        QCOMPARE(controller.results().size(), 1);
+        QCOMPARE(controller.results().at(0).toMap()["title"].toString(), "beta shopping list");
+        controller.setClipboardMode(false);
         controller.setQuery("f:sample-audio");
         QTRY_VERIFY(!controller.searchingFiles());
         QCOMPARE(controller.results().first().toMap()["title"].toString(), "sample-audio.txt");

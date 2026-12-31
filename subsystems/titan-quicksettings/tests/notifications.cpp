@@ -4,6 +4,8 @@
 #include <QAbstractItemModelTester>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickView>
@@ -37,6 +39,7 @@ private slots:
     {
         QVERIFY(home.isValid());
         qputenv("XDG_CONFIG_HOME", home.path().toUtf8());
+        qputenv("TITAN_NOTIF_STATE_PATH", home.filePath("titan-notifications.json").toUtf8());
         QDir(home.path()).mkdir("archtitan");
         QVERIFY(QFile::copy("airootfs/etc/skel/.config/archtitan/theme.json",
                             home.filePath("archtitan/theme.json")));
@@ -279,6 +282,33 @@ private slots:
         QCOMPARE(server.totalCount(), 1);
         click("dismissGroup");
         QCOMPARE(server.totalCount(), 0);
+    }
+
+    void waybarStateFile()
+    {
+        auto readState = [&]() -> QJsonObject {
+            QFile f(home.filePath("titan-notifications.json"));
+            if (!f.open(QIODevice::ReadOnly)) return {};
+            return QJsonDocument::fromJson(f.readAll()).object();
+        };
+
+        const uint id = send("Alert", 0, 0, "Mail", "Check inbox");
+        QVERIFY(id > 0);
+        QTRY_COMPARE(readState().value("count").toInt(), 1);
+        QCOMPARE(readState().value("alt").toString(), "notification");
+        QCOMPARE(readState().value("dnd").toBool(), false);
+
+        server.setDndActive(true);
+        QTRY_COMPARE(readState().value("alt").toString(), "dnd-notification");
+        QCOMPARE(readState().value("dnd").toBool(), true);
+
+        server.clearAll();
+        QTRY_COMPARE(readState().value("alt").toString(), "dnd-none");
+        QCOMPARE(readState().value("count").toInt(), 0);
+
+        server.setDndActive(false);
+        QTRY_COMPARE(readState().value("alt").toString(), "none");
+        QCOMPARE(readState().value("dnd").toBool(), false);
     }
 };
 

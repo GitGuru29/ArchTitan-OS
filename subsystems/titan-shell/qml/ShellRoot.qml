@@ -121,10 +121,14 @@ QtObject {
             const w = root.qsInst.object
             if (w) {
                 shell.pendingQsNotifs = false
-                w.showWifiPage = false
-                w.showCalendarPage = false
-                w.showNotificationPanel = true
-                w.openDrawer()
+                if (w.drawerOpen && w.showNotificationPanel) {
+                    w.closeDrawer()
+                } else {
+                    w.showWifiPage = false
+                    w.showCalendarPage = false
+                    w.showNotificationPanel = true
+                    w.openDrawer()
+                }
             }
         }
     }

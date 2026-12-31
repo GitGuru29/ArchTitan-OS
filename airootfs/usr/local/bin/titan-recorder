@@ -5,8 +5,12 @@
 
 set -euo pipefail
 
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
 TARGET_DIR="${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
-PID_FILE="${XDG_RUNTIME_DIR:-/tmp}/titan-recorder.pid"
+PID_FILE="${RUNTIME_DIR}/titan-recorder.pid"
+START_FILE="${RUNTIME_DIR}/titan-recorder.start"
+OUT_FILE_PATH="${RUNTIME_DIR}/titan-recorder.out"
+LOG_FILE="${RUNTIME_DIR}/titan-recorder.log"
 
 is_recording() {
     if [[ -f "$PID_FILE" ]]; then
@@ -15,7 +19,7 @@ is_recording() {
         if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
             return 0
         fi
-        rm -f "$PID_FILE" 2>/dev/null || true
+        rm -f "$PID_FILE" "$START_FILE" "$OUT_FILE_PATH" 2>/dev/null || true
     fi
     return 1
 }
@@ -28,22 +32,57 @@ notify_msg() {
 }
 
 stop_recording() {
-    if is_recording; then
-        local pid
-        pid="$(cat "$PID_FILE")"
-        kill -SIGINT "$pid" 2>/dev/null || true
-        rm -f "$PID_FILE"
-        sleep 0.5
-        notify_msg "Recording Saved" "Saved to ~/Videos/Recordings" "normal"
-        pkill -RTMIN+8 waybar 2>/dev/null || true
+    if ! is_recording; then
+        return 0
     fi
+
+    local pid rec_file
+    pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+    rec_file="$(cat "$OUT_FILE_PATH" 2>/dev/null || true)"
+
+    if [[ -n "$pid" ]]; then
+        kill -SIGINT "$pid" 2>/dev/null || true
+        # Wait for wf-recorder to finalize container headers before claiming success.
+        local waited=0
+        while kill -0 "$pid" 2>/dev/null && (( waited < 40 )); do
+            sleep 0.1
+            waited=$((waited + 1))
+        done
+        if kill -0 "$pid" 2>/dev/null; then
+            kill -SIGTERM "$pid" 2>/dev/null || true
+            local term_waited=0
+            while kill -0 "$pid" 2>/dev/null && (( term_waited < 20 )); do
+                sleep 0.1
+                term_waited=$((term_waited + 1))
+            done
+        fi
+    fi
+
+    rm -f "$PID_FILE" "$START_FILE" "$OUT_FILE_PATH" 2>/dev/null || true
+    pkill -RTMIN+8 waybar 2>/dev/null || true
+
+    if [[ -n "$rec_file" && -s "$rec_file" ]]; then
+        notify_msg "Recording Saved" "Saved $(basename "$rec_file") to ~/Videos/Recordings" "normal"
+        return 0
+    fi
+    if [[ -n "$rec_file" && -f "$rec_file" && ! -s "$rec_file" ]]; then
+        rm -f "$rec_file" 2>/dev/null || true
+    fi
+    notify_msg "Recording Failed" "No video output was finalized." "critical"
+    return 1
 }
 
 start_recording() {
+    if ! command -v wf-recorder >/dev/null 2>&1; then
+        echo "titan-recorder: wf-recorder not found" >&2
+        notify_msg "Recording Unavailable" "wf-recorder is not installed." "critical"
+        exit 1
+    fi
+
     mkdir -p "$TARGET_DIR"
-    local timestamp
+    local timestamp file
     timestamp="$(date +'%Y-%m-%d_%H-%M-%S')"
-    local file="${TARGET_DIR}/Recording_${timestamp}.mp4"
+    file="${TARGET_DIR}/Recording_${timestamp}.mp4"
 
     local geom=""
     if [[ "${1:-}" == "--area" ]]; then
@@ -53,14 +92,38 @@ start_recording() {
         fi
     fi
 
-    notify_msg "Recording Started" "Click the REC button in Waybar to finish" "low"
+    : > "$LOG_FILE"
     if [[ -n "$geom" ]]; then
-        wf-recorder -g "$geom" -f "$file" >/dev/null 2>&1 &
+        wf-recorder -g "$geom" -f "$file" >/dev/null 2>"$LOG_FILE" &
     else
-        wf-recorder -f "$file" >/dev/null 2>&1 &
+        wf-recorder -f "$file" >/dev/null 2>"$LOG_FILE" &
+    fi
+    local rec_pid=$!
+
+    # Confirm wf-recorder stays alive past initial Wayland/portal setup before reporting active state.
+    local ready=1
+    for _ in 1 2 3 4; do
+        sleep 0.1
+        if ! kill -0 "$rec_pid" 2>/dev/null; then
+            ready=0
+            break
+        fi
+    done
+
+    if [[ "$ready" -ne 1 ]]; then
+        local err_msg
+        err_msg="$(tail -n 1 "$LOG_FILE" 2>/dev/null || true)"
+        rm -f "$PID_FILE" "$START_FILE" "$OUT_FILE_PATH" 2>/dev/null || true
+        [[ -f "$file" && ! -s "$file" ]] && rm -f "$file" 2>/dev/null || true
+        echo "titan-recorder: failed to start wf-recorder: ${err_msg}" >&2
+        notify_msg "Recording Failed" "${err_msg:-Screen capture failed to start.}" "critical"
+        exit 1
     fi
 
-    echo $! > "$PID_FILE"
+    echo "$rec_pid" > "$PID_FILE"
+    date +%s > "$START_FILE"
+    echo "$file" > "$OUT_FILE_PATH"
+    notify_msg "Recording Started" "Click the REC button in Waybar to finish" "low"
     pkill -RTMIN+8 waybar 2>/dev/null || true
 }
 
@@ -72,9 +135,25 @@ toggle_recording() {
     fi
 }
 
+elapsed_text() {
+    if [[ -f "$START_FILE" ]]; then
+        local start now diff
+        start="$(cat "$START_FILE" 2>/dev/null || echo 0)"
+        now="$(date +%s)"
+        if [[ "$start" =~ ^[0-9]+$ ]] && (( now >= start )); then
+            diff=$((now - start))
+            printf '%02d:%02d' $((diff / 60)) $((diff % 60))
+            return 0
+        fi
+    fi
+    printf '00:00'
+}
+
 status_json() {
     if is_recording; then
-        echo '{"text": "󰑋 REC", "class": "recording", "tooltip": "Screen recording in progress\nClick to stop recording"}'
+        local elapsed
+        elapsed="$(elapsed_text)"
+        printf '{"text": "󰑋 REC", "class": "recording", "tooltip": "Screen recording in progress (%s)\\nClick to stop recording"}\n' "$elapsed"
     else
         echo '{"text": "󰑋", "class": "idle", "tooltip": "Screen Recorder\nLeft-click: Record display\nRight-click: Record region"}'
     fi

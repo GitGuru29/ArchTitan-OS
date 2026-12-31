@@ -1,5 +1,6 @@
 #include "systeminfo.h"
 #include <QFile>
+#include <QGuiApplication>
 #include <QTextStream>
 #include <QProcess>
 #include <QDir>
@@ -17,7 +18,21 @@ SystemInfo::SystemInfo(QObject *parent) : QObject(parent) {
 
     m_timer.setInterval(2000);
     connect(&m_timer, &QTimer::timeout, this, &SystemInfo::refresh);
-    m_timer.start();
+    if (auto *guiApp = qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+        connect(guiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState st) {
+            if (st == Qt::ApplicationActive) {
+                refresh();
+                if (!m_timer.isActive()) m_timer.start();
+            } else {
+                m_timer.stop();
+            }
+        });
+        if (guiApp->applicationState() == Qt::ApplicationActive) {
+            m_timer.start();
+        }
+    } else {
+        m_timer.start();
+    }
     refresh();
 }
 

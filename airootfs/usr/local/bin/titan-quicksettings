@@ -9,6 +9,10 @@ if [[ "$*" == *"-d"* ]] || [[ "$*" == *"--daemon"* ]]; then
     exit 0
 fi
 
+if [[ "$*" == *"--dnd-toggle"* ]]; then
+    exec "$SHELL_BIN" --dnd-toggle
+fi
+
 if [[ "$*" == *"-n"* ]] || [[ "$*" == *"--notifications"* ]]; then
     exec "$SHELL_BIN" --notifications
 fi

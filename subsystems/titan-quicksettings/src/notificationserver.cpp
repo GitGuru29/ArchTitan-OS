@@ -2,13 +2,23 @@
 #include <QDBusConnection>
 #include <QDBusError>
 #include <QDebug>
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <algorithm>
 
 NotificationServer::NotificationServer(QObject *parent)
     : QObject(parent)
     , m_model(new NotificationModel(this))
 {
-    connect(m_model, &NotificationModel::totalCountChanged, this, &NotificationServer::totalCountChanged);
+    connect(m_model, &NotificationModel::totalCountChanged, this, [this]() {
+        emit totalCountChanged();
+        publishState();
+    });
     m_expiry.setSingleShot(true);
     m_expiry.setTimerType(Qt::PreciseTimer);
     connect(&m_expiry, &QTimer::timeout, this, &NotificationServer::expireDue);
@@ -25,6 +35,7 @@ NotificationServer::NotificationServer(QObject *parent)
     } else {
         qDebug() << "[titan-qs] Could not acquire org.freedesktop.Notifications (another daemon may be running).";
     }
+    publishState();
 }
 
 void NotificationServer::clearAll()
@@ -65,6 +76,7 @@ void NotificationServer::setDndActive(bool dnd)
     if (m_dndActive != dnd) {
         m_dndActive = dnd;
         emit dndActiveChanged();
+        publishState();
     }
 }
 
@@ -150,4 +162,65 @@ void NotificationServer::GetServerInformation(QString &name, QString &vendor, QS
     vendor = "ArchTitan";
     version = "1.0.0";
     spec_version = "1.2";
+}
+
+QString NotificationServer::stateFilePath() const
+{
+    const QString overridePath = qEnvironmentVariable("TITAN_NOTIF_STATE_PATH");
+    if (!overridePath.isEmpty()) {
+        return overridePath;
+    }
+    QString runtimeDir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    if (runtimeDir.isEmpty()) {
+        runtimeDir = QDir::tempPath();
+    }
+    return runtimeDir + QStringLiteral("/titan-notifications.json");
+}
+
+void NotificationServer::publishState() const
+{
+    const QString path = stateFilePath();
+    if (path.isEmpty()) {
+        return;
+    }
+
+    const int count = m_model->totalCount();
+    const bool hasNotif = count > 0;
+    const QString alt = m_dndActive
+        ? (hasNotif ? QStringLiteral("dnd-notification") : QStringLiteral("dnd-none"))
+        : (hasNotif ? QStringLiteral("notification") : QStringLiteral("none"));
+
+    QString summary;
+    if (m_dndActive && hasNotif) {
+        summary = QStringLiteral("Do Not Disturb on · %1 unread").arg(count);
+    } else if (m_dndActive) {
+        summary = QStringLiteral("Do Not Disturb on");
+    } else if (hasNotif) {
+        summary = QStringLiteral("%1 notification%2").arg(count).arg(count == 1 ? QString() : QStringLiteral("s"));
+    } else {
+        summary = QStringLiteral("No notifications");
+    }
+
+    const QString tooltip = QStringLiteral("%1\nLeft-click: Quick Settings & Inbox (Super+N)\nRight-click: Toggle Do Not Disturb")
+                                .arg(summary);
+
+    QJsonObject obj;
+    obj.insert(QStringLiteral("text"), QString());
+    obj.insert(QStringLiteral("alt"), alt);
+    obj.insert(QStringLiteral("class"), alt);
+    obj.insert(QStringLiteral("count"), count);
+    obj.insert(QStringLiteral("dnd"), m_dndActive);
+    obj.insert(QStringLiteral("tooltip"), tooltip);
+
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile out(path);
+    if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        out.write(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+        out.write("\n");
+        out.commit();
+    }
+
+    if (!qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") && !qEnvironmentVariableIsSet("TITAN_NOTIF_STATE_PATH")) {
+        QProcess::startDetached(QStringLiteral("pkill"), {QStringLiteral("-RTMIN+9"), QStringLiteral("waybar")});
+    }
 }

@@ -28,6 +28,7 @@ signals:
     void quicksettingsHideRequested();
     void quicksettingsWifiRequested();
     void quicksettingsNotifsRequested();
+    void notifDndToggleRequested();
 
     // Sysmon
     void sysmonToggleRequested();

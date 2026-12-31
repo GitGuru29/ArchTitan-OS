@@ -51,6 +51,7 @@ int main(int argc, char *argv[])
                       << "  -c, --clipboard       Open spotlight in clipboard mode\n"
                       << "  -q, --quicksettings   Toggle quick settings drawer\n"
                       << "  -n, --notifications   Open quick settings notifications\n"
+                      << "      --dnd-toggle      Toggle native notification Do Not Disturb\n"
                       << "  -m, --sysmon          Toggle system monitor sidebar\n"
                       << "  -u, --menu            Toggle application menu\n"
                       << "  -w, --workspace-hud   Toggle overview (workspace switcher)\n"
@@ -82,6 +83,9 @@ int main(int argc, char *argv[])
             break;
         } else if (arg == QStringLiteral("--notifications") || arg == QStringLiteral("-n")) {
             if (ShellIpc::sendCommand(QStringLiteral("quicksettings-notifs"))) return 0;
+            break;
+        } else if (arg == QStringLiteral("--dnd-toggle")) {
+            if (ShellIpc::sendCommand(QStringLiteral("notif-dnd-toggle"))) return 0;
             break;
         } else if (arg == QStringLiteral("--wifi")) {
             if (ShellIpc::sendCommand(QStringLiteral("quicksettings-wifi"))) return 0;
@@ -164,6 +168,7 @@ int main(int argc, char *argv[])
     QCommandLineOption mediaHideOpt(QStringList() << QStringLiteral("media-hide"), QStringLiteral("Hide media island HUD"));
     QCommandLineOption clipOpt(QStringList() << QStringLiteral("c") << QStringLiteral("clipboard"), QStringLiteral("Open spotlight in clipboard mode"));
     QCommandLineOption notifOpt(QStringList() << QStringLiteral("n") << QStringLiteral("notifications"), QStringLiteral("Open quick settings notifications"));
+    QCommandLineOption dndToggleOpt(QStringList() << QStringLiteral("dnd-toggle"), QStringLiteral("Toggle notification Do Not Disturb"));
 
     parser.addOption(daemonOpt);
     parser.addOption(spotlightOpt);
@@ -176,6 +181,7 @@ int main(int argc, char *argv[])
     parser.addOption(mediaHideOpt);
     parser.addOption(clipOpt);
     parser.addOption(notifOpt);
+    parser.addOption(dndToggleOpt);
     parser.process(app);
 
     ShellIpc ipc;
@@ -235,6 +241,7 @@ int main(int argc, char *argv[])
     QObject::connect(&ipc, &ShellIpc::quicksettingsHideRequested,   &shell, &ShellController::hideQuicksettings);
     QObject::connect(&ipc, &ShellIpc::quicksettingsWifiRequested,   &shell, &ShellController::showQuicksettingsWifi);
     QObject::connect(&ipc, &ShellIpc::quicksettingsNotifsRequested, &shell, &ShellController::showQuicksettingsNotifs);
+    QObject::connect(&ipc, &ShellIpc::notifDndToggleRequested, &notifServer, &NotificationServer::toggleDnd);
     QObject::connect(&shell, &ShellController::quicksettingsActiveChanged, &shell, [&]() {
         if (!shell.quicksettingsActive()) {
             ccCtrl.setPanelVisible(false);
@@ -338,6 +345,7 @@ int main(int argc, char *argv[])
     engine.load(url);
 
     // Initial trigger if started with specific flags
+    if (parser.isSet(dndToggleOpt)) notifServer.toggleDnd();
     if (parser.isSet(clipOpt)) shell.showSpotlightClipboard();
     else if (parser.isSet(notifOpt)) shell.showQuicksettingsNotifs();
     else if (parser.isSet(spotlightOpt)) shell.toggleSpotlight();

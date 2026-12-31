@@ -112,6 +112,7 @@ void ShellIpc::dispatchCommand(const QString &cmd)
     else if (c == QStringLiteral("quicksettings-hide")) emit quicksettingsHideRequested();
     else if (c == QStringLiteral("quicksettings-wifi")) emit quicksettingsWifiRequested();
     else if (c == QStringLiteral("quicksettings-notifs")) emit quicksettingsNotifsRequested();
+    else if (c == QStringLiteral("notif-dnd-toggle") || c == QStringLiteral("dnd-toggle")) emit notifDndToggleRequested();
 
     // Sysmon
     else if (c == QStringLiteral("sysmon-toggle") || c == QStringLiteral("sysmon")) emit sysmonToggleRequested();

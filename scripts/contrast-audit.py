@@ -18,7 +18,8 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-THEME = REPO / "airootfs/usr/share/archtitan/themes/mocha.json"
+THEMES_DIR = REPO / "airootfs/usr/share/archtitan/themes"
+THEME = THEMES_DIR / "mocha.json"
 
 # Status roles read straight from the theme palette under the same name.
 ROLES = (
@@ -135,7 +136,37 @@ def main() -> int:
     if failures:
         print(f"\n✗ {failures} contrast pair(s) below target")
         return 1
-    print("\n✓ all contrast pairs meet target")
+
+    # Also verify core text roles stay legible across every shipped theme preset.
+    text_pairs = [
+        ("textHigh", "bg0", 7.0),
+        ("textHigh", "base", 4.5),
+        ("textMid", "bg0", 4.5),
+        ("textMid", "base", 4.5),
+        ("textLow", "bg0", 3.0),
+        ("textLow", "base", 3.0),
+        ("textLow", "surface0", 3.0),
+    ]
+    preset_count = 0
+    for theme_path in sorted(THEMES_DIR.glob("*.json")):
+        theme_data = json.loads(theme_path.read_text(encoding="utf-8"))
+        pal = dict(theme_data.get("palette", {}))
+        pal["bg0"] = pal.get("crust", "")
+        preset_count += 1
+        for fg_name, bg_name, target in text_pairs:
+            if fg_name not in pal or bg_name not in pal:
+                continue
+            bg_rgb = over(pal[bg_name], pal["crust"]) if len(pal[bg_name]) == 9 else to_rgba(pal[bg_name])[:3]
+            fg_rgb = over(pal[fg_name], pal[bg_name]) if len(pal[fg_name]) == 9 else to_rgba(pal[fg_name])[:3]
+            r = ratio(fg_rgb, bg_rgb)
+            if r < target:
+                print(f"  ✗ {theme_path.stem}: {fg_name}/{bg_name} {r:5.2f}:1 (need {target:.1f})")
+                failures += 1
+
+    if failures:
+        print(f"\n✗ {failures} contrast pair(s) below target across themes")
+        return 1
+    print(f"\n✓ all contrast pairs meet target (baseline + {preset_count} shipped presets)")
     return 0
 
 
