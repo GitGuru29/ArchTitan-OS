@@ -363,6 +363,16 @@ if [ -f "$REPO_DIR/airootfs/usr/share/plymouth/themes/archtitan/logo.png" ]; the
     echo "  -> Synced archtitan Plymouth logo"
 fi
 
+# Sync Xorg drop-ins (e.g., hybrid-GPU ScreenInit crash workaround for SDDM)
+if [ -d "$REPO_DIR/airootfs/etc/X11/xorg.conf.d" ]; then
+    sudo mkdir -p "$PEN_ROOT/etc/X11/xorg.conf.d"
+    for conf in "$REPO_DIR/airootfs/etc/X11/xorg.conf.d/"*.conf; do
+        [ -f "$conf" ] || continue
+        sudo install -m 0644 "$conf" "$PEN_ROOT/etc/X11/xorg.conf.d/$(basename "$conf")"
+    done
+    echo "  -> Synced X11 xorg.conf.d drop-ins"
+fi
+
 echo ""
 echo "[3/3] Configuring user environment for archtitan..."
 TARGET_USER_HOME="$PEN_ROOT/home/archtitan"
