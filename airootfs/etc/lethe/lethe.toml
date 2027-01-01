@@ -1,0 +1,68 @@
+# ArchTitan OS — System Lethe Metasearch Configuration
+# Loaded automatically by Titan Browser's managed Lethe sidecar from /etc/lethe/lethe.toml
+# Tuned for low idle RAM while keeping multi-engine private metasearch fast.
+
+[server]
+bind = "127.0.0.1:8080"
+worker_threads = 2
+hot_reload = true
+
+[search]
+deadline_ms = 4000
+per_engine_timeout_ms = 2500
+max_hits_per_engine = 20
+max_engines = 8
+max_query_len = 512
+safe_search = "moderate"
+breaker_threshold = 3
+breaker_cooldown_secs = 60
+rate_limit_per_min = 0
+
+[cache]
+max_bytes = 8388608
+ttl_secs = 600
+stale_while_revalidate = false
+
+[egress]
+mode = "direct"
+socks = "127.0.0.1:9050"
+max_concurrent_requests = 16
+
+[http]
+connect_timeout_ms = 2000
+max_body_bytes = 1572864
+compression = ["gzip", "br"]
+
+[privacy]
+strip_trackers = true
+send_referrer = false
+debug_log_queries = false
+no_cache_mode = false
+
+[ui]
+show_engine_timings = true
+load_remote_media = false
+theme = "auto"
+
+[adblock]
+enabled = true
+builtin_lists = true
+filter_search_results = true
+block_media_proxy = true
+
+[engines.duckduckgo_html]
+enabled = true
+kind = "html"
+weight = 1.0
+
+[engines.wikipedia]
+enabled = true
+kind = "domain"
+language = "en"
+weight = 0.8
+
+[engines.marginalia]
+enabled = true
+kind = "json"
+weight = 0.7
+
