@@ -14,6 +14,7 @@
 
 #include <climits>
 #include <fnmatch.h>
+#include <malloc.h>
 #include <unistd.h>
 
 #include "config.hpp"
@@ -169,6 +170,13 @@ public:
     refreshMonitors(true);
     updateFrame(true);
     tick_.start(kSlowIntervalMs);
+    malloc_trim(0);
+  }
+
+  void trimIdleHeap() {
+    if (sm_.state() == ZoneState::Idle && !osdVisible_) {
+      malloc_trim(0);
+    }
   }
 
 private:
@@ -185,6 +193,11 @@ private:
 
   void onTick() {
     refreshMonitors(false);
+
+    if (++idleTrimCounter_ >= 300) {
+      idleTrimCounter_ = 0;
+      trimIdleHeap();
+    }
 
     const QPoint pos = hyprCursorPos();
     if (pos.x() == INT_MIN)
@@ -391,11 +404,13 @@ private:
   ZoneId lastZone_ = ZoneId::None;
   int lastMonitor_ = -1;
   qint64 lastMonitorRefresh_ = 0;
+  int idleTrimCounter_ = 0;
 };
 
 } // namespace
 
 int main(int argc, char **argv) {
+  qputenv("MALLOC_ARENA_MAX", "2");
   QCoreApplication app(argc, argv);
   QCoreApplication::setApplicationName(QStringLiteral("titan-hotzones"));
   QCoreApplication::setApplicationVersion(QStringLiteral("1.0.0"));

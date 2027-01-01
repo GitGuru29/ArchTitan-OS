@@ -10,12 +10,10 @@ MprisController::MprisController(QObject *parent)
     , m_process(new QProcess(this))
     , m_positionTimer(new QTimer(this))
     , m_driftTimer(new QTimer(this))
-    , m_netManager(new QNetworkAccessManager(this))
 {
     connect(m_process, &QProcess::readyReadStandardOutput, this, &MprisController::onPlayerctlOutput);
     connect(m_positionTimer, &QTimer::timeout, this, &MprisController::onPositionTick);
     connect(m_driftTimer, &QTimer::timeout, this, &MprisController::onDriftCorrection);
-    connect(m_netManager, &QNetworkAccessManager::finished, this, &MprisController::onArtworkDownloaded);
 
     // Position interpolation: update every 250ms for smooth progress
     m_positionTimer->setInterval(250);
@@ -203,6 +201,11 @@ void MprisController::downloadArtwork(const QUrl &url)
         m_artUrl = QUrl::fromLocalFile(localFile).toString();
         emit artUrlChanged();
         return;
+    }
+
+    if (!m_netManager) {
+        m_netManager = new QNetworkAccessManager(this);
+        connect(m_netManager, &QNetworkAccessManager::finished, this, &MprisController::onArtworkDownloaded);
     }
 
     QNetworkRequest request(url);

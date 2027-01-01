@@ -34,7 +34,8 @@
     // ── LEFT: Workspaces & Installer ───────────────────────────
 
     "custom/install-badge": {
-        "exec"       : "if [ -d /run/archiso ]; then echo '{\"text\": \"󰐥 Install ArchTitan\", \"tooltip\": \"Launch ArchTitan System Installer (Calamares)\"}'; fi",
+        "exec-if"    : "test -d /run/archiso",
+        "exec"       : "echo '{\"text\": \"󰐥 Install ArchTitan\", \"tooltip\": \"Launch ArchTitan System Installer (Calamares)\"}'",
         "return-type": "json",
         "interval"   : 30,
         "on-click"   : "launch-installer"

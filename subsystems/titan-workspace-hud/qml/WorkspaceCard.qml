@@ -26,6 +26,7 @@ Item {
             source: hyprland.wallpaper
             sourceSize: Qt.size(360, 200)
             asynchronous: true
+            cache: false
             fillMode: Image.PreserveAspectCrop
             clip: true
         }

@@ -22,8 +22,27 @@ check_audio() {
     return 1
 }
 
+has_greeter() {
+    pgrep -x "sddm-greeter" >/dev/null 2>&1 || pgrep -x "sddm-greeter-qt6" >/dev/null 2>&1
+}
+
 prev_state=""
+start_epoch="$(date +%s)"
+seen_greeter=0
+
 while true; do
+    if has_greeter; then
+        seen_greeter=1
+    else
+        now_epoch="$(date +%s)"
+        # SDDM greeter monitor is only needed while login screen is active.
+        # Exit after startup grace (25s) or once greeter exits into desktop session.
+        if [[ "$seen_greeter" -eq 1 ]] || (( now_epoch - start_epoch >= 25 )); then
+            rm -f "$STATE_FILE" "${STATE_FILE}.tmp" 2>/dev/null || true
+            exit 0
+        fi
+    fi
+
     if check_audio; then
         current_state="true"
     else
