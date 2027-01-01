@@ -5,6 +5,7 @@ Collapses into silence when playback pauses, stops, or goes silent.
 """
 from __future__ import annotations
 
+import glob
 import json
 import os
 import signal
@@ -12,6 +13,19 @@ import subprocess
 import sys
 import tempfile
 import time
+
+ALSA_STATUS_GLOB = "/proc/asound/card*/pcm*p/sub*/status"
+
+
+def has_active_audio() -> bool:
+    for path in glob.glob(ALSA_STATUS_GLOB):
+        try:
+            with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                if "RUNNING" in f.read():
+                    return True
+        except OSError:
+            pass
+    return False
 
 BAR_GLYPHS = [" ", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
 CONF_TEMPLATE = """[general]
@@ -68,13 +82,6 @@ def main():
     signal.signal(signal.SIGTERM, cleanup)
     signal.signal(signal.SIGINT, cleanup)
 
-    cava_proc = subprocess.Popen(
-        ["cava", "-p", conf_file.name],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-    )
-
     silent_frames = 0
     was_visible = False
     last_mpris_check = 0.0
@@ -83,9 +90,43 @@ def main():
     # Initial emission
     print(json.dumps({"text": "", "class": "silent"}), flush=True)
 
+    # Sleep at near-zero CPU/RAM until an audio playback stream becomes active.
+    def terminate_cava() -> None:
+        nonlocal cava_proc
+        if cava_proc is not None:
+            try:
+                cava_proc.terminate()
+                cava_proc.wait(timeout=0.5)
+            except Exception:
+                try:
+                    cava_proc.kill()
+                except Exception:
+                    pass
+            cava_proc = None
+
     try:
-        for line in cava_proc.stdout:
+        while True:
+            if not has_active_audio():
+                if was_visible:
+                    print(json.dumps({"text": "", "class": "silent"}), flush=True)
+                    was_visible = False
+                terminate_cava()
+                time.sleep(1.5)
+                continue
+
+            if cava_proc is None or cava_proc.poll() is not None:
+                cava_proc = subprocess.Popen(
+                    ["cava", "-p", conf_file.name],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                )
+                silent_frames = 0
+
+            line = cava_proc.stdout.readline()
             if not line:
+                terminate_cava()
+                time.sleep(0.5)
                 continue
 
             parts = [int(p) for p in line.strip().split(";") if p.strip().isdigit()]
@@ -115,10 +156,13 @@ def main():
             else:
                 silent_frames += 1
                 # When silent for ~10 frames (approx 0.3s), collapse module
-                if silent_frames >= 10:
-                    if was_visible:
-                        print(json.dumps({"text": "", "class": "silent"}), flush=True)
-                        was_visible = False
+                if silent_frames >= 10 and was_visible:
+                    print(json.dumps({"text": "", "class": "silent"}), flush=True)
+                    was_visible = False
+                # Tear down idle cava after ~4.5s of silence so PipeWire & memory sleep cleanly
+                if silent_frames >= 135:
+                    terminate_cava()
+                    time.sleep(1.0)
 
     except Exception:
         pass

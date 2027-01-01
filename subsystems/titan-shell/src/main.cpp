@@ -136,6 +136,12 @@ int main(int argc, char *argv[])
     // - MALLOC_ARENA_MAX: cap glibc arenas to prevent RSS bloat in multi-threaded Qt apps.
     qputenv("QSG_RENDER_LOOP", "basic");
     qputenv("QML_DISABLE_DISK_CACHE", "1");
+    if (qEnvironmentVariableIsEmpty("QSG_ATLAS_WIDTH")) {
+        qputenv("QSG_ATLAS_WIDTH", "1024");
+    }
+    if (qEnvironmentVariableIsEmpty("QSG_ATLAS_HEIGHT")) {
+        qputenv("QSG_ATLAS_HEIGHT", "1024");
+    }
     if (qEnvironmentVariableIsEmpty("MALLOC_ARENA_MAX")) {
         qputenv("MALLOC_ARENA_MAX", "2");
     }
@@ -340,6 +346,8 @@ int main(int argc, char *argv[])
             std::cerr << "[titan-shell-qml] " << w.toString().toStdString() << "\n";
         }
     });
+
+    shell.setEngine(&engine);
 
     const QUrl url(QStringLiteral("qrc:/qml/ShellRoot.qml"));
     engine.load(url);

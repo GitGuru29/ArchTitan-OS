@@ -5,6 +5,7 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPixmapCache>
 #include <QQuickWindow>
 #include <QScreen>
 #include <algorithm>
@@ -205,6 +206,7 @@ void FocusController::resetSession() {
 }
 
 void FocusController::trimMemory() {
+    QPixmapCache::clear();
     malloc_trim(0);
 }
 

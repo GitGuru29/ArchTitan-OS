@@ -1,11 +1,15 @@
 #include <QDir>
 #include <QGuiApplication>
+#include <QPixmapCache>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickWindow>
 #include <QString>
+#include <QTimer>
 #include <csignal>
 #include <iostream>
 #include <malloc.h>
+#include <memory>
 
 #include "focuscontroller.h"
 #include "ipcserver.h"
@@ -111,6 +115,14 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    qputenv("QT_QUICK_BACKEND", "software");
+    qputenv("QSG_RENDER_LOOP", "basic");
+    if (qEnvironmentVariableIsEmpty("MALLOC_ARENA_MAX")) {
+        qputenv("MALLOC_ARENA_MAX", "2");
+    }
+    qputenv("QML_DISABLE_DISK_CACHE", "1");
+    qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
+
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("titan-focus"));
     app.setApplicationVersion(QStringLiteral("1.0.0"));
@@ -135,23 +147,61 @@ int main(int argc, char *argv[]) {
         return controller.handleIpcCommand(cmd);
     });
 
-    QQmlApplicationEngine engine;
-    engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
-    engine.addImportPath(QStringLiteral("/usr/local/lib/qt6/qml"));
-    const QString devQml = QDir::currentPath() + QStringLiteral("/titan-ui/build/qml");
-    if (QDir(devQml).exists()) engine.addImportPath(devQml);
-    const QString airootQml = QDir::currentPath() + QStringLiteral("/airootfs/usr/lib/qt6/qml");
-    if (QDir(airootQml).exists()) engine.addImportPath(airootQml);
+    std::unique_ptr<QQmlApplicationEngine> engine;
+    QTimer qmlTeardownTimer;
+    qmlTeardownTimer.setSingleShot(true);
+    qmlTeardownTimer.setInterval(650);
 
-    engine.rootContext()->setContextProperty(QStringLiteral("focusCtrl"), &controller);
+    auto ensureQmlLoaded = [&]() {
+        qmlTeardownTimer.stop();
+        if (engine) return;
 
-    QObject::connect(&engine, &QQmlApplicationEngine::warnings, [](const QList<QQmlError> &warnings) {
-        for (const auto &w : warnings) {
-            std::cerr << "[titan-focus-qml] " << w.toString().toStdString() << "\n";
+        engine = std::make_unique<QQmlApplicationEngine>();
+        engine->addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
+        engine->addImportPath(QStringLiteral("/usr/local/lib/qt6/qml"));
+        const QString devQml = QDir::currentPath() + QStringLiteral("/titan-ui/build/qml");
+        if (QDir(devQml).exists()) engine->addImportPath(devQml);
+        const QString airootQml = QDir::currentPath() + QStringLiteral("/airootfs/usr/lib/qt6/qml");
+        if (QDir(airootQml).exists()) engine->addImportPath(airootQml);
+
+        engine->rootContext()->setContextProperty(QStringLiteral("focusCtrl"), &controller);
+        QObject::connect(engine.get(), &QQmlApplicationEngine::warnings, [](const QList<QQmlError> &warnings) {
+            for (const auto &w : warnings) {
+                std::cerr << "[titan-focus-qml] " << w.toString().toStdString() << "\n";
+            }
+        });
+
+        engine->load(QUrl(QStringLiteral("qrc:/qml/FocusRoot.qml")));
+    };
+
+    auto syncQmlLifecycle = [&]() {
+        if (controller.pillActive() || controller.breakActive()) {
+            ensureQmlLoaded();
+        } else if (engine) {
+            qmlTeardownTimer.start();
         }
+    };
+
+    QObject::connect(&controller, &titan::focus::FocusController::pillActiveChanged,
+                     &app, syncQmlLifecycle);
+    QObject::connect(&controller, &titan::focus::FocusController::breakActiveChanged,
+                     &app, syncQmlLifecycle);
+    QObject::connect(&qmlTeardownTimer, &QTimer::timeout, &app, [&]() {
+        if (controller.pillActive() || controller.breakActive() || !engine) {
+            return;
+        }
+        for (QWindow *w : QGuiApplication::topLevelWindows()) {
+            if (auto *qw = qobject_cast<QQuickWindow *>(w)) {
+                qw->releaseResources();
+            }
+        }
+        engine->collectGarbage();
+        engine->clearComponentCache();
+        engine.reset();
+        QPixmapCache::clear();
+        malloc_trim(0);
     });
 
-    engine.load(QUrl(QStringLiteral("qrc:/qml/FocusRoot.qml")));
     controller.start();
 
     if (openOverlayOnStart && !startDaemon) {

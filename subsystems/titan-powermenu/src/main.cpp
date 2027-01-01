@@ -1,8 +1,13 @@
+#include <QCommandLineParser>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
-#include <QCommandLineParser>
+#include <QPixmapCache>
+#include <QTimer>
+#include <csignal>
+#include <iostream>
+#include <malloc.h>
 #include <QCommandLineOption>
 #include <QDateTime>
 #include <csignal>
@@ -15,6 +20,9 @@
 
 int main(int argc, char *argv[])
 {
+    qputenv("QT_QUICK_BACKEND", "software");
+    qputenv("QSG_RENDER_LOOP", "basic");
+    qputenv("MALLOC_ARENA_MAX", "2");
     qputenv("QML_DISABLE_DISK_CACHE", "1");
     if (qgetenv("QT_QPA_PLATFORM").isEmpty())
         qputenv("QT_QPA_PLATFORM", "wayland;xcb");
@@ -120,7 +128,7 @@ int main(int argc, char *argv[])
 
     const QUrl url(QStringLiteral("qrc:/qml/PowerMenuWindow.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
-                     &app, [url, &ipc, &controller, startHidden](QObject *obj, const QUrl &objUrl) {
+                     &app, [url, &ipc, &controller, &engine, startHidden](QObject *obj, const QUrl &objUrl) {
         if (!obj && url == objUrl) {
             QCoreApplication::exit(-1);
             return;
@@ -149,11 +157,23 @@ int main(int argc, char *argv[])
             QMetaObject::invokeMethod(window, "openPowerMenu");
         };
 
-        auto closeWindow = [window, layer]() {
+        auto closeWindow = [window, layer, &engine, startHidden]() {
             if (layer) {
                 layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
             }
             QMetaObject::invokeMethod(window, "closePowerMenu");
+            QTimer::singleShot(260, window, [window, &engine, startHidden]() {
+                if (window->property("powerMenuOpen").toBool())
+                    return;
+                window->releaseResources();
+                QPixmapCache::clear();
+                engine.collectGarbage();
+                engine.trimComponentCache();
+                malloc_trim(0);
+                if (!startHidden) {
+                    QCoreApplication::quit();
+                }
+            });
         };
 
         QObject::connect(&ipc, &IpcServer::toggleRequested, window, [window, openWindow, closeWindow]() {

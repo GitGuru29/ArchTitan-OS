@@ -16,11 +16,39 @@ import QtQml
 QtObject {
     id: root
 
+    function syncInst(inst, url, open) {
+        if (open) {
+            if (!inst.delegate) {
+                inst.delegate = Qt.createComponent(url)
+            }
+            inst.active = true
+        } else {
+            if (inst.object) {
+                shell.releaseWindow(inst.object)
+            }
+            inst.active = false
+            inst.delegate = null
+            shell.trimMemory()
+        }
+    }
+
+    function closePopup() {
+        if (root.popup.object) {
+            shell.releaseWindow(root.popup.object)
+        }
+        root.popup.active = false
+        root.popup.delegate = null
+        shell.setNotificationPopupActive(false)
+    }
+
     // ── 1. Spotlight ──────────────────────────────────────────────────────────
     property Instantiator spotlightInst: Instantiator {
-        active: shell.spotlightActive
+        active: false
         model: 1
-        delegate: Qt.createComponent("qrc:/spotlight/qml/SpotlightWindow.qml")
+
+        property bool wantOpen: shell.spotlightActive
+        onWantOpenChanged: root.syncInst(root.spotlightInst, "qrc:/spotlight/qml/SpotlightWindow.qml", wantOpen)
+        Component.onCompleted: if (wantOpen) root.syncInst(root.spotlightInst, "qrc:/spotlight/qml/SpotlightWindow.qml", true)
 
         onObjectAdded: (index, item) => {
             shell.registerSpotlightWindow(item)
@@ -78,9 +106,12 @@ QtObject {
 
     // ── 2. Quick Settings ─────────────────────────────────────────────────────
     property Instantiator qsInst: Instantiator {
-        active: shell.quicksettingsActive
+        active: false
         model: 1
-        delegate: Qt.createComponent("qrc:/quicksettings/qml/QuickSettingsWindow.qml")
+
+        property bool wantOpen: shell.quicksettingsActive
+        onWantOpenChanged: root.syncInst(root.qsInst, "qrc:/quicksettings/qml/QuickSettingsWindow.qml", wantOpen)
+        Component.onCompleted: if (wantOpen) root.syncInst(root.qsInst, "qrc:/quicksettings/qml/QuickSettingsWindow.qml", true)
 
         onObjectAdded: (index, item) => {
             shell.registerQuicksettingsWindow(item)
@@ -142,7 +173,7 @@ QtObject {
         }
         function onShowNotificationPanelChanged() {
             if (root.qsInst.object && root.qsInst.object.showNotificationPanel)
-                root.popup.active = false
+                root.closePopup()
         }
     }
 
@@ -161,7 +192,6 @@ QtObject {
     property Instantiator popup: Instantiator {
         active: false
         model: 1
-        delegate: Qt.createComponent("qrc:/qml/NotificationPopup.qml")
         onObjectAdded: (index, item) => shell.registerNotificationWindow(item)
     }
 
@@ -173,11 +203,15 @@ QtObject {
             if (replacement && (!root.popup.object || root.popup.object.notificationId !== id)) return
             const drawer = root.qsInst.object
             if (drawer && drawer.drawerOpen && drawer.showNotificationPanel) return
+            if (!root.popup.delegate) {
+                root.popup.delegate = Qt.createComponent("qrc:/qml/NotificationPopup.qml")
+            }
+            shell.setNotificationPopupActive(true)
             root.popup.active = true
             if (root.popup.object) root.popup.object.present(id, appName, summary, body)
         }
         function onDndActiveChanged() {
-            if (notifServer.dndActive) root.popup.active = false
+            if (notifServer.dndActive) root.closePopup()
         }
     }
 
@@ -185,21 +219,24 @@ QtObject {
         target: notifModel
         function onNotificationClosed(id, reason) {
             if (root.popup.object && root.popup.object.notificationId === id)
-                root.popup.active = false
+                root.closePopup()
         }
     }
 
     property Connections popupEvents: Connections {
         target: root.popup.object
         ignoreUnknownSignals: true
-        function onFinished() { root.popup.active = false }
+        function onFinished() { root.closePopup() }
     }
 
     // ── 3. System Monitor ─────────────────────────────────────────────────────
     property Instantiator sysmonInst: Instantiator {
-        active: shell.sysmonActive
+        active: false
         model: 1
-        delegate: Qt.createComponent("qrc:/sysmon/qml/SystemMonitorWindow.qml")
+
+        property bool wantOpen: shell.sysmonActive
+        onWantOpenChanged: root.syncInst(root.sysmonInst, "qrc:/sysmon/qml/SystemMonitorWindow.qml", wantOpen)
+        Component.onCompleted: if (wantOpen) root.syncInst(root.sysmonInst, "qrc:/sysmon/qml/SystemMonitorWindow.qml", true)
 
         onObjectAdded: (index, item) => {
             shell.registerSysmonWindow(item)
@@ -245,9 +282,12 @@ QtObject {
 
     // ── 4. Menu ───────────────────────────────────────────────────────────────
     property Instantiator menuInst: Instantiator {
-        active: shell.menuActive
+        active: false
         model: 1
-        delegate: Qt.createComponent("qrc:/menu/qml/MenuWindow.qml")
+
+        property bool wantOpen: shell.menuActive
+        onWantOpenChanged: root.syncInst(root.menuInst, "qrc:/menu/qml/MenuWindow.qml", wantOpen)
+        Component.onCompleted: if (wantOpen) root.syncInst(root.menuInst, "qrc:/menu/qml/MenuWindow.qml", true)
 
         onObjectAdded: (index, item) => {
             shell.registerMenuWindow(item)
@@ -293,9 +333,12 @@ QtObject {
 
     // ── 5. Workspace HUD (native, replaces Quickshell overview) ───────────────
     property Instantiator wsInst: Instantiator {
-        active: shell.workspaceHudActive
+        active: false
         model: 1
-        delegate: Qt.createComponent("qrc:/workspacehud/qml/WorkspaceHudWindow.qml")
+
+        property bool wantOpen: shell.workspaceHudActive
+        onWantOpenChanged: root.syncInst(root.wsInst, "qrc:/workspacehud/qml/WorkspaceHudWindow.qml", wantOpen)
+        Component.onCompleted: if (wantOpen) root.syncInst(root.wsInst, "qrc:/workspacehud/qml/WorkspaceHudWindow.qml", true)
 
         onObjectAdded: (index, item) => {
             shell.registerWorkspaceHudWindow(item)
@@ -345,9 +388,12 @@ QtObject {
 
     // ── 6. Media Controls panel (Super+M, ii-style) ──────────────────────────
     property Instantiator mediaInst: Instantiator {
-        active: shell.mediaHudActive
+        active: false
         model: 1
-        delegate: Qt.createComponent("qrc:/mediahud/qml/MediaControls.qml")
+
+        property bool wantOpen: shell.mediaHudActive
+        onWantOpenChanged: root.syncInst(root.mediaInst, "qrc:/mediahud/qml/MediaControls.qml", wantOpen)
+        Component.onCompleted: if (wantOpen) root.syncInst(root.mediaInst, "qrc:/mediahud/qml/MediaControls.qml", true)
 
         onObjectAdded: (index, item) => {
             shell.registerMediaHudWindow(item)
@@ -393,9 +439,12 @@ QtObject {
 
     // ── 7. Media Island auto-popup (track change, compact) ────────────────────
     property Instantiator mediaIslandInst: Instantiator {
-        active: shell.mediaIslandActive
+        active: false
         model: 1
-        delegate: Qt.createComponent("qrc:/mediahud/qml/MediaIsland.qml")
+
+        property bool wantOpen: shell.mediaIslandActive
+        onWantOpenChanged: root.syncInst(root.mediaIslandInst, "qrc:/mediahud/qml/MediaIsland.qml", wantOpen)
+        Component.onCompleted: if (wantOpen) root.syncInst(root.mediaIslandInst, "qrc:/mediahud/qml/MediaIsland.qml", true)
 
         onObjectAdded: (index, item) => {
             shell.registerMediaIslandWindow(item)

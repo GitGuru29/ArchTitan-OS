@@ -47,6 +47,8 @@ BINARIES=(
     "titan-zone-osd"
     "titan-theme"
     "titan-waybar-theme"
+    "titan-cava"
+    "titan-audio-monitor"
     "titan-screenshot"
     "titan-recorder"
     "titan-notifications"
@@ -259,6 +261,10 @@ if [ -f "$PEN_ROOT/usr/lib/systemd/system/power-profiles-daemon.service" ]; then
     sudo ln -sfn /usr/lib/systemd/system/power-profiles-daemon.service \
         "$PEN_ROOT/etc/systemd/system/graphical.target.wants/power-profiles-daemon.service"
     echo "  -> Enabled power-profiles-daemon.service in graphical.target.wants"
+fi
+if [ -L "$PEN_ROOT/etc/systemd/system/multi-user.target.wants/haveged.service" ]; then
+    sudo rm -f "$PEN_ROOT/etc/systemd/system/multi-user.target.wants/haveged.service"
+    echo "  -> Disabled haveged.service (Linux 6.x uses native kernel CRNG)"
 fi
 
 # Sync Titan Package Manager (native C++20 titanpkg / tpac / tpac-tui)

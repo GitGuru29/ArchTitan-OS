@@ -1,6 +1,8 @@
 #include "shellcontroller.h"
 
 #include <QQuickWindow>
+#include <QQmlEngine>
+#include <QPixmapCache>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QProcess>
@@ -11,6 +13,71 @@
 ShellController::ShellController(QObject *parent)
     : QObject(parent)
 {
+    m_trimTimer.setSingleShot(true);
+    m_trimTimer.setInterval(350);
+    connect(&m_trimTimer, &QTimer::timeout, this, [this]() {
+        performTrim(true);
+    });
+}
+
+bool ShellController::anySurfaceActive() const
+{
+    return m_spotlightActive || m_quicksettingsActive || m_sysmonActive ||
+           m_menuActive || m_workspaceHudActive || m_mediaHudActive ||
+           m_mediaIslandActive || m_popupActive;
+}
+
+void ShellController::setNotificationPopupActive(bool active)
+{
+    m_popupActive = active;
+    if (!active) {
+        trimMemory();
+    }
+}
+
+void ShellController::trackWindow(QQuickWindow *window)
+{
+    if (!window) return;
+    QPointer<QQuickWindow> ptr(window);
+    if (!m_windows.contains(ptr)) {
+        m_windows.append(ptr);
+    }
+}
+
+void ShellController::releaseWindow(QObject *obj)
+{
+    auto *window = qobject_cast<QQuickWindow *>(obj);
+    if (!window) return;
+    window->releaseResources();
+}
+
+void ShellController::performTrim(bool allowClearCache)
+{
+    for (int i = m_windows.size() - 1; i >= 0; --i) {
+        QQuickWindow *w = m_windows.at(i).data();
+        if (!w) {
+            m_windows.removeAt(i);
+            continue;
+        }
+        if (!w->isVisible()) {
+            w->releaseResources();
+        }
+    }
+    QPixmapCache::clear();
+    if (m_engine) {
+        m_engine->collectGarbage();
+        m_engine->trimComponentCache();
+        if (allowClearCache && !anySurfaceActive()) {
+            m_engine->clearComponentCache();
+        }
+    }
+    malloc_trim(0);
+}
+
+void ShellController::trimMemory()
+{
+    performTrim(false);
+    m_trimTimer.start();
 }
 
 void ShellController::setSpotlightActive(bool active)
@@ -282,6 +349,7 @@ void ShellController::registerSpotlightWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
     if (!window) return;
+    trackWindow(window);
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
         layer->setAnchors(LayerShellQt::Window::Anchors(
@@ -298,6 +366,7 @@ void ShellController::registerQuicksettingsWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
     if (!window) return;
+    trackWindow(window);
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
         auto *screen = window->screen() ? window->screen() : QGuiApplication::primaryScreen();
@@ -324,6 +393,7 @@ void ShellController::registerNotificationWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
     if (!window) return;
+    trackWindow(window);
     if (auto *layer = LayerShellQt::Window::get(window)) {
         layer->setAnchors({LayerShellQt::Window::AnchorTop, LayerShellQt::Window::AnchorRight});
         layer->setMargins(QMargins(0, 14, 14, 0));
@@ -338,6 +408,7 @@ void ShellController::registerSysmonWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
     if (!window) return;
+    trackWindow(window);
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
         auto *screen = window->screen() ? window->screen() : QGuiApplication::primaryScreen();
@@ -382,6 +453,7 @@ void ShellController::registerMenuWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
     if (!window) return;
+    trackWindow(window);
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
         layer->setAnchors(LayerShellQt::Window::Anchors(
@@ -398,6 +470,7 @@ void ShellController::registerWorkspaceHudWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
     if (!window) return;
+    trackWindow(window);
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
         layer->setLayer(LayerShellQt::Window::LayerOverlay);
@@ -415,6 +488,7 @@ void ShellController::registerMediaHudWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
     if (!window) return;
+    trackWindow(window);
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
         // Full media controls panel (Super+M) — centered near top bar.
@@ -431,6 +505,7 @@ void ShellController::registerMediaIslandWindow(QObject *obj)
 {
     auto *window = qobject_cast<QQuickWindow *>(obj);
     if (!window) return;
+    trackWindow(window);
     auto *layer = LayerShellQt::Window::get(window);
     if (layer) {
         // Compact auto-popup island (track-change) — centered near top bar.
