@@ -8,35 +8,59 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_DIR}"
 
-echo "==> [1/9] Building TitanUI (libTitanUI.so + ArchTitan.TitanUI)..."
+echo "==> [1/10] Building TitanUI (libTitanUI.so + ArchTitan.TitanUI)..."
 bash titan-ui/build.sh
 
-echo "==> [2/9] Building titan-shell & running panel tests..."
+echo "==> [2/10] Building titan-shell & running panel tests..."
 bash subsystems/titan-shell/build.sh
 cmake -S subsystems/titan-shell/tests -B subsystems/titan-shell/tests/build -DCMAKE_BUILD_TYPE=Release
 cmake --build subsystems/titan-shell/tests/build -j"$(nproc)"
 ctest --test-dir subsystems/titan-shell/tests/build --output-on-failure
 
-echo "==> [3/9] Building titan-tour..."
+echo "==> [3/10] Building titan-tour..."
 bash subsystems/titan-tour/build.sh
 
-echo "==> [4/9] Building titan-powermenu..."
+echo "==> [4/10] Building titan-powermenu..."
 SKIP_HOST_INSTALL=1 bash subsystems/titan-powermenu/build.sh
 
-echo "==> [5/9] Building archtitan-settings..."
+echo "==> [5/10] Building archtitan-settings..."
 bash archtitan-settings/build.sh
 
-echo "==> [6/9] Building titan-focus (with unit tests)..."
+echo "==> [6/10] Building titan-focus (with unit tests)..."
 bash subsystems/titan-focus/build.sh
 
-echo "==> [7/9] Building titan-hotzones & titan-zone-osd..."
+echo "==> [7/10] Building titan-hotzones & titan-zone-osd..."
 bash subsystems/titan-hotzones/build.sh
 
-echo "==> [8/9] Building titanfetch..."
+echo "==> [8/10] Building titanfetch..."
 bash titanfetch-src/build.sh
 
-echo "==> [9/9] Building titan-drivers (with unit tests)..."
+echo "==> [9/10] Building titan-drivers (with unit tests)..."
 bash subsystems/titan-drivers/build.sh
+
+echo "==> [10/10] Building & staging Titan Browser + Lethe Metasearch (when checked out)..."
+if [ -f "subsystems/titan-browser/browser/CMakeLists.txt" ]; then
+    cmake -S subsystems/titan-browser/browser -B subsystems/titan-browser/browser/build -DCMAKE_BUILD_TYPE=Release
+    cmake --build subsystems/titan-browser/browser/build -j"$(nproc)"
+    strip --strip-unneeded subsystems/titan-browser/browser/build/titan-browser
+    install -Dm755 subsystems/titan-browser/browser/build/titan-browser airootfs/usr/local/bin/titan-browser
+    install -Dm755 subsystems/titan-browser/browser/build/titan-browser airootfs/usr/bin/titan-browser
+    install -Dm644 subsystems/titan-browser/browser/assets/titan-browser.desktop airootfs/usr/share/applications/titan-browser.desktop
+    install -Dm644 subsystems/titan-browser/browser/assets/titan-browser.svg airootfs/usr/share/icons/hicolor/scalable/apps/titan-browser.svg
+else
+    echo "    -> subsystems/titan-browser/browser not checked out; keeping pre-staged titan-browser binary."
+fi
+
+if [ -f "subsystems/titan-browser/Cargo.toml" ]; then
+    if command -v cargo >/dev/null 2>&1; then
+        cargo build --manifest-path subsystems/titan-browser/Cargo.toml --release --bin lethe
+        strip --strip-unneeded subsystems/titan-browser/target/release/lethe
+        install -Dm755 subsystems/titan-browser/target/release/lethe airootfs/usr/local/bin/lethe
+        install -Dm755 subsystems/titan-browser/target/release/lethe airootfs/usr/bin/lethe
+    else
+        echo "    [!] Warning: cargo not installed — skipping Rust lethe build (install 'rust' to compile /usr/local/bin/lethe)."
+    fi
+fi
 
 if [ -f "titan-hwm-v3/CMakeLists.txt" ]; then
     echo "==> [optional] Building Titan Hardware Manager (THM v3)..."

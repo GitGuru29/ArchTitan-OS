@@ -23,6 +23,14 @@ jobs:
           git config --global url."https://x-access-token:${THM_SUBMODULE_TOKEN}@github.com/".insteadOf "git@github.com:"
           git submodule update --init --recursive titan-hwm-v3
 
+      - name: Checkout Titan Browser & Lethe Metasearch
+        run: |
+          if [ ! -f subsystems/titan-browser/Cargo.toml ]; then
+            rm -rf subsystems/titan-browser
+            git clone --depth 1 --branch feat/titan-browser-webkit https://github.com/GitGuru29/Titan-browser.git subsystems/titan-browser \
+              || git clone --depth 1 https://github.com/GitGuru29/Titan-browser.git subsystems/titan-browser
+          fi
+
       - name: Initialize Pacman Keyring
         run: |
         
@@ -32,8 +40,9 @@ jobs:
       - name: Install archiso and build tools
         run: >
           pacman -Syu --noconfirm
-          archiso git cmake gcc pkgconf wayland
+          archiso git cmake gcc pkgconf wayland rust
           qt6-base qt6-declarative qt6-5compat qt6-svg qt6-wayland layer-shell-qt
+          webkit2gtk-4.1 gtk3 sqlite libsoup3 nlohmann-json
 
       - name: Build, test, and stage native binaries (including THM when submodule present)
         run: ./scripts/build-staged.sh

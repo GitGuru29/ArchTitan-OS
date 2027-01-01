@@ -32,6 +32,7 @@ BINARIES=(
     "titan-bar-daemon"
     "titan-browser"
     "titan-browser-launch"
+    "lethe"
     "titan-cycle-power"
     "titan-workspace-hud"
     "titan-adaptive-wallpaper"
@@ -329,9 +330,15 @@ if [ -f "$REPO_DIR/airootfs/usr/local/bin/titan-browser" ]; then
     [ -f "$REPO_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/titan-browser.svg" ] && \
         sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/titan-browser.svg" \
             "$PEN_ROOT/usr/share/icons/hicolor/scalable/apps/titan-browser.svg"
+    [ -f "$REPO_DIR/airootfs/etc/lethe/lethe.toml" ] && \
+        sudo install -Dm644 "$REPO_DIR/airootfs/etc/lethe/lethe.toml" "$PEN_ROOT/etc/lethe/lethe.toml"
     [ -f "$REPO_DIR/airootfs/etc/environment" ] && \
         sudo install -Dm644 "$REPO_DIR/airootfs/etc/environment" "$PEN_ROOT/etc/environment"
-    echo "  -> Synced Titan Browser desktop entry, icon, titanbrowser alias & /etc/environment (cleaned legacy titanbrowser.desktop)"
+    echo "  -> Synced Titan Browser desktop entry, icon, /etc/lethe/lethe.toml, titanbrowser alias & /etc/environment (cleaned legacy titanbrowser.desktop)"
+    if [ ! -x "$PEN_ROOT/usr/local/bin/lethe" ] && [ ! -x "$PEN_ROOT/usr/bin/lethe" ]; then
+        echo "  [!] Note: lethe metasearch binary is not installed on $PEN_ROOT (Titan Browser falls back to DuckDuckGo)."
+        echo "      Build with: sudo pacman -S --needed rust && ./scripts/build-staged.sh"
+    fi
     if [ -f "$PEN_ROOT/usr/share/applications/netsurf.desktop" ]; then
         echo "  [!] Note: netsurf is still installed on $PEN_ROOT (shows a 2nd browser in Spotlight)."
         echo "      Remove from host: sudo pacman --root $PEN_ROOT -Rns netsurf"
