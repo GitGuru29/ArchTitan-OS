@@ -2,7 +2,7 @@
   "name": "archtitan",
   "server": "https://GitGuru29.github.io/Titan-pm",
   "enabled": true,
-  "siglevel": "required",
+  "siglevel": "optional",
   "servers": [
     "https://GitGuru29.github.io/Titan-pm"
   ]

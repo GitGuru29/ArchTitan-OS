@@ -292,11 +292,15 @@ if [ -x "$REPO_DIR/airootfs/usr/local/bin/titanpkg" ] || [ -d "$REPO_DIR/airootf
     [ -f "$REPO_DIR/airootfs/usr/share/applications/titanpkg-tui.desktop" ] && \
         sudo install -Dm644 "$REPO_DIR/airootfs/usr/share/applications/titanpkg-tui.desktop" \
             "$PEN_ROOT/usr/share/applications/titanpkg-tui.desktop"
-    # Preserve user edits to /etc/titanpkg configs if already present
-    [ -f "$PEN_ROOT/etc/titanpkg/titanpkg.json" ] || \
-        sudo install -m 0644 "$REPO_DIR/airootfs/etc/titanpkg/titanpkg.json" "$PEN_ROOT/etc/titanpkg/titanpkg.json"
-    [ -f "$PEN_ROOT/etc/titanpkg/repos.d/archtitan.json" ] || \
-        sudo install -m 0644 "$REPO_DIR/airootfs/etc/titanpkg/repos.d/archtitan.json" "$PEN_ROOT/etc/titanpkg/repos.d/archtitan.json"
+    # Preserve user edits to /etc/titanpkg configs if already present, while migrating
+    # legacy siglevel="required" when no trusted.gpg keyring is provisioned yet.
+    for tcfg in "etc/titanpkg/titanpkg.json" "etc/titanpkg/repos.d/archtitan.json"; do
+        if [ ! -f "$PEN_ROOT/$tcfg" ]; then
+            sudo install -m 0644 "$REPO_DIR/airootfs/$tcfg" "$PEN_ROOT/$tcfg"
+        elif [ ! -s "$PEN_ROOT/etc/titanpkg/trusted.gpg" ] && grep -q '"siglevel"[[:space:]]*:[[:space:]]*"required"' "$PEN_ROOT/$tcfg" 2>/dev/null; then
+            sudo sed -i 's/"siglevel"[[:space:]]*:[[:space:]]*"required"/"siglevel": "optional"/' "$PEN_ROOT/$tcfg"
+        fi
+    done
     [ -f "$REPO_DIR/airootfs/usr/share/bash-completion/completions/titanpkg" ] && {
         sudo install -m 0644 "$REPO_DIR/airootfs/usr/share/bash-completion/completions/titanpkg" \
             "$PEN_ROOT/usr/share/bash-completion/completions/titanpkg"

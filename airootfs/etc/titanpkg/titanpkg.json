@@ -4,7 +4,7 @@
   "config_dir": "/etc/titanpkg",
   "repos_dir": "/etc/titanpkg/repos.d",
   "keyring": "/etc/titanpkg/trusted.gpg",
-  "siglevel": "required",
+  "siglevel": "optional",
   "timeout": 30,
   "allowed_prefixes": [
     "usr/local/",
