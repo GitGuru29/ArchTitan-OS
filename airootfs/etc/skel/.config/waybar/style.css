@@ -77,11 +77,15 @@
 }
 
 /* ── Floating Bento Modules (Outer Bar) ───────────────────────── */
-window#waybar {
+window#waybar,
+window#waybar.empty,
+window#waybar.solo {
     background: transparent;
     border: none;
     border-radius: 999px;
     padding: 0;
+    margin: 0;
+    min-height: 0;
     box-shadow: none;
     color: @text-high;
 }
@@ -145,7 +149,9 @@ window#waybar.hidden {
     box-shadow:
         inset 0 1px 0 0 @module-highlight,
         0 1px 3px rgba(0, 0, 0, 0.04);
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #custom-install-badge:hover,
@@ -209,22 +215,29 @@ window#waybar.hidden {
 }
 
 #workspaces {
-    padding: 0 6px;
+    min-height: 24px;
+    padding: 0 5px;
     margin: 5px 3px;
 }
 
-
+/* Keep workspace buttons strictly within the 24px inner capsule height
+ * (18px + 4px border + 2px vertical margin = 24px) across both empty dots
+ * and occupied/active taskbar icons so workspace switches never resize Waybar. */
+#workspaces > box > button,
 #workspaces button {
-    min-width: 22px;
-    min-height: 22px;
+    min-width: 18px;
+    min-height: 18px;
     padding: 0;
-    margin: 2px;
+    margin: 1px 2px;
     border: 2px solid transparent;
     border-radius: 999px;
     background: transparent;
     box-shadow: none;
     color: @text-low;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #workspaces button:hover {
@@ -234,29 +247,34 @@ window#waybar.hidden {
 
 /* 1. Empty workspaces (no apps): subtle clean circular dot */
 #workspaces button.empty {
-    min-width: 22px;
-    min-height: 22px;
+    min-width: 18px;
+    min-height: 18px;
     padding: 0;
-    margin: 2px;
+    margin: 1px 2px;
     border: 2px solid transparent;
     background: transparent;
     box-shadow: none;
 }
 
 #workspaces button label.workspace-label {
-    font-size: 14px;
+    font-size: 12px;
+    min-height: 0;
     color: @text-low;
     opacity: 0.55;
     padding: 0;
     margin: 0;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #workspaces button:not(.empty) label.workspace-label {
     font-size: 0;
     min-width: 0;
+    min-height: 0;
     padding: 0;
     margin: 0;
+    border: none;
+    opacity: 0;
 }
 
 #workspaces button.empty:hover label.workspace-label {
@@ -266,53 +284,66 @@ window#waybar.hidden {
 
 /* 2. Occupied workspace (inactive): clean app icon without individual border */
 #workspaces button:not(.empty) {
+    min-width: 18px;
+    min-height: 18px;
     background: transparent;
     border: 2px solid transparent;
     box-shadow: none;
-    padding: 0 2px;
-    margin: 2px;
+    padding: 0;
+    margin: 1px 2px;
 }
 
 /* 3. Active workspace — circular accent ring */
 #workspaces button.active,
 #workspaces button.empty.active,
 #workspaces button.active:not(.empty) {
-    min-width: 22px;
-    min-height: 22px;
+    min-width: 18px;
+    min-height: 18px;
     color: @accent;
     background: @accent-soft;
     border: 2px solid @accent;
     /* @titan-adapt:accent-line */
     border-radius: 999px;
-    padding: 0 2px;
-    margin: 2px;
+    padding: 0;
+    margin: 1px 2px;
     box-shadow: 0 0 8px @accent-glow;
 }
 
 #workspaces button.empty.active label.workspace-label {
     color: @accent;
     opacity: 1.0;
-    font-size: 14px;
+    font-size: 12px;
+    min-height: 0;
 }
 
-/* 4. App taskbar icons inside the workspace */
-#workspaces .taskbar-window {
+/* 4. App taskbar icons inside the workspace (defeat GTK theme button padding/min-height
+ *    and higher-specificity #workspaces button selectors across Waybar 0.15/0.16+). */
+#workspaces .taskbar-window,
+#workspaces button .taskbar-window,
+#workspaces button.active .taskbar-window,
+#workspaces button:not(.empty) .taskbar-window,
+#workspaces button.active:not(.empty) .taskbar-window,
+#workspaces .taskbar-window.active,
+#workspaces button .taskbar-window.active,
+#workspaces button button.taskbar-window {
+    min-width: 0;
+    min-height: 0;
     padding: 0;
     margin: 0;
     border: none;
     background: transparent;
+    box-shadow: none;
     border-radius: 999px;
-    transition: all 0.15s ease;
+    transition: opacity 0.15s ease;
 }
 
 #workspaces .taskbar-window image {
-    border-radius: 999px;
-}
-
-#workspaces .taskbar-window.active {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
     border: none;
-    box-shadow: none;
-    background: transparent;
+    border-radius: 999px;
 }
 
 /* Only show the active/primary application icon in each workspace */
@@ -479,7 +510,10 @@ window#waybar.hidden {
 #custom-git-hud {
     font-size: 11.5px;
     font-weight: 600;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #custom-git-hud.active {
@@ -530,6 +564,9 @@ window#waybar.hidden {
 
 #custom-git-hud.collapsed {
     opacity: 0;
+    min-width: 0;
+    min-height: 0;
+    font-size: 0;
     padding: 0;
     margin: 0;
     border: none;
@@ -614,7 +651,7 @@ window#waybar.hidden {
     border-radius: 6px;
     font-weight: 700;
     font-size: 11px;
-    padding: 2px 8px;
+    padding: 0 8px;
     box-shadow: 0 0 12px rgba(243, 139, 168, 0.70);
     animation: rec-pulse 1.2s ease-in-out infinite alternate;
 }
