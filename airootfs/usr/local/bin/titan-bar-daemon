@@ -14,6 +14,7 @@ Signals:
   SIGRTMIN → jump to media page (SUPER+M)
 """
 
+import html
 import sys
 import os
 import json
@@ -212,7 +213,11 @@ def emit():
 
 # ─── Text builders ────────────────────────────────────────────────────────────
 def _trunc(s, n):
-    return s[:n] + "…" if len(s) > n else s
+    clean = " ".join(str(s).splitlines()).strip()
+    return clean[:n] + "…" if len(clean) > n else clean
+
+def _esc(s):
+    return html.escape(str(s), quote=False)
 
 def _fmt_us(us):
     if not us:
@@ -233,8 +238,8 @@ def _build_text(page):
     if page == "media":
         if not s["title"] or s["play_status"] == "Stopped":
             return '<span alpha="60%">󰝚</span>  <span alpha="60%">No media playing</span>'
-        title  = _trunc(s["title"],  24)
-        artist = _trunc(s["artist"], 18) if s["artist"] else ""
+        title  = _esc(_trunc(s["title"],  24))
+        artist = _esc(_trunc(s["artist"], 18)) if s["artist"] else ""
         icon   = "󰏤" if s["play_status"] == "Playing" else "󰐊"
         pos    = _fmt_us(s["position"])
         dur    = _fmt_us(s["length"])
@@ -271,7 +276,7 @@ def _build_text(page):
         )
 
     elif page == "window":
-        win = _trunc(s["active_window"] or "Desktop", 36)
+        win = _esc(_trunc(s["active_window"] or "Desktop", 36))
         return (
             f'<span alpha="65%">󰖯</span>  '
             f'<span alpha="65%">WINDOW</span>  '

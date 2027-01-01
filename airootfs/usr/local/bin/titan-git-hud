@@ -422,11 +422,12 @@ def stream_daemon() -> None:
             else:
                 classes.append("clean")
 
+            branch_safe = html.escape(" ".join(git_info["branch"].splitlines()), quote=False)
             prefix = f"{icon} {lang} · " if (icon and lang) else ""
             if badge_str:
-                text = f"{prefix}󰊢 {git_info['branch']}  {badge_str}"
+                text = f"{prefix}󰊢 {branch_safe}  {badge_str}"
             else:
-                text = f"{prefix}󰊢 {git_info['branch']}"
+                text = f"{prefix}󰊢 {branch_safe}"
 
             tt = [
                 f"<b><span color='#94e2d5'>{html.escape(git_info['repo'])}</span></b> · <span color='#00d2ff'>󰊢 {html.escape(git_info['branch'])}</span>",
