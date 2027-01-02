@@ -8,37 +8,40 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_DIR}"
 
-echo "==> [1/10] Building TitanUI (libTitanUI.so + ArchTitan.TitanUI)..."
+echo "==> [1/11] Building TitanUI (libTitanUI.so + ArchTitan.TitanUI)..."
 bash titan-ui/build.sh
 
-echo "==> [2/10] Building titan-shell & running panel tests..."
+echo "==> [2/11] Building titan-shell & running panel tests..."
 bash subsystems/titan-shell/build.sh
 cmake -S subsystems/titan-shell/tests -B subsystems/titan-shell/tests/build -DCMAKE_BUILD_TYPE=Release
 cmake --build subsystems/titan-shell/tests/build -j"$(nproc)"
 ctest --test-dir subsystems/titan-shell/tests/build --output-on-failure
 
-echo "==> [3/10] Building titan-tour..."
+echo "==> [3/11] Building titan-tour..."
 bash subsystems/titan-tour/build.sh
 
-echo "==> [4/10] Building titan-powermenu..."
+echo "==> [4/11] Building titan-powermenu..."
 SKIP_HOST_INSTALL=1 bash subsystems/titan-powermenu/build.sh
 
-echo "==> [5/10] Building archtitan-settings..."
+echo "==> [5/11] Building archtitan-settings..."
 bash archtitan-settings/build.sh
 
-echo "==> [6/10] Building titan-focus (with unit tests)..."
+echo "==> [6/11] Building titan-focus (with unit tests)..."
 bash subsystems/titan-focus/build.sh
 
-echo "==> [7/10] Building titan-hotzones & titan-zone-osd..."
+echo "==> [7/11] Building titan-hotzones & titan-zone-osd..."
 bash subsystems/titan-hotzones/build.sh
 
-echo "==> [8/10] Building titanfetch..."
+echo "==> [8/11] Building titanfetch..."
 bash titanfetch-src/build.sh
 
-echo "==> [9/10] Building titan-drivers (with unit tests)..."
+echo "==> [9/11] Building titan-drivers (with unit tests)..."
 bash subsystems/titan-drivers/build.sh
 
-echo "==> [10/10] Building & staging Titan Browser + Lethe Metasearch (when checked out)..."
+echo "==> [10/11] Building titan-hwm Waybar C++ telemetry bridge (with unit tests)..."
+bash subsystems/titan-hwm/build.sh
+
+echo "==> [11/11] Building & staging Titan Browser + Lethe Metasearch (when checked out)..."
 if [ -f "subsystems/titan-browser/browser/CMakeLists.txt" ]; then
     cmake -S subsystems/titan-browser/browser -B subsystems/titan-browser/browser/build -DCMAKE_BUILD_TYPE=Release
     cmake --build subsystems/titan-browser/browser/build -j"$(nproc)"
