@@ -1,5 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file>qml/PowerMenuWindow.qml</file>
+        <file>qml/SessionIcon.qml</file>
+        <file>qml/TitanEmblem.qml</file>
     </qresource>
 </RCC>

@@ -8,7 +8,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QTimer>
+#include <QtMath>
 
 namespace {
 QColor mixColors(const QColor &c1, const QColor &c2, qreal weightC1)
@@ -20,12 +22,40 @@ QColor mixColors(const QColor &c1, const QColor &c2, qreal weightC1)
                             w * c1.alphaF() + (1.0 - w) * c2.alphaF());
 }
 
+qreal relativeLuminance(const QColor &c)
+{
+    auto lin = [](qreal v) {
+        return v <= 0.03928 ? v / 12.92 : qPow((v + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF());
+}
+
+QColor bestContrastFg(const QColor &bg, const QColor &lightFg, const QColor &darkFg)
+{
+    const qreal lBg = relativeLuminance(bg);
+    const qreal cLight = (qMax(relativeLuminance(lightFg), lBg) + 0.05)
+                         / (qMin(relativeLuminance(lightFg), lBg) + 0.05);
+    const qreal cDark = (qMax(relativeLuminance(darkFg), lBg) + 0.05)
+                        / (qMin(relativeLuminance(darkFg), lBg) + 0.05);
+    return (cDark >= cLight) ? darkFg : lightFg;
+}
+
 QJsonObject readJsonObject(const QString &path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
         return {};
     return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+QString archtitanThemePath()
+{
+    const QString cfg = qEnvironmentVariable("XDG_CONFIG_HOME");
+    const QString base = cfg.isEmpty() ? (QDir::homePath() + QStringLiteral("/.config")) : cfg;
+    const QString userTheme = base + QStringLiteral("/archtitan/theme.json");
+    if (QFileInfo::exists(userTheme))
+        return userTheme;
+    return QStringLiteral("/etc/skel/.config/archtitan/theme.json");
 }
 
 QString quickshellColorsPath()
@@ -65,11 +95,11 @@ PowerMenuController::PowerMenuController(QObject *parent)
     refreshStats();
     loadShellTheme();
 
+    const QString titanTheme = archtitanThemePath();
     const QString colorsPath = quickshellColorsPath();
     const QString configPath = QDir::homePath() + QStringLiteral("/.config/illogical-impulse/config.json");
-    for (const QString &path : {colorsPath, configPath}) {
+    for (const QString &path : {titanTheme, colorsPath, configPath}) {
         if (QFileInfo::exists(path) && m_themeWatcher.addPath(path)) {
-            // Also watch parent directory to catch atomic file replacements.
             m_themeWatcher.addPath(QFileInfo(path).absolutePath());
         }
     }
@@ -82,54 +112,153 @@ PowerMenuController::PowerMenuController(QObject *parent)
     });
 }
 
+QString PowerMenuController::resolveTaskManagerCommand(const QString &configured) const
+{
+    if (!configured.isEmpty()) {
+        const QString exe = configured.split(QLatin1Char(' '), Qt::SkipEmptyParts).value(0);
+        if (!exe.isEmpty() && !QStandardPaths::findExecutable(exe).isEmpty()) {
+            return configured;
+        }
+    }
+    if (!QStandardPaths::findExecutable(QStringLiteral("titan-sysmon")).isEmpty()) {
+        return QStringLiteral("titan-sysmon --toggle");
+    }
+    if (!QStandardPaths::findExecutable(QStringLiteral("btop")).isEmpty()) {
+        return QStringLiteral("kitty -e btop");
+    }
+    return QStringLiteral("titan-sysmon --toggle || kitty -e btop");
+}
+
 void PowerMenuController::loadShellTheme()
 {
+    const QJsonObject titanObj = readJsonObject(archtitanThemePath());
     const QJsonObject colors = readJsonObject(quickshellColorsPath());
     const QJsonObject config = readJsonObject(
         QDir::homePath() + QStringLiteral("/.config/illogical-impulse/config.json"));
 
-    const auto colorOf = [&](const char *key, const char *fallback) {
+    const auto qsColor = [&](const char *key, const char *fallback) {
         const QString hex = colors.value(QLatin1String(key)).toString(QLatin1String(fallback));
         const QColor c(hex);
         return c.isValid() ? c : QColor(QLatin1String(fallback));
     };
 
-    const QColor m3primary = colorOf("primary", "#67d3ff");
-    const QColor m3onPrimary = colorOf("on_primary", "#003546");
-    const QColor m3secondaryContainer = colorOf("secondary_container", "#004d64");
-    const QColor m3onSecondaryContainer = colorOf("on_secondary_container", "#bde9ff");
-    const QColor m3background = colorOf("background", "#11131c");
+    const QJsonObject pal = titanObj.value(QStringLiteral("palette")).toObject();
+    const auto titanColor = [&](const char *key, const char *fallback) {
+        const QString hex = pal.value(QLatin1String(key)).toString(QLatin1String(fallback));
+        const QColor c(hex);
+        return c.isValid() ? c : QColor(QLatin1String(fallback));
+    };
 
-    const bool darkMode = m3background.lightnessF() < 0.5;
-    QColor scrimColor = m3background;
-    scrimColor.setAlphaF(darkMode ? 0.95 : 0.88);
+    const bool hasTitanTheme = !titanObj.isEmpty() && !pal.isEmpty();
 
-    // Matches ColorUtils.mix(colSecondaryContainer, colOnSecondaryContainer, 0.54)
-    // in Appearance.qml (colSecondaryContainerActive).
-    const QColor secondaryContainerActive = mixColors(m3secondaryContainer, m3onSecondaryContainer, 0.54);
+    QColor primary;
+    QColor primary2;
+    QColor onPrimary;
+    QColor tileIdle;
+    QColor tilePressed;
+    QColor tileBorder;
+    QColor onBackground;
+    QColor textMuted;
+    QColor dangerColor;
+    QColor onDanger;
+    QColor warningColor;
+    QColor surface2Color;
+    QColor mantleColor;
+    QColor crustColor;
+    QColor scrimColor;
+    bool darkMode = true;
+
+    if (hasTitanTheme) {
+        darkMode = titanObj.value(QStringLiteral("isDark")).toBool(true);
+        const QString accHex = titanObj.value(QStringLiteral("accent")).toString(QStringLiteral("#00D2FF"));
+        const QString acc2Hex = titanObj.value(QStringLiteral("accent2")).toString(QStringLiteral("#0284C7"));
+        primary = QColor(accHex).isValid() ? QColor(accHex) : QColor(QStringLiteral("#00D2FF"));
+        primary2 = QColor(acc2Hex).isValid() ? QColor(acc2Hex) : QColor(QStringLiteral("#0284C7"));
+
+        crustColor = titanColor("crust", "#11111B");
+        mantleColor = titanColor("mantle", "#181825");
+        const QColor baseColor = titanColor("base", "#1E1E2E");
+        const QColor surface0 = titanColor("surface0", "#313244");
+        const QColor surface1 = titanColor("surface1", "#45475A");
+        surface2Color = titanColor("surface2", "#585B70");
+        onBackground = titanColor("textHigh", "#CDD6F4");
+        textMuted = titanColor("textMid", "#A6ADC8");
+        dangerColor = titanColor("danger", "#F38BA8");
+        warningColor = titanColor("warning", "#F9E2AF");
+
+        const QColor white(QStringLiteral("#FFFFFF"));
+        onPrimary = bestContrastFg(primary, white, crustColor);
+        onDanger = bestContrastFg(dangerColor, white, crustColor);
+
+        tileIdle = surface0;
+        tileIdle.setAlphaF(darkMode ? 0.78 : 0.86);
+        tilePressed = surface1;
+        tilePressed.setAlphaF(0.92);
+        tileBorder = onBackground;
+        tileBorder.setAlphaF(darkMode ? 0.14 : 0.22);
+
+        scrimColor = mixColors(crustColor, baseColor, 0.70);
+        scrimColor.setAlphaF(darkMode ? 0.76 : 0.56);
+    } else {
+        primary = qsColor("primary", "#00D2FF");
+        primary2 = qsColor("tertiary", "#0284C7");
+        const QColor m3onPrimary = qsColor("on_primary", "#11111B");
+        const QColor m3sec = qsColor("secondary_container", "#313244");
+        const QColor m3onSec = qsColor("on_secondary_container", "#CDD6F4");
+        const QColor m3bg = qsColor("background", "#11111B");
+        darkMode = m3bg.lightnessF() < 0.5;
+
+        crustColor = m3bg;
+        mantleColor = mixColors(m3bg, m3sec, 0.75);
+        surface2Color = mixColors(m3onSec, m3sec, 0.45);
+        onBackground = qsColor("on_background", "#CDD6F4");
+        textMuted = qsColor("on_surface_variant", "#A6ADC8");
+        dangerColor = qsColor("error", "#F38BA8");
+        warningColor = QColor(QStringLiteral("#F9E2AF"));
+        onPrimary = m3onPrimary;
+        onDanger = qsColor("on_error", "#11111B");
+
+        tileIdle = m3sec;
+        tileIdle.setAlphaF(0.84);
+        tilePressed = mixColors(m3sec, m3onSec, 0.54);
+        tileBorder = onBackground;
+        tileBorder.setAlphaF(0.14);
+
+        scrimColor = m3bg;
+        scrimColor.setAlphaF(darkMode ? 0.78 : 0.62);
+    }
 
     const QJsonObject appearance = config.value(QStringLiteral("appearance")).toObject();
     const QJsonObject fonts = appearance.value(QStringLiteral("fonts")).toObject();
-    const QString mainFont = fonts.value(QStringLiteral("main")).toString(QStringLiteral("Google Sans Flex"));
+    const QString mainFont = fonts.value(QStringLiteral("main"))
+                                 .toString(QStringLiteral("Inter"));
     const QString titleFont = fonts.value(QStringLiteral("title")).toString(mainFont);
 
     const QJsonObject apps = config.value(QStringLiteral("apps")).toObject();
-    m_taskManagerCommand = apps.value(QStringLiteral("taskManager"))
-                               .toString(QStringLiteral("plasma-systemmonitor"));
+    m_taskManagerCommand = resolveTaskManagerCommand(
+        apps.value(QStringLiteral("taskManager")).toString());
 
     QVariantMap theme;
-    theme.insert(QStringLiteral("primary"), m3primary);
-    theme.insert(QStringLiteral("onPrimary"), m3onPrimary);
-    theme.insert(QStringLiteral("secondaryContainer"), m3secondaryContainer);
-    theme.insert(QStringLiteral("secondaryContainerActive"), secondaryContainerActive);
-    theme.insert(QStringLiteral("onBackground"), colorOf("on_background", "#e2e1ef"));
-    theme.insert(QStringLiteral("inverseSurface"), colorOf("inverse_surface", "#e2e1ef"));
-    theme.insert(QStringLiteral("inverseOnSurface"), colorOf("inverse_on_surface", "#2e303a"));
+    theme.insert(QStringLiteral("primary"), primary);
+    theme.insert(QStringLiteral("primary2"), primary2);
+    theme.insert(QStringLiteral("onPrimary"), onPrimary);
+    theme.insert(QStringLiteral("secondaryContainer"), tileIdle);
+    theme.insert(QStringLiteral("secondaryContainerActive"), tilePressed);
+    theme.insert(QStringLiteral("tileBorder"), tileBorder);
+    theme.insert(QStringLiteral("onBackground"), onBackground);
+    theme.insert(QStringLiteral("textMuted"), textMuted);
+    theme.insert(QStringLiteral("danger"), dangerColor);
+    theme.insert(QStringLiteral("onDanger"), onDanger);
+    theme.insert(QStringLiteral("warning"), warningColor);
+    theme.insert(QStringLiteral("surface2"), surface2Color);
+    theme.insert(QStringLiteral("mantle"), mantleColor);
+    theme.insert(QStringLiteral("crust"), crustColor);
+    theme.insert(QStringLiteral("inverseSurface"), onBackground);
+    theme.insert(QStringLiteral("inverseOnSurface"), mantleColor);
     theme.insert(QStringLiteral("scrim"), scrimColor);
     theme.insert(QStringLiteral("darkMode"), darkMode);
     theme.insert(QStringLiteral("mainFont"), mainFont);
     theme.insert(QStringLiteral("titleFont"), titleFont);
-    theme.insert(QStringLiteral("iconFont"), QStringLiteral("Material Symbols Rounded"));
 
     if (theme != m_sessionTheme) {
         m_sessionTheme = theme;
@@ -248,7 +377,7 @@ void PowerMenuController::lockSession()
     QTimer::singleShot(120, []() {
         QProcess::startDetached(QStringLiteral("sh"), {
             QStringLiteral("-c"),
-            QStringLiteral("loginctl lock-session || hyprlock")
+            QStringLiteral("pidof hyprlock >/dev/null || hyprlock || loginctl lock-session")
         });
     });
 }
@@ -259,7 +388,7 @@ void PowerMenuController::suspendSession()
     QTimer::singleShot(120, []() {
         QProcess::startDetached(QStringLiteral("sh"), {
             QStringLiteral("-c"),
-            QStringLiteral("systemctl suspend || loginctl suspend")
+            QStringLiteral("systemctl suspend -i || loginctl suspend")
         });
     });
 }
@@ -270,7 +399,7 @@ void PowerMenuController::logoutSession()
     QTimer::singleShot(120, []() {
         QProcess::startDetached(QStringLiteral("sh"), {
             QStringLiteral("-c"),
-            QStringLiteral("hyprctl dispatch exit || pkill -i Hyprland || loginctl terminate-session \"$XDG_SESSION_ID\"")
+            QStringLiteral("hyprctl dispatch exit || loginctl terminate-session \"${XDG_SESSION_ID}\" || pkill -u \"$USER\" -x Hyprland")
         });
     });
 }
@@ -281,7 +410,7 @@ void PowerMenuController::shutdownSystem()
     QTimer::singleShot(120, []() {
         QProcess::startDetached(QStringLiteral("sh"), {
             QStringLiteral("-c"),
-            QStringLiteral("systemctl poweroff || loginctl poweroff")
+            QStringLiteral("systemctl poweroff -i || loginctl poweroff")
         });
     });
 }
@@ -292,7 +421,7 @@ void PowerMenuController::rebootSystem()
     QTimer::singleShot(120, []() {
         QProcess::startDetached(QStringLiteral("sh"), {
             QStringLiteral("-c"),
-            QStringLiteral("reboot || loginctl reboot || systemctl reboot")
+            QStringLiteral("systemctl reboot -i || reboot || loginctl reboot")
         });
     });
 }
@@ -303,7 +432,7 @@ void PowerMenuController::hibernateSystem()
     QTimer::singleShot(120, []() {
         QProcess::startDetached(QStringLiteral("sh"), {
             QStringLiteral("-c"),
-            QStringLiteral("systemctl hibernate || loginctl hibernate")
+            QStringLiteral("systemctl hibernate -i || loginctl hibernate")
         });
     });
 }
@@ -323,7 +452,7 @@ void PowerMenuController::launchTaskManager()
 {
     emit closeRequested();
     const QString cmd = m_taskManagerCommand.isEmpty()
-                            ? QStringLiteral("plasma-systemmonitor")
+                            ? resolveTaskManagerCommand(QString())
                             : m_taskManagerCommand;
     QTimer::singleShot(120, [cmd]() {
         QProcess::startDetached(QStringLiteral("sh"), {

@@ -54,6 +54,7 @@ private:
     void updateUptime();
     void updateBattery();
     void loadShellTheme();
+    QString resolveTaskManagerCommand(const QString &configured) const;
 
     QString m_userName;
     QString m_hostName;
