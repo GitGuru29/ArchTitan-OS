@@ -1,6 +1,8 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -144,8 +146,12 @@ int main(int argc, char *argv[])
             layer->setLayer(LayerShellQt::Window::LayerOverlay);
             layer->setExclusiveZone(-1);
             layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
-            // Inherit live compositor rules for the session overlay (blur, no_anim, ignore_alpha=0).
-            layer->setScope(QStringLiteral("quickshell:session"));
+            // Match host Quickshell session blur rule when present, otherwise use
+            // ArchTitan ISO's native titan-powermenu compositor layer rules.
+            const bool hostQuickshellRules = QFileInfo::exists(
+                QDir::homePath() + QStringLiteral("/.config/hypr/hyprland/rules.lua"));
+            layer->setScope(hostQuickshellRules ? QStringLiteral("quickshell:session")
+                                                : QStringLiteral("titan-powermenu"));
         }
 
         auto openWindow = [window, &controller, layer]() {
@@ -157,12 +163,12 @@ int main(int argc, char *argv[])
             QMetaObject::invokeMethod(window, "openPowerMenu");
         };
 
-        auto closeWindow = [window, layer, &engine]() {
+        auto closeWindow = [window, layer, &engine, startHidden]() {
             if (layer) {
                 layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
             }
             QMetaObject::invokeMethod(window, "closePowerMenu");
-            QTimer::singleShot(260, window, [window, &engine]() {
+            QTimer::singleShot(300, window, [window, &engine, startHidden]() {
                 if (window->property("powerMenuOpen").toBool())
                     return;
                 window->releaseResources();
@@ -170,6 +176,9 @@ int main(int argc, char *argv[])
                 engine.collectGarbage();
                 engine.trimComponentCache();
                 malloc_trim(0);
+                if (!startHidden) {
+                    QCoreApplication::quit();
+                }
             });
         };
 
