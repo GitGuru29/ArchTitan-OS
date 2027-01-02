@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
+import ArchTitan.TitanUI
 
 /**
- * titan-powermenu — ArchTitan 4x2 expressive session overlay.
- * Combines ArchTitan's TDL theme, faceted emblem, live session telemetry,
- * vector icons (zero font-glyph dependency), and 2-tap safety confirmation
- * inside an expressive morphing 4x2 grid with spatial tooltip pill.
+ * titan-powermenu — TDL 3.0 Liquid Glass 4x2 session & power overlay.
+ * Uses ArchTitan.TitanUI (TitanTheme) obsidian glass surfaces, signature
+ * multi-tone gradient selection, vector icons, and 2-tap confirmation pill.
  */
 Window {
     id: root
@@ -24,27 +24,6 @@ Window {
     property string pendingConfirmId: ""
     property string pendingConfirmLabel: ""
     property bool pendingConfirmDestructive: false
-    property string currentTimeStr: Qt.formatTime(new Date(), "HH:mm")
-
-    readonly property color cPrimary: powerMenu.sessionTheme["primary"] || "#00D2FF"
-    readonly property color cPrimary2: powerMenu.sessionTheme["primary2"] || "#0284C7"
-    readonly property color cOnPrimary: powerMenu.sessionTheme["onPrimary"] || "#11111B"
-    readonly property color cSecondaryContainer: powerMenu.sessionTheme["secondaryContainer"] || "#313244"
-    readonly property color cSecondaryContainerActive: powerMenu.sessionTheme["secondaryContainerActive"] || "#45475A"
-    readonly property color cTileBorder: powerMenu.sessionTheme["tileBorder"] || Qt.rgba(1, 1, 1, 0.14)
-    readonly property color cOnBackground: powerMenu.sessionTheme["onBackground"] || "#CDD6F4"
-    readonly property color cTextMuted: powerMenu.sessionTheme["textMuted"] || "#A6ADC8"
-    readonly property color cDanger: powerMenu.sessionTheme["danger"] || "#F38BA8"
-    readonly property color cOnDanger: powerMenu.sessionTheme["onDanger"] || "#11111B"
-    readonly property color cWarning: powerMenu.sessionTheme["warning"] || "#F9E2AF"
-    readonly property color cSurface2: powerMenu.sessionTheme["surface2"] || "#585B70"
-    readonly property color cMantle: powerMenu.sessionTheme["mantle"] || "#181825"
-    readonly property color cCrust: powerMenu.sessionTheme["crust"] || "#11111B"
-    readonly property color cTooltip: powerMenu.sessionTheme["inverseSurface"] || "#CDD6F4"
-    readonly property color cOnTooltip: powerMenu.sessionTheme["inverseOnSurface"] || "#181825"
-    readonly property color cScrim: powerMenu.sessionTheme["scrim"] || Qt.rgba(0.067, 0.067, 0.106, 0.78)
-    readonly property string mainFont: powerMenu.sessionTheme["mainFont"] || "Inter"
-    readonly property string titleFont: powerMenu.sessionTheme["titleFont"] || mainFont
 
     readonly property int durFast: 200
     readonly property list<real> bezierEffects: [0.34, 0.80, 0.34, 1.00, 1, 1]
@@ -54,11 +33,9 @@ Window {
     function openPowerMenu() {
         closeTimer.stop();
         powerMenu.refreshTheme();
-        powerMenu.refreshStats();
         pendingConfirmId = "";
         pendingConfirmLabel = "";
         pendingConfirmDestructive = false;
-        currentTimeStr = Qt.formatTime(new Date(), "HH:mm");
         powerMenuOpen = true;
         visible = true;
         requestActivate();
@@ -98,14 +75,6 @@ Window {
         }
     }
 
-    Timer {
-        id: clockTimer
-        interval: 1000
-        repeat: true
-        running: root.powerMenuOpen
-        onTriggered: root.currentTimeStr = Qt.formatTime(new Date(), "HH:mm")
-    }
-
     component SessionActionButton: Item {
         id: button
 
@@ -116,7 +85,7 @@ Window {
         property bool destructive: false
         property bool requiresConfirm: false
         property bool keyboardDown: false
-        property real size: 120
+        property real size: 118
 
         signal triggered()
 
@@ -124,8 +93,13 @@ Window {
         readonly property bool emphasized: activeFocus || downArea.pressed || keyboardDown || isArmed
         readonly property bool highlighted: emphasized || downArea.containsMouse
 
-        readonly property color activeBg: destructive ? root.cDanger : root.cPrimary
-        readonly property color activeFg: destructive ? root.cOnDanger : root.cOnPrimary
+        readonly property color dangerFg: TitanTheme.isAccessible("#FFFFFF", TitanTheme.danger, 4.5)
+                                          ? "#FFFFFF"
+                                          : TitanTheme.crust
+        readonly property color iconTint: {
+            if (!button.highlighted) return TitanTheme.textHigh;
+            return button.destructive ? dangerFg : TitanTheme.onGradControl;
+        }
 
         activeFocusOnTab: true
         Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
@@ -174,12 +148,18 @@ Window {
         Rectangle {
             id: buttonBackground
             anchors.fill: parent
-            radius: button.emphasized ? button.size / 2 : 30
-            color: downArea.pressed || button.keyboardDown
-                   ? root.cSecondaryContainerActive
-                   : (button.highlighted ? button.activeBg : root.cSecondaryContainer)
-            border.width: button.highlighted ? (button.isArmed ? 2 : 0) : 1
-            border.color: button.isArmed ? root.cOnBackground : root.cTileBorder
+            radius: button.emphasized ? button.size / 2 : TitanTheme.radiusPanel
+            color: {
+                if (downArea.pressed || button.keyboardDown) return TitanTheme.bgCardPressed;
+                if (button.highlighted) return button.destructive ? TitanTheme.danger : "transparent";
+                return TitanTheme.bgCard;
+            }
+            border.width: (button.highlighted && !button.destructive && !button.isArmed) ? 0 : (button.isArmed ? 2 : 1)
+            border.color: {
+                if (button.isArmed) return button.destructive ? TitanTheme.dangerRim : TitanTheme.borderHover;
+                if (button.highlighted) return button.destructive ? TitanTheme.danger : TitanTheme.borderHover;
+                return TitanTheme.borderCard;
+            }
 
             Behavior on radius {
                 NumberAnimation {
@@ -196,27 +176,26 @@ Window {
                 }
             }
 
+            // TDL 3.0 Signature Multi-Tone Gradient when non-destructive action is highlighted
+            Rectangle {
+                visible: button.highlighted && !button.destructive && !(downArea.pressed || button.keyboardDown)
+                anchors.fill: parent
+                radius: buttonBackground.radius
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: TitanTheme.gradControlStart }
+                    GradientStop { position: 1.0; color: TitanTheme.gradControlEnd }
+                }
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.22)
+            }
+
             SessionIcon {
                 anchors.centerIn: parent
                 name: button.iconName
-                size: 42
+                size: 40
                 strokeWidth: 2.0
-                color: button.highlighted ? button.activeFg : root.cOnBackground
-            }
-
-            // Subtle corner keycap letter (follows radius cleanly when circular)
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 12
-                visible: button.keyHint !== ""
-                text: button.keyHint
-                font.family: root.mainFont
-                font.pixelSize: 10
-                font.weight: Font.DemiBold
-                color: button.highlighted
-                       ? Qt.rgba(button.activeFg.r, button.activeFg.g, button.activeFg.b, 0.72)
-                       : Qt.rgba(root.cOnBackground.r, root.cOnBackground.g, root.cOnBackground.b, 0.42)
+                color: button.iconTint
             }
         }
 
@@ -239,14 +218,14 @@ Window {
         }
     }
 
-    // Full-screen translucent scrim (lets Hyprland blur breathe underneath)
+    // TDL 3.0 Scrim (Hyprland compositor blur shows through cleanly)
     Rectangle {
         anchors.fill: parent
-        color: root.cScrim
+        color: TitanTheme.scrim
         opacity: root.powerMenuOpen ? 1.0 : 0.0
 
         Behavior on opacity {
-            NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 130; easing.type: TitanTheme.easingStandard }
         }
 
         MouseArea {
@@ -260,315 +239,249 @@ Window {
         }
     }
 
-    ColumnLayout {
-        id: contentColumn
+    // Centered TDL 3.0 Liquid Glass Surface
+    Rectangle {
+        id: glassStage
         anchors.centerIn: parent
-        spacing: 18
-        visible: root.powerMenuOpen
+        width: contentColumn.implicitWidth + 44
+        height: contentColumn.implicitHeight + 44
+        radius: TitanTheme.radiusPanel
+        color: TitanTheme.bgPanel
+        border.width: 1
+        border.color: root.pendingConfirmId !== ""
+                      ? (root.pendingConfirmDestructive ? TitanTheme.dangerRim : TitanTheme.borderHover)
+                      : TitanTheme.borderPanel
+        clip: true
+
         opacity: root.powerMenuOpen ? 1.0 : 0.0
+        scale: root.powerMenuOpen ? 1.0 : 0.96
+        transformOrigin: Item.Center
 
         Behavior on opacity {
-            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 140; easing.type: TitanTheme.easingStandard }
+        }
+        Behavior on scale {
+            NumberAnimation { duration: 160; easing.type: TitanTheme.easingEmphasis }
         }
 
-        Keys.onPressed: (event) => {
-            if (event.key === Qt.Key_Escape) {
-                if (root.pendingConfirmId !== "") {
-                    root.clearPendingConfirm();
-                } else {
-                    root.closePowerMenu();
-                }
-                event.accepted = true;
-            } else if (event.key === Qt.Key_L) {
-                root.activateButtonWithHotkey(sessionLock); event.accepted = true;
-            } else if (event.key === Qt.Key_S) {
-                root.activateButtonWithHotkey(sessionSleep); event.accepted = true;
-            } else if (event.key === Qt.Key_E || event.key === Qt.Key_U) {
-                root.activateButtonWithHotkey(sessionLogout); event.accepted = true;
-            } else if (event.key === Qt.Key_T) {
-                root.activateButtonWithHotkey(sessionTaskManager); event.accepted = true;
-            } else if (event.key === Qt.Key_H) {
-                root.activateButtonWithHotkey(sessionHibernate); event.accepted = true;
-            } else if (event.key === Qt.Key_P || event.key === Qt.Key_X) {
-                root.activateButtonWithHotkey(sessionShutdown); event.accepted = true;
-            } else if (event.key === Qt.Key_R) {
-                root.activateButtonWithHotkey(sessionReboot); event.accepted = true;
-            } else if (event.key === Qt.Key_F) {
-                root.activateButtonWithHotkey(sessionFirmwareReboot); event.accepted = true;
-            }
-        }
-
-        // ── ArchTitan Header: Faceted Emblem + Brand + Live Session Telemetry ──
-        ColumnLayout {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 6
-
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 10
-
-                TitanEmblem {
-                    Layout.alignment: Qt.AlignVCenter
-                    size: 28
-                    primaryColor: root.cPrimary
-                    secondaryColor: root.cPrimary2
-                    highColor: root.cOnBackground
-                    midColor: root.cTextMuted
-                    surfaceColor: root.cSurface2
-                    mantleColor: root.cMantle
-                    crustColor: root.cCrust
-                }
-
-                Text {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: "ARCHTITAN"
-                    color: root.cPrimary
-                    font.family: root.titleFont
-                    font.pixelSize: 13
-                    font.weight: Font.Bold
-                    font.letterSpacing: 1.5
-                    renderType: Text.NativeRendering
-                }
-
-                Text {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: "Session"
-                    color: root.cOnBackground
-                    font.family: root.titleFont
-                    font.pixelSize: 22
-                    font.weight: Font.DemiBold
-                    renderType: Text.NativeRendering
-                }
-            }
-
-            // Live session telemetry bar (consumes PowerMenuController stats)
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 10
-
-                Text {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: powerMenu.userName + "@" + powerMenu.hostName + "  ·  up " + powerMenu.uptimeString
-                    color: root.cTextMuted
-                    font.family: root.mainFont
-                    font.pixelSize: 13
-                    renderType: Text.NativeRendering
-                }
-
-                RowLayout {
-                    visible: powerMenu.batteryPercent >= 0
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 4
-
-                    Text {
-                        text: "·"
-                        color: root.cTextMuted
-                        font.family: root.mainFont
-                        font.pixelSize: 13
-                    }
-
-                    SessionIcon {
-                        Layout.alignment: Qt.AlignVCenter
-                        name: powerMenu.batteryCharging ? "bolt" : "battery"
-                        size: 13
-                        strokeWidth: 1.8
-                        color: root.cPrimary
-                    }
-
-                    Text {
-                        Layout.alignment: Qt.AlignVCenter
-                        text: powerMenu.batteryPercent + "%"
-                        color: root.cTextMuted
-                        font.family: root.mainFont
-                        font.pixelSize: 13
-                        renderType: Text.NativeRendering
-                    }
-                }
-
-                Text {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: "·  " + root.currentTimeStr
-                    color: root.cOnBackground
-                    font.family: root.mainFont
-                    font.pixelSize: 13
-                    font.weight: Font.Medium
-                    renderType: Text.NativeRendering
-                }
-            }
-
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                horizontalAlignment: Text.AlignHCenter
-                text: "Arrow keys or hotkeys to navigate, Enter to select  ·  Esc to cancel"
-                color: Qt.rgba(root.cOnBackground.r, root.cOnBackground.g, root.cOnBackground.b, 0.65)
-                font.family: root.mainFont
-                font.pixelSize: 13
-                renderType: Text.NativeRendering
-            }
-        }
-
-        // ── Signature 4x2 Morphing Action Grid ──
-        GridLayout {
-            columns: 4
-            columnSpacing: 15
-            rowSpacing: 15
-
-            SessionActionButton {
-                id: sessionLock
-                actionId: "lock"
-                iconName: "lock"
-                buttonText: "Lock"
-                keyHint: "L"
-                onTriggered: {
-                    root.closePowerMenu();
-                    powerMenu.lockSession();
-                }
-                KeyNavigation.right: sessionSleep
-                KeyNavigation.down: sessionHibernate
-            }
-            SessionActionButton {
-                id: sessionSleep
-                actionId: "sleep"
-                iconName: "moon"
-                buttonText: "Sleep"
-                keyHint: "S"
-                onTriggered: {
-                    root.closePowerMenu();
-                    powerMenu.suspendSession();
-                }
-                KeyNavigation.left: sessionLock
-                KeyNavigation.right: sessionLogout
-                KeyNavigation.down: sessionShutdown
-            }
-            SessionActionButton {
-                id: sessionLogout
-                actionId: "logout"
-                iconName: "logout"
-                buttonText: "Logout"
-                keyHint: "E"
-                requiresConfirm: true
-                onTriggered: {
-                    root.closePowerMenu();
-                    powerMenu.logoutSession();
-                }
-                KeyNavigation.left: sessionSleep
-                KeyNavigation.right: sessionTaskManager
-                KeyNavigation.down: sessionReboot
-            }
-            SessionActionButton {
-                id: sessionTaskManager
-                actionId: "taskmanager"
-                iconName: "pulse"
-                buttonText: "Task Manager"
-                keyHint: "T"
-                onTriggered: {
-                    root.closePowerMenu();
-                    powerMenu.launchTaskManager();
-                }
-                KeyNavigation.left: sessionLogout
-                KeyNavigation.down: sessionFirmwareReboot
-            }
-
-            SessionActionButton {
-                id: sessionHibernate
-                actionId: "hibernate"
-                iconName: "hibernate"
-                buttonText: "Hibernate"
-                keyHint: "H"
-                onTriggered: {
-                    root.closePowerMenu();
-                    powerMenu.hibernateSystem();
-                }
-                KeyNavigation.up: sessionLock
-                KeyNavigation.right: sessionShutdown
-            }
-            SessionActionButton {
-                id: sessionShutdown
-                actionId: "shutdown"
-                iconName: "power"
-                buttonText: "Shutdown"
-                keyHint: "P"
-                destructive: true
-                requiresConfirm: true
-                onTriggered: {
-                    root.closePowerMenu();
-                    powerMenu.shutdownSystem();
-                }
-                KeyNavigation.left: sessionHibernate
-                KeyNavigation.right: sessionReboot
-                KeyNavigation.up: sessionSleep
-            }
-            SessionActionButton {
-                id: sessionReboot
-                actionId: "reboot"
-                iconName: "refresh"
-                buttonText: "Reboot"
-                keyHint: "R"
-                destructive: true
-                requiresConfirm: true
-                onTriggered: {
-                    root.closePowerMenu();
-                    powerMenu.rebootSystem();
-                }
-                KeyNavigation.left: sessionShutdown
-                KeyNavigation.right: sessionFirmwareReboot
-                KeyNavigation.up: sessionLogout
-            }
-            SessionActionButton {
-                id: sessionFirmwareReboot
-                actionId: "firmware"
-                iconName: "firmware"
-                buttonText: "Reboot to firmware settings"
-                keyHint: "F"
-                destructive: true
-                requiresConfirm: true
-                onTriggered: {
-                    root.closePowerMenu();
-                    powerMenu.rebootToFirmware();
-                }
-                KeyNavigation.up: sessionTaskManager
-                KeyNavigation.left: sessionReboot
-            }
-        }
-
-        // ── Animated Spatial Tooltip & Inline 2-Tap Confirmation Pill ──
+        // Soft TDL 3.0 top ambient aura inside glass shell
         Rectangle {
-            id: descriptionLabel
-            Layout.alignment: Qt.AlignHCenter
-            color: root.pendingConfirmId !== ""
-                   ? (root.pendingConfirmDestructive ? root.cDanger : root.cWarning)
-                   : root.cTooltip
-            radius: 17
-            clip: true
-            implicitHeight: descriptionLabelText.implicitHeight + 18
-            implicitWidth: descriptionLabelText.implicitWidth + 32
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
+            height: 84
+            radius: Math.max(0, glassStage.radius - 1)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: TitanTheme.bgPanelTopTint }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
 
-            Behavior on implicitWidth {
-                NumberAnimation {
-                    duration: root.durElementMove
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.bezierSpatial
+        // Absorb clicks on panel background so scrim does not dismiss
+        MouseArea { anchors.fill: parent }
+
+        ColumnLayout {
+            id: contentColumn
+            anchors.centerIn: parent
+            spacing: 18
+
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Escape) {
+                    if (root.pendingConfirmId !== "") {
+                        root.clearPendingConfirm();
+                    } else {
+                        root.closePowerMenu();
+                    }
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_L) {
+                    root.activateButtonWithHotkey(sessionLock); event.accepted = true;
+                } else if (event.key === Qt.Key_S) {
+                    root.activateButtonWithHotkey(sessionSleep); event.accepted = true;
+                } else if (event.key === Qt.Key_E || event.key === Qt.Key_U) {
+                    root.activateButtonWithHotkey(sessionLogout); event.accepted = true;
+                } else if (event.key === Qt.Key_T) {
+                    root.activateButtonWithHotkey(sessionTaskManager); event.accepted = true;
+                } else if (event.key === Qt.Key_H) {
+                    root.activateButtonWithHotkey(sessionHibernate); event.accepted = true;
+                } else if (event.key === Qt.Key_P || event.key === Qt.Key_X) {
+                    root.activateButtonWithHotkey(sessionShutdown); event.accepted = true;
+                } else if (event.key === Qt.Key_R) {
+                    root.activateButtonWithHotkey(sessionReboot); event.accepted = true;
+                } else if (event.key === Qt.Key_F) {
+                    root.activateButtonWithHotkey(sessionFirmwareReboot); event.accepted = true;
                 }
             }
-            Behavior on color {
-                ColorAnimation { duration: 150 }
+
+            // Clean 4x2 TDL 3.0 Expressive Action Grid
+            GridLayout {
+                columns: 4
+                columnSpacing: 14
+                rowSpacing: 14
+
+                SessionActionButton {
+                    id: sessionLock
+                    actionId: "lock"
+                    iconName: "lock"
+                    buttonText: "Lock"
+                    keyHint: "L"
+                    onTriggered: {
+                        root.closePowerMenu();
+                        powerMenu.lockSession();
+                    }
+                    KeyNavigation.right: sessionSleep
+                    KeyNavigation.down: sessionHibernate
+                }
+                SessionActionButton {
+                    id: sessionSleep
+                    actionId: "sleep"
+                    iconName: "moon"
+                    buttonText: "Sleep"
+                    keyHint: "S"
+                    onTriggered: {
+                        root.closePowerMenu();
+                        powerMenu.suspendSession();
+                    }
+                    KeyNavigation.left: sessionLock
+                    KeyNavigation.right: sessionLogout
+                    KeyNavigation.down: sessionShutdown
+                }
+                SessionActionButton {
+                    id: sessionLogout
+                    actionId: "logout"
+                    iconName: "logout"
+                    buttonText: "Logout"
+                    keyHint: "E"
+                    requiresConfirm: true
+                    onTriggered: {
+                        root.closePowerMenu();
+                        powerMenu.logoutSession();
+                    }
+                    KeyNavigation.left: sessionSleep
+                    KeyNavigation.right: sessionTaskManager
+                    KeyNavigation.down: sessionReboot
+                }
+                SessionActionButton {
+                    id: sessionTaskManager
+                    actionId: "taskmanager"
+                    iconName: "pulse"
+                    buttonText: "Task Manager"
+                    keyHint: "T"
+                    onTriggered: {
+                        root.closePowerMenu();
+                        powerMenu.launchTaskManager();
+                    }
+                    KeyNavigation.left: sessionLogout
+                    KeyNavigation.down: sessionFirmwareReboot
+                }
+
+                SessionActionButton {
+                    id: sessionHibernate
+                    actionId: "hibernate"
+                    iconName: "hibernate"
+                    buttonText: "Hibernate"
+                    keyHint: "H"
+                    onTriggered: {
+                        root.closePowerMenu();
+                        powerMenu.hibernateSystem();
+                    }
+                    KeyNavigation.up: sessionLock
+                    KeyNavigation.right: sessionShutdown
+                }
+                SessionActionButton {
+                    id: sessionShutdown
+                    actionId: "shutdown"
+                    iconName: "power"
+                    buttonText: "Shutdown"
+                    keyHint: "P"
+                    destructive: true
+                    requiresConfirm: true
+                    onTriggered: {
+                        root.closePowerMenu();
+                        powerMenu.shutdownSystem();
+                    }
+                    KeyNavigation.left: sessionHibernate
+                    KeyNavigation.right: sessionReboot
+                    KeyNavigation.up: sessionSleep
+                }
+                SessionActionButton {
+                    id: sessionReboot
+                    actionId: "reboot"
+                    iconName: "refresh"
+                    buttonText: "Reboot"
+                    keyHint: "R"
+                    destructive: true
+                    requiresConfirm: true
+                    onTriggered: {
+                        root.closePowerMenu();
+                        powerMenu.rebootSystem();
+                    }
+                    KeyNavigation.left: sessionShutdown
+                    KeyNavigation.right: sessionFirmwareReboot
+                    KeyNavigation.up: sessionLogout
+                }
+                SessionActionButton {
+                    id: sessionFirmwareReboot
+                    actionId: "firmware"
+                    iconName: "firmware"
+                    buttonText: "Reboot to firmware settings"
+                    keyHint: "F"
+                    destructive: true
+                    requiresConfirm: true
+                    onTriggered: {
+                        root.closePowerMenu();
+                        powerMenu.rebootToFirmware();
+                    }
+                    KeyNavigation.up: sessionTaskManager
+                    KeyNavigation.left: sessionReboot
+                }
             }
 
-            Text {
-                id: descriptionLabelText
-                anchors.centerIn: parent
-                text: root.pendingConfirmId !== ""
-                      ? ("Confirm " + root.pendingConfirmLabel + " — press Enter or click again · Esc")
-                      : (root.activeKeyHint !== ""
-                         ? (root.subtitle + "   [" + root.activeKeyHint + "]")
-                         : root.subtitle)
-                color: root.pendingConfirmId !== ""
-                       ? (root.pendingConfirmDestructive ? root.cOnDanger : root.cCrust)
-                       : root.cOnTooltip
-                font.family: root.mainFont
-                font.pixelSize: 14
-                font.weight: root.pendingConfirmId !== "" ? Font.DemiBold : Font.Medium
-                renderType: Text.NativeRendering
+            // Animated TDL 3.0 Status / 2-Tap Confirmation Pill
+            Rectangle {
+                id: descriptionLabel
+                Layout.alignment: Qt.AlignHCenter
+                color: {
+                    if (root.pendingConfirmId !== "") {
+                        return root.pendingConfirmDestructive ? TitanTheme.dangerFill : TitanTheme.bgCardHover;
+                    }
+                    return TitanTheme.bgCard;
+                }
+                border.width: 1
+                border.color: {
+                    if (root.pendingConfirmId !== "") {
+                        return root.pendingConfirmDestructive ? TitanTheme.dangerRim : TitanTheme.warning;
+                    }
+                    return TitanTheme.borderCard;
+                }
+                radius: TitanTheme.radiusPill
+                clip: true
+                implicitHeight: descriptionLabelText.implicitHeight + 16
+                implicitWidth: descriptionLabelText.implicitWidth + 30
+
+                Behavior on implicitWidth {
+                    NumberAnimation {
+                        duration: root.durElementMove
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: root.bezierSpatial
+                    }
+                }
+                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                Text {
+                    id: descriptionLabelText
+                    anchors.centerIn: parent
+                    text: root.pendingConfirmId !== ""
+                          ? ("Confirm " + root.pendingConfirmLabel + " — press Enter or click again")
+                          : (root.activeKeyHint !== ""
+                             ? (root.subtitle + "  ·  " + root.activeKeyHint)
+                             : root.subtitle)
+                    color: root.pendingConfirmId !== ""
+                           ? (root.pendingConfirmDestructive ? TitanTheme.danger : TitanTheme.warning)
+                           : TitanTheme.textHigh
+                    font.family: TitanTheme.fontFamily
+                    font.pixelSize: 13
+                    font.weight: root.pendingConfirmId !== "" ? TitanTheme.weightBold : TitanTheme.weightSemiBold
+                    renderType: Text.NativeRendering
+                }
             }
         }
     }
