@@ -16,12 +16,13 @@ Window {
     property string confirmingAction: "" // "", "logout", "restart", "shutdown"
     property int confirmButtonIndex: 0   // 0 = Confirm, 1 = Cancel
     property string currentTimeStr: Qt.formatTime(new Date(), "HH:mm")
-    property string currentDateStr: Qt.formatDate(new Date(), "ddd, MMM d")
+
+    // Match SpotlightCard frost opacity so text behind overlay stays cleanly occluded
+    readonly property real glassAlpha: 0.84 + 0.14 * TitanTheme.glassOpacity
+    readonly property color ruleColor: TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
 
     function refreshClock() {
-        var now = new Date();
-        currentTimeStr = Qt.formatTime(now, "HH:mm");
-        currentDateStr = Qt.formatDate(now, "ddd, MMM d");
+        currentTimeStr = Qt.formatTime(new Date(), "HH:mm");
     }
 
     function openPowerMenu() {
@@ -48,7 +49,7 @@ Window {
 
     Timer {
         id: closeTimer
-        interval: 160
+        interval: 140
         onTriggered: {
             if (!root.powerMenuOpen) {
                 root.visible = false;
@@ -64,15 +65,15 @@ Window {
         onTriggered: root.refreshClock()
     }
 
-    // Subtle wallpaper-respecting scrim (Hyprland blur shows through underneath)
+    // Subtle dim backdrop
     Rectangle {
         id: scrim
         anchors.fill: parent
-        color: TitanTheme.scrim
+        color: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.48 : 0.28)
         opacity: root.powerMenuOpen ? 1.0 : 0.0
 
         Behavior on opacity {
-            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
         }
 
         MouseArea {
@@ -81,67 +82,33 @@ Window {
         }
     }
 
-    // Centered Spatial Glass Command Dock
+    // Centered Frosted Spatial Glass Dock (matches SpotlightCard surface depth)
     Rectangle {
         id: dockPanel
-        readonly property int targetWidth: Math.min(852, Math.max(360, root.width - 48))
-        readonly property color confirmAccent: root.confirmingAction === "restart"
-            ? TitanTheme.peach
-            : (root.confirmingAction === "shutdown" ? TitanTheme.danger : TitanTheme.warning)
-        readonly property color confirmGradEnd: root.confirmingAction === "restart"
-            ? TitanTheme.danger
-            : (root.confirmingAction === "shutdown" ? TitanTheme.pink : TitanTheme.peach)
+        readonly property int targetWidth: Math.min(648, Math.max(340, root.width - 48))
+        readonly property bool isDestructiveConfirm: root.confirmingAction === "restart" || root.confirmingAction === "shutdown"
+        readonly property color confirmAccent: isDestructiveConfirm ? TitanTheme.danger : TitanTheme.warning
 
         anchors.centerIn: parent
         width: targetWidth
-        height: mainColumn.implicitHeight + 40
-        radius: TitanTheme.radiusPanel
-        color: TitanTheme.bgPanel
+        height: mainColumn.implicitHeight + 36
+        radius: 18
         border.width: 1
-        border.color: root.confirmingAction !== ""
-                      ? TitanTheme.alphaColor(dockPanel.confirmAccent, 0.55)
-                      : TitanTheme.borderPanel
-        clip: true
+        border.color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.24 : 0.30)
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: TitanTheme.alphaColor(TitanTheme.surface0, root.glassAlpha) }
+            GradientStop { position: 1.0; color: TitanTheme.alphaColor(TitanTheme.mantle, root.glassAlpha) }
+        }
 
         opacity: root.powerMenuOpen ? 1.0 : 0.0
-        scale: root.powerMenuOpen ? 1.0 : 0.96
+        scale: root.powerMenuOpen ? 1.0 : 0.97
         transformOrigin: Item.Center
 
         Behavior on opacity {
-            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
         }
         Behavior on scale {
-            NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
-        }
-        Behavior on border.color {
-            ColorAnimation { duration: TitanTheme.durFast }
-        }
-
-        // Top ambient aura
-        Rectangle {
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1 }
-            height: 92
-            radius: Math.max(0, dockPanel.radius - 1)
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: root.confirmingAction !== ""
-                           ? TitanTheme.alphaColor(dockPanel.confirmAccent, 0.14)
-                           : TitanTheme.bgPanelTopTint
-                }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-
-        // Crisp 1px top specular highlight rim
-        Rectangle {
-            anchors {
-                left: parent.left; right: parent.right; top: parent.top
-                leftMargin: dockPanel.radius; rightMargin: dockPanel.radius; topMargin: 1
-            }
-            height: 1
-            color: TitanTheme.borderTopSpec
-            opacity: 0.45
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
         }
 
         // Absorb clicks on dock background so scrim does not dismiss
@@ -153,175 +120,100 @@ Window {
                 left: parent.left
                 right: parent.right
                 top: parent.top
-                margins: 22
+                margins: 18
             }
-            spacing: 16
+            spacing: 14
 
-            // ── Header: Session identity + Telemetry pills + Close button ──
+            // ── Minimal Session Header (no bloated pill soup) ──
             Item {
                 width: parent.width
-                height: 38
+                height: 26
 
                 Row {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 12
+                    spacing: 9
 
-                    Rectangle {
-                        width: 36
-                        height: 36
-                        radius: 10
+                    PowerIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.22)
-                        gradient: Gradient {
-                            orientation: Gradient.Vertical
-                            GradientStop { position: 0.0; color: TitanTheme.gradControlStart }
-                            GradientStop { position: 1.0; color: TitanTheme.gradControlEnd }
-                        }
-
-                        PowerIcon {
-                            anchors.centerIn: parent
-                            name: "logo"
-                            size: 18
-                            strokeWidth: 2.1
-                            color: "#FFFFFF"
-                        }
+                        name: "logo"
+                        size: 15
+                        strokeWidth: 2.0
+                        color: TitanTheme.accent
                     }
 
-                    Column {
+                    Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
+                        text: powerMenu.userName + "@" + powerMenu.hostName
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 13
+                        font.weight: TitanTheme.weightSemiBold
+                        color: TitanTheme.textHigh
+                    }
 
-                        Text {
-                            text: powerMenu.userName + "@" + powerMenu.hostName
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: TitanTheme.sizeBody
-                            font.weight: TitanTheme.weightSemiBold
-                            color: TitanTheme.textHigh
-                        }
-
-                        Text {
-                            text: "Session Control  ·  up " + powerMenu.uptimeString
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: TitanTheme.sizeCaption
-                            color: TitanTheme.textMid
-                        }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "·  up " + powerMenu.uptimeString
+                        font.family: TitanTheme.fontFamily
+                        font.pixelSize: 12
+                        color: TitanTheme.textLow
                     }
                 }
 
                 Row {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
+                    spacing: 12
 
-                    // Battery status pill (hidden cleanly on desktops without BAT*)
-                    Rectangle {
+                    Row {
                         visible: powerMenu.batteryPercent >= 0
-                        height: 30
-                        width: batRow.implicitWidth + 18
-                        radius: TitanTheme.radiusPill
                         anchors.verticalCenter: parent.verticalCenter
-                        color: TitanTheme.bgCard
-                        border.width: 1
-                        border.color: TitanTheme.borderCard
+                        spacing: 5
 
-                        readonly property color batColor: powerMenu.batteryCharging
-                            ? TitanTheme.success
-                            : (powerMenu.batteryPercent <= 20 ? TitanTheme.danger : TitanTheme.textMid)
+                        PowerIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: powerMenu.batteryCharging ? "bolt" : "battery"
+                            size: 13
+                            strokeWidth: 1.8
+                            color: powerMenu.batteryCharging
+                                   ? TitanTheme.success
+                                   : (powerMenu.batteryPercent <= 20 ? TitanTheme.danger : TitanTheme.textMid)
+                        }
 
-                        Row {
-                            id: batRow
-                            anchors.centerIn: parent
-                            spacing: 6
-
-                            PowerIcon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                name: powerMenu.batteryCharging ? "bolt" : "battery"
-                                size: 14
-                                strokeWidth: 1.8
-                                color: parent.parent.batColor
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: powerMenu.batteryPercent + "%" + (powerMenu.batteryCharging ? " Charging" : "")
-                                font.family: TitanTheme.fontFamily
-                                font.pixelSize: TitanTheme.sizeCaption
-                                font.weight: TitanTheme.weightMedium
-                                color: TitanTheme.textHigh
-                            }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: powerMenu.batteryPercent + "%"
+                            font.family: TitanTheme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: TitanTheme.textMid
                         }
                     }
 
-                    // Live clock pill
-                    Rectangle {
-                        height: 30
-                        width: clockRow.implicitWidth + 18
-                        radius: TitanTheme.radiusPill
+                    Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        color: TitanTheme.bgCard
-                        border.width: 1
-                        border.color: TitanTheme.borderCard
-
-                        Row {
-                            id: clockRow
-                            anchors.centerIn: parent
-                            spacing: 6
-
-                            PowerIcon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                name: "clock"
-                                size: 13
-                                strokeWidth: 1.8
-                                color: TitanTheme.accent
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.currentTimeStr
-                                font.family: TitanTheme.monoFamily
-                                font.pixelSize: 12
-                                font.weight: Font.Bold
-                                color: TitanTheme.textHigh
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "·"
-                                font.family: TitanTheme.fontFamily
-                                font.pixelSize: TitanTheme.sizeCaption
-                                color: TitanTheme.textLow
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.currentDateStr
-                                font.family: TitanTheme.fontFamily
-                                font.pixelSize: TitanTheme.sizeCaption
-                                color: TitanTheme.textLow
-                            }
-                        }
+                        text: root.currentTimeStr
+                        font.family: TitanTheme.monoFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        color: TitanTheme.textMid
                     }
 
-                    // Close icon button
                     Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 15
+                        width: 24
+                        height: 24
+                        radius: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        color: closeBtnMa.containsMouse ? TitanTheme.bgCardHover : TitanTheme.bgCard
-                        border.width: 1
-                        border.color: closeBtnMa.containsMouse ? TitanTheme.borderHover : TitanTheme.borderCard
-
-                        Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
+                        color: closeBtnMa.containsMouse
+                               ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
+                               : "transparent"
 
                         PowerIcon {
                             anchors.centerIn: parent
                             name: "close"
-                            size: 14
-                            strokeWidth: 2.0
-                            color: closeBtnMa.containsMouse ? TitanTheme.textHigh : TitanTheme.textMid
+                            size: 13
+                            strokeWidth: 1.9
+                            color: closeBtnMa.containsMouse ? TitanTheme.textHigh : TitanTheme.textLow
                         }
 
                         MouseArea {
@@ -335,42 +227,33 @@ Window {
                 }
             }
 
-            // Divider
             Rectangle {
                 width: parent.width
                 height: 1
-                color: TitanTheme.divider
+                color: root.ruleColor
             }
 
-            // ── Stage Body: Steady height across action cards <-> confirm view ──
+            // ── Main Action Strip / In-Place Confirmation Guard ──
             Item {
                 width: parent.width
-                height: 168
+                height: 102
 
-                // 5 Spatial Glass Action Toggles
                 Row {
                     id: cardsRow
                     anchors.centerIn: parent
-                    spacing: 12
+                    spacing: 8
                     visible: opacity > 0.01
                     opacity: root.confirmingAction === "" ? 1.0 : 0.0
-                    scale: root.confirmingAction === "" ? 1.0 : 0.97
 
                     Behavior on opacity {
-                        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                    }
-                    Behavior on scale {
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                     }
 
                     PowerCard {
                         title: "Lock"
-                        subtitle: "Lock Screen"
+                        subtitle: "Screen"
                         iconName: "lock"
                         keyHint: "L"
-                        accentColor: TitanTheme.accent
-                        gradStart: TitanTheme.gradControlStart
-                        gradEnd: TitanTheme.gradControlEnd
                         isSelected: root.selectedIndex === 0
                         onHovered: root.selectedIndex = 0
                         onTriggered: powerMenu.lockSession()
@@ -378,12 +261,9 @@ Window {
 
                     PowerCard {
                         title: "Suspend"
-                        subtitle: "Sleep to RAM"
+                        subtitle: "Sleep"
                         iconName: "moon"
                         keyHint: "S"
-                        accentColor: TitanTheme.teal
-                        gradStart: TitanTheme.teal
-                        gradEnd: TitanTheme.success
                         isSelected: root.selectedIndex === 1
                         onHovered: root.selectedIndex = 1
                         onTriggered: powerMenu.suspendSession()
@@ -391,12 +271,9 @@ Window {
 
                     PowerCard {
                         title: "Log Out"
-                        subtitle: "Exit Hyprland"
+                        subtitle: "Session"
                         iconName: "logout"
                         keyHint: "E"
-                        accentColor: TitanTheme.warning
-                        gradStart: TitanTheme.warning
-                        gradEnd: TitanTheme.peach
                         isSelected: root.selectedIndex === 2
                         onHovered: root.selectedIndex = 2
                         onTriggered: {
@@ -407,12 +284,10 @@ Window {
 
                     PowerCard {
                         title: "Restart"
-                        subtitle: "Reboot System"
+                        subtitle: "Reboot"
                         iconName: "refresh"
                         keyHint: "R"
-                        accentColor: TitanTheme.peach
-                        gradStart: TitanTheme.peach
-                        gradEnd: TitanTheme.danger
+                        destructive: true
                         isSelected: root.selectedIndex === 3
                         onHovered: root.selectedIndex = 3
                         onTriggered: {
@@ -426,9 +301,7 @@ Window {
                         subtitle: "Power Off"
                         iconName: "power"
                         keyHint: "P"
-                        accentColor: TitanTheme.danger
-                        gradStart: TitanTheme.danger
-                        gradEnd: TitanTheme.pink
+                        destructive: true
                         isSelected: root.selectedIndex === 4
                         onHovered: root.selectedIndex = 4
                         onTriggered: {
@@ -438,68 +311,60 @@ Window {
                     }
                 }
 
-                // In-Place Confirmation Guard
+                // Sleek Minimal In-Place Confirmation
                 Rectangle {
                     id: confirmPanel
                     anchors.centerIn: parent
                     width: parent.width
-                    height: 156
-                    radius: TitanTheme.radiusBento
-                    color: TitanTheme.bgInset
+                    height: 98
+                    radius: 13
+                    color: TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.04 : 0.05)
                     border.width: 1
-                    border.color: TitanTheme.alphaColor(dockPanel.confirmAccent, 0.45)
+                    border.color: TitanTheme.alphaColor(dockPanel.confirmAccent, 0.38)
 
                     visible: opacity > 0.01
                     opacity: root.confirmingAction !== "" ? 1.0 : 0.0
-                    scale: root.confirmingAction !== "" ? 1.0 : 0.97
 
                     Behavior on opacity {
-                        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                    }
-                    Behavior on scale {
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                     }
 
                     Item {
                         anchors.fill: parent
-                        anchors.margins: 22
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
 
                         Row {
                             anchors.left: parent.left
                             anchors.right: confirmButtonsRow.left
-                            anchors.rightMargin: 20
+                            anchors.rightMargin: 16
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 18
+                            spacing: 14
 
-                            // Gradient squircle badge for pending destructive action
                             Rectangle {
-                                width: 62
-                                height: 62
-                                radius: 17
+                                width: 42
+                                height: 42
+                                radius: 21
                                 anchors.verticalCenter: parent.verticalCenter
+                                color: TitanTheme.alphaColor(dockPanel.confirmAccent, 0.16)
                                 border.width: 1
-                                border.color: Qt.rgba(1, 1, 1, 0.24)
-                                gradient: Gradient {
-                                    orientation: Gradient.Vertical
-                                    GradientStop { position: 0.0; color: dockPanel.confirmAccent }
-                                    GradientStop { position: 1.0; color: dockPanel.confirmGradEnd }
-                                }
+                                border.color: TitanTheme.alphaColor(dockPanel.confirmAccent, 0.45)
 
                                 PowerIcon {
                                     anchors.centerIn: parent
                                     name: root.confirmingAction === "restart"
                                           ? "refresh"
                                           : (root.confirmingAction === "shutdown" ? "power" : "logout")
-                                    size: 28
-                                    strokeWidth: 2.1
-                                    color: "#FFFFFF"
+                                    size: 19
+                                    strokeWidth: 2.0
+                                    color: dockPanel.confirmAccent
                                 }
                             }
 
                             Column {
-                                width: parent.width - 80
+                                width: parent.width - 56
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 5
+                                spacing: 2
 
                                 Text {
                                     width: parent.width
@@ -509,8 +374,8 @@ Window {
                                              ? "Shut Down ArchTitan OS?"
                                              : "Log Out of Hyprland?")
                                     font.family: TitanTheme.fontFamily
-                                    font.pixelSize: TitanTheme.sizeTitle
-                                    font.weight: TitanTheme.weightBold
+                                    font.pixelSize: 15
+                                    font.weight: TitanTheme.weightSemiBold
                                     color: TitanTheme.textHigh
                                     elide: Text.ElideRight
                                 }
@@ -518,19 +383,10 @@ Window {
                                 Text {
                                     width: parent.width
                                     text: root.confirmingAction === "logout"
-                                          ? "Your Wayland desktop session and running windows will close."
-                                          : "Unsaved work in open applications will be lost."
+                                          ? "Active applications in this session will close."
+                                          : "Unsaved changes in open windows will be lost."
                                     font.family: TitanTheme.fontFamily
-                                    font.pixelSize: 13
-                                    color: TitanTheme.textMid
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    width: parent.width
-                                    text: "Press Enter to confirm, or Esc to return to options."
-                                    font.family: TitanTheme.fontFamily
-                                    font.pixelSize: TitanTheme.sizeCaption
+                                    font.pixelSize: 12
                                     color: TitanTheme.textLow
                                     elide: Text.ElideRight
                                 }
@@ -541,52 +397,28 @@ Window {
                             id: confirmButtonsRow
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 10
+                            spacing: 8
 
-                            // Go Back / Cancel Button
                             Rectangle {
-                                id: cancelConfirmBtn
                                 readonly property bool focused: root.confirmButtonIndex === 1 || cancelConfirmMa.containsMouse
-                                width: 120
-                                height: 42
-                                radius: TitanTheme.radiusLg
-                                color: focused ? TitanTheme.bgCardHover : TitanTheme.bgCard
-                                border.width: focused ? 1.5 : 1
-                                border.color: focused ? TitanTheme.focusRing : TitanTheme.borderCard
+                                width: 88
+                                height: 34
+                                radius: 9
+                                color: focused
+                                       ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
+                                       : TitanTheme.alphaColor(TitanTheme.textHigh, 0.05)
+                                border.width: 1
+                                border.color: focused
+                                              ? TitanTheme.alphaColor(TitanTheme.textHigh, 0.34)
+                                              : TitanTheme.alphaColor(TitanTheme.textHigh, 0.12)
 
-                                Behavior on color { ColorAnimation { duration: TitanTheme.durFast } }
-
-                                Row {
+                                Text {
                                     anchors.centerIn: parent
-                                    spacing: 8
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "Cancel"
-                                        font.family: TitanTheme.fontFamily
-                                        font.pixelSize: 13
-                                        font.weight: TitanTheme.weightSemiBold
-                                        color: TitanTheme.textHigh
-                                    }
-
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 30
-                                        height: 19
-                                        radius: 5
-                                        color: TitanTheme.bgInset
-                                        border.width: 1
-                                        border.color: TitanTheme.borderSubtle
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "ESC"
-                                            font.family: TitanTheme.monoFamily
-                                            font.pixelSize: 9
-                                            font.bold: true
-                                            color: TitanTheme.textLow
-                                        }
-                                    }
+                                    text: "Cancel"
+                                    font.family: TitanTheme.fontFamily
+                                    font.pixelSize: 12
+                                    font.weight: TitanTheme.weightMedium
+                                    color: TitanTheme.textHigh
                                 }
 
                                 MouseArea {
@@ -599,59 +431,31 @@ Window {
                                 }
                             }
 
-                            // Primary Destructive Confirm Button
                             Rectangle {
                                 id: confirmActionBtn
                                 readonly property bool focused: root.confirmButtonIndex === 0 || confirmMa.containsMouse
                                 readonly property color fgColor: TitanTheme.isAccessible("#FFFFFF", dockPanel.confirmAccent, 4.5)
                                                                  ? "#FFFFFF"
                                                                  : TitanTheme.crust
-                                width: 162
-                                height: 42
-                                radius: TitanTheme.radiusLg
-                                border.width: focused ? 2 : 1
-                                border.color: focused ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.20)
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: dockPanel.confirmAccent }
-                                    GradientStop { position: 1.0; color: dockPanel.confirmGradEnd }
-                                }
-                                scale: confirmMa.pressed ? 0.96 : 1.0
-                                Behavior on scale { NumberAnimation { duration: TitanTheme.durFast } }
+                                width: 122
+                                height: 34
+                                radius: 9
+                                color: dockPanel.confirmAccent
+                                border.width: focused ? 1 : 0
+                                border.color: TitanTheme.alphaColor(TitanTheme.textHigh, 0.55)
+                                opacity: confirmMa.pressed ? 0.88 : 1.0
 
-                                Row {
+                                Text {
                                     anchors.centerIn: parent
-                                    spacing: 8
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: root.confirmingAction === "restart"
-                                              ? "Restart Now"
-                                              : (root.confirmingAction === "shutdown"
-                                                 ? "Shut Down"
-                                                 : "Log Out")
-                                        font.family: TitanTheme.fontFamily
-                                        font.pixelSize: 13
-                                        font.weight: Font.Bold
-                                        color: confirmActionBtn.fgColor
-                                    }
-
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 24
-                                        height: 19
-                                        radius: 5
-                                        color: Qt.rgba(0, 0, 0, 0.22)
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "↵"
-                                            font.family: TitanTheme.monoFamily
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                            color: confirmActionBtn.fgColor
-                                        }
-                                    }
+                                    text: root.confirmingAction === "restart"
+                                          ? "Restart"
+                                          : (root.confirmingAction === "shutdown"
+                                             ? "Shut Down"
+                                             : "Log Out")
+                                    font.family: TitanTheme.fontFamily
+                                    font.pixelSize: 12
+                                    font.weight: Font.Bold
+                                    color: confirmActionBtn.fgColor
                                 }
 
                                 MouseArea {
@@ -668,91 +472,38 @@ Window {
                 }
             }
 
-            // Divider
             Rectangle {
                 width: parent.width
                 height: 1
-                color: TitanTheme.divider
+                color: root.ruleColor
             }
 
-            // ── Footer: Shortcut Legend ──
+            // ── Subtle Typographic Shortcut Legend ──
             Item {
                 width: parent.width
-                height: 22
+                height: 18
 
-                Row {
+                Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 14
-
-                    Row {
-                        spacing: 5
-                        anchors.verticalCenter: parent.verticalCenter
-                        Rectangle {
-                            width: 34; height: 20; radius: 5
-                            color: TitanTheme.bgInset; border.width: 1; border.color: TitanTheme.borderSubtle
-                            Text { anchors.centerIn: parent; text: "← →"; font.family: TitanTheme.monoFamily; font.pixelSize: 10; color: TitanTheme.textMid }
-                        }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Select"; font.family: TitanTheme.fontFamily; font.pixelSize: TitanTheme.sizeCaption; color: TitanTheme.textLow }
-                    }
-
-                    Row {
-                        spacing: 5
-                        anchors.verticalCenter: parent.verticalCenter
-                        Rectangle {
-                            width: 22; height: 20; radius: 5
-                            color: TitanTheme.bgInset; border.width: 1; border.color: TitanTheme.borderSubtle
-                            Text { anchors.centerIn: parent; text: "↵"; font.family: TitanTheme.monoFamily; font.pixelSize: 10; color: TitanTheme.textMid }
-                        }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Trigger"; font.family: TitanTheme.fontFamily; font.pixelSize: TitanTheme.sizeCaption; color: TitanTheme.textLow }
-                    }
-
-                    Row {
-                        spacing: 5
-                        anchors.verticalCenter: parent.verticalCenter
-                        Rectangle {
-                            width: 58; height: 20; radius: 5
-                            color: TitanTheme.bgInset; border.width: 1; border.color: TitanTheme.borderSubtle
-                            Text { anchors.centerIn: parent; text: "L S E R P"; font.family: TitanTheme.monoFamily; font.pixelSize: 9; font.bold: true; color: TitanTheme.textMid }
-                        }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Quick Keys"; font.family: TitanTheme.fontFamily; font.pixelSize: TitanTheme.sizeCaption; color: TitanTheme.textLow }
-                    }
+                    text: root.confirmingAction !== ""
+                          ? "← →  Switch   ·   ↵  Confirm   ·   Esc  Back"
+                          : "← →  Select   ·   ↵  Trigger   ·   L  Lock   S  Sleep   E  Log Out   R  Reboot   P  Power Off"
+                    font.family: TitanTheme.fontFamily
+                    font.pixelSize: 11
+                    color: TitanTheme.textLow
                 }
 
-                // Interactive Dismiss pill in footer right
-                Rectangle {
+                Text {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 22
-                    width: footerEscRow.implicitWidth + 14
-                    radius: 6
-                    color: escFooterMa.containsMouse ? TitanTheme.bgCardHover : TitanTheme.bgInset
-                    border.width: 1
-                    border.color: escFooterMa.containsMouse ? TitanTheme.borderHover : TitanTheme.borderSubtle
-
-                    Row {
-                        id: footerEscRow
-                        anchors.centerIn: parent
-                        spacing: 5
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.confirmingAction !== "" ? "Back" : "Dismiss"
-                            font.family: TitanTheme.fontFamily
-                            font.pixelSize: TitanTheme.sizeCaption
-                            color: TitanTheme.textMid
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "ESC"
-                            font.family: TitanTheme.monoFamily
-                            font.pixelSize: 9
-                            font.bold: true
-                            color: TitanTheme.textLow
-                        }
-                    }
+                    text: root.confirmingAction !== "" ? "Esc back" : "Esc close"
+                    font.family: TitanTheme.fontFamily
+                    font.pixelSize: 11
+                    color: escTextMa.containsMouse ? TitanTheme.textHigh : TitanTheme.textLow
 
                     MouseArea {
-                        id: escFooterMa
+                        id: escTextMa
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
