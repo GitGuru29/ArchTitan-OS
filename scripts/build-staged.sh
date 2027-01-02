@@ -38,8 +38,8 @@ bash titanfetch-src/build.sh
 echo "==> [9/11] Building titan-drivers (with unit tests)..."
 bash subsystems/titan-drivers/build.sh
 
-echo "==> [10/11] Building titan-hwm Waybar C++ telemetry bridge (with unit tests)..."
-bash subsystems/titan-hwm/build.sh
+echo "==> [10/11] Building titan-bar Waybar C++ daemons (with unit tests)..."
+bash subsystems/titan-bar/build.sh
 
 echo "==> [11/11] Building & staging Titan Browser + Lethe Metasearch (when checked out)..."
 if [ -f "subsystems/titan-browser/browser/CMakeLists.txt" ]; then

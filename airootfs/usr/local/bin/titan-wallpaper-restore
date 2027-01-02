@@ -36,19 +36,8 @@ fi
 DISPLAY_WALLPAPER="$WALLPAPER_PATH"
 TAW_CFG="${PERSIST_DIR}/adaptive-wallpaper.json"
 
-if [[ -f "$TAW_CFG" ]]; then
-    ADAPTED_CANDIDATE=$(python3 -c "
-import json, os, sys
-try:
-    with open(sys.argv[1]) as f:
-        d = json.load(f)
-    if d.get('enabled', True):
-        last = d.get('lastAdaptedWallpaper', '')
-        if last and os.path.isfile(last):
-            print(last)
-except Exception:
-    pass
-" "$TAW_CFG" 2>/dev/null || true)
+if [[ -f "$TAW_CFG" ]] && command -v jq >/dev/null 2>&1; then
+    ADAPTED_CANDIDATE=$(jq -r 'if (if has("enabled") then .enabled else true end) then (.lastAdaptedWallpaper // "") else "" end' "$TAW_CFG" 2>/dev/null || true)
 
     if [[ -n "$ADAPTED_CANDIDATE" && -f "$ADAPTED_CANDIDATE" ]]; then
         DISPLAY_WALLPAPER="$ADAPTED_CANDIDATE"
