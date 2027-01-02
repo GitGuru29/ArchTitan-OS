@@ -2,5 +2,6 @@
     <qresource prefix="/">
         <file>qml/PowerMenuWindow.qml</file>
         <file>qml/PowerCard.qml</file>
+        <file>qml/PowerIcon.qml</file>
     </qresource>
 </RCC>
