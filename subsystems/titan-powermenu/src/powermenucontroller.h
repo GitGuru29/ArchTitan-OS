@@ -1,7 +1,9 @@
 #pragma once
 
+#include <QFileSystemWatcher>
 #include <QObject>
 #include <QString>
+#include <QVariantMap>
 
 class PowerMenuController : public QObject
 {
@@ -13,6 +15,7 @@ class PowerMenuController : public QObject
     Q_PROPERTY(bool batteryCharging READ batteryCharging NOTIFY statsChanged)
     Q_PROPERTY(QString batteryStatus READ batteryStatus NOTIFY statsChanged)
     Q_PROPERTY(int selectedIndex READ selectedIndex WRITE setSelectedIndex NOTIFY selectedIndexChanged)
+    Q_PROPERTY(QVariantMap sessionTheme READ sessionTheme NOTIFY sessionThemeChanged)
 
 public:
     explicit PowerMenuController(QObject *parent = nullptr);
@@ -23,6 +26,7 @@ public:
     int batteryPercent() const { return m_batteryPercent; }
     bool batteryCharging() const { return m_batteryCharging; }
     QString batteryStatus() const { return m_batteryStatus; }
+    QVariantMap sessionTheme() const { return m_sessionTheme; }
 
     int selectedIndex() const { return m_selectedIndex; }
     void setSelectedIndex(int idx);
@@ -33,6 +37,10 @@ public:
     Q_INVOKABLE void logoutSession();
     Q_INVOKABLE void rebootSystem();
     Q_INVOKABLE void shutdownSystem();
+    Q_INVOKABLE void hibernateSystem();
+    Q_INVOKABLE void rebootToFirmware();
+    Q_INVOKABLE void launchTaskManager();
+    Q_INVOKABLE void refreshTheme();
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void refreshStats();
 
@@ -40,10 +48,12 @@ signals:
     void closeRequested();
     void statsChanged();
     void selectedIndexChanged();
+    void sessionThemeChanged();
 
 private:
     void updateUptime();
     void updateBattery();
+    void loadShellTheme();
 
     QString m_userName;
     QString m_hostName;
@@ -52,4 +62,7 @@ private:
     bool m_batteryCharging = false;
     QString m_batteryStatus;
     int m_selectedIndex = -1;
+    QVariantMap m_sessionTheme;
+    QString m_taskManagerCommand;
+    QFileSystemWatcher m_themeWatcher;
 };

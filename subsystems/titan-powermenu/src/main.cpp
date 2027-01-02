@@ -1,4 +1,6 @@
+#include <QCommandLineOption>
 #include <QCommandLineParser>
+#include <QDateTime>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -8,10 +10,6 @@
 #include <csignal>
 #include <iostream>
 #include <malloc.h>
-#include <QCommandLineOption>
-#include <QDateTime>
-#include <csignal>
-#include <iostream>
 
 #include <LayerShellQt/window.h>
 
@@ -142,27 +140,29 @@ int main(int argc, char *argv[])
             layer->setAnchors(LayerShellQt::Window::Anchors(
                 LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight |
                 LayerShellQt::Window::AnchorTop | LayerShellQt::Window::AnchorBottom));
+            layer->setMargins(QMargins(0, 0, 0, 0));
             layer->setLayer(LayerShellQt::Window::LayerOverlay);
             layer->setExclusiveZone(-1);
             layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
-            layer->setScope(QStringLiteral("titan-powermenu"));
+            // Inherit live compositor rules for the session overlay (blur, no_anim, ignore_alpha=0).
+            layer->setScope(QStringLiteral("quickshell:session"));
         }
 
         auto openWindow = [window, &controller, layer]() {
             controller.refreshStats();
-            controller.setSelectedIndex(0); // Focus lock by default
+            controller.refreshTheme();
             if (layer) {
                 layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
             }
             QMetaObject::invokeMethod(window, "openPowerMenu");
         };
 
-        auto closeWindow = [window, layer, &engine, startHidden]() {
+        auto closeWindow = [window, layer, &engine]() {
             if (layer) {
                 layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
             }
             QMetaObject::invokeMethod(window, "closePowerMenu");
-            QTimer::singleShot(260, window, [window, &engine, startHidden]() {
+            QTimer::singleShot(260, window, [window, &engine]() {
                 if (window->property("powerMenuOpen").toBool())
                     return;
                 window->releaseResources();
@@ -170,9 +170,6 @@ int main(int argc, char *argv[])
                 engine.collectGarbage();
                 engine.trimComponentCache();
                 malloc_trim(0);
-                if (!startHidden) {
-                    QCoreApplication::quit();
-                }
             });
         };
 
