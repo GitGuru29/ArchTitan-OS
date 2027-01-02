@@ -125,6 +125,15 @@ start_recording() {
     echo "$file" > "$OUT_FILE_PATH"
     notify_msg "Recording Started" "Click the REC button in Waybar to finish" "low"
     pkill -RTMIN+8 waybar 2>/dev/null || true
+
+    # Push elapsed-time updates to Waybar ONLY while recording (no idle polling).
+    (
+        while kill -0 "$rec_pid" 2>/dev/null; do
+            sleep 2
+            pkill -RTMIN+8 waybar 2>/dev/null || break
+        done
+    ) >/dev/null 2>&1 &
+    disown
 }
 
 toggle_recording() {

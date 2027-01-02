@@ -30,6 +30,7 @@ BINARIES=(
     "titan-sysmon"
     "titan-qs-start"
     "titan-bar-daemon"
+    "titan-git-hud"
     "titan-browser"
     "titan-browser-launch"
     "lethe"
