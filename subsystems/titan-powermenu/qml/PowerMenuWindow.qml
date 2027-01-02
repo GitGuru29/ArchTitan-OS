@@ -30,6 +30,19 @@ Window {
     readonly property int durElementMove: 500
     readonly property list<real> bezierSpatial: [0.38, 1.21, 0.22, 1.00, 1, 1]
 
+    // TDL 3.0 translucent glass levels that let wallpaper glow cleanly underneath
+    readonly property real panelFillAlpha: TitanTheme.isDark
+        ? Math.min(0.56, 0.24 + TitanTheme.glassOpacity * 0.45)
+        : Math.min(0.68, 0.36 + TitanTheme.glassOpacity * 0.40)
+    readonly property real tileFillAlpha: TitanTheme.isDark
+        ? Math.min(0.52, 0.20 + TitanTheme.glassOpacity * 0.38)
+        : Math.min(0.64, 0.34 + TitanTheme.glassOpacity * 0.34)
+    readonly property color panelGlassFill: TitanTheme.alphaColor(TitanTheme.isDark ? TitanTheme.crust : TitanTheme.bgPanel, panelFillAlpha)
+    readonly property color tileGlassFill: TitanTheme.alphaColor(TitanTheme.isDark ? TitanTheme.surface0 : TitanTheme.bgCard, tileFillAlpha)
+    readonly property color tileGlassPressed: TitanTheme.alphaColor(TitanTheme.isDark ? TitanTheme.surface1 : TitanTheme.bgCardPressed, Math.min(0.75, tileFillAlpha + 0.18))
+    readonly property color pillGlassFill: TitanTheme.alphaColor(TitanTheme.isDark ? TitanTheme.surface0 : TitanTheme.bgCard, Math.min(0.72, tileFillAlpha + 0.20))
+    readonly property color scrimGlassFill: TitanTheme.alphaColor(TitanTheme.crust, TitanTheme.isDark ? 0.16 : 0.06)
+
     function openPowerMenu() {
         closeTimer.stop();
         powerMenu.refreshTheme();
@@ -150,15 +163,15 @@ Window {
             anchors.fill: parent
             radius: button.emphasized ? button.size / 2 : TitanTheme.radiusPanel
             color: {
-                if (downArea.pressed || button.keyboardDown) return TitanTheme.bgCardPressed;
+                if (downArea.pressed || button.keyboardDown) return root.tileGlassPressed;
                 if (button.highlighted) return button.destructive ? TitanTheme.danger : "transparent";
-                return TitanTheme.bgCard;
+                return root.tileGlassFill;
             }
             border.width: (button.highlighted && !button.destructive && !button.isArmed) ? 0 : (button.isArmed ? 2 : 1)
             border.color: {
                 if (button.isArmed) return button.destructive ? TitanTheme.dangerRim : TitanTheme.borderHover;
                 if (button.highlighted) return button.destructive ? TitanTheme.danger : TitanTheme.borderHover;
-                return TitanTheme.borderCard;
+                return TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.18 : 0.22);
             }
 
             Behavior on radius {
@@ -218,10 +231,10 @@ Window {
         }
     }
 
-    // TDL 3.0 Scrim (Hyprland compositor blur shows through cleanly)
+    // Light translucent scrim so desktop wallpaper shines cleanly underneath
     Rectangle {
         anchors.fill: parent
-        color: TitanTheme.scrim
+        color: root.scrimGlassFill
         opacity: root.powerMenuOpen ? 1.0 : 0.0
 
         Behavior on opacity {
@@ -239,18 +252,18 @@ Window {
         }
     }
 
-    // Centered TDL 3.0 Liquid Glass Surface
+    // Centered TDL 3.0 Translucent Liquid Glass Surface
     Rectangle {
         id: glassStage
         anchors.centerIn: parent
         width: contentColumn.implicitWidth + 44
         height: contentColumn.implicitHeight + 44
         radius: TitanTheme.radiusPanel
-        color: TitanTheme.bgPanel
+        color: root.panelGlassFill
         border.width: 1
         border.color: root.pendingConfirmId !== ""
                       ? (root.pendingConfirmDestructive ? TitanTheme.dangerRim : TitanTheme.borderHover)
-                      : TitanTheme.borderPanel
+                      : TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.22 : 0.35)
         clip: true
 
         opacity: root.powerMenuOpen ? 1.0 : 0.0
@@ -440,16 +453,16 @@ Window {
                 Layout.alignment: Qt.AlignHCenter
                 color: {
                     if (root.pendingConfirmId !== "") {
-                        return root.pendingConfirmDestructive ? TitanTheme.dangerFill : TitanTheme.bgCardHover;
+                        return root.pendingConfirmDestructive ? TitanTheme.dangerFill : root.tileGlassPressed;
                     }
-                    return TitanTheme.bgCard;
+                    return root.pillGlassFill;
                 }
                 border.width: 1
                 border.color: {
                     if (root.pendingConfirmId !== "") {
                         return root.pendingConfirmDestructive ? TitanTheme.dangerRim : TitanTheme.warning;
                     }
-                    return TitanTheme.borderCard;
+                    return TitanTheme.alphaColor(TitanTheme.textHigh, TitanTheme.isDark ? 0.20 : 0.25);
                 }
                 radius: TitanTheme.radiusPill
                 clip: true
