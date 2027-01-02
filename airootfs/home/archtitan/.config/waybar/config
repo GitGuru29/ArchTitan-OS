@@ -175,7 +175,6 @@
     "custom/recorder": {
         "exec"           : "titan-recorder --status",
         "return-type"    : "json",
-        "interval"       : 2,
         "signal"         : 8,
         "on-click"       : "titan-recorder --toggle",
         "on-click-right" : "titan-recorder --area",
