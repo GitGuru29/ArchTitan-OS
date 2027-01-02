@@ -74,19 +74,8 @@ if [[ "$IS_CACHE_VARIANT" -eq 0 ]]; then
         TAW_BIN="/usr/local/bin/titan-adaptive-wallpaper"
     fi
 
-    if [[ -n "$TAW_BIN" && -f "$TAW_CFG" ]]; then
-        TAW_ACTIVE=$(python3 -c "
-import json, sys
-try:
-    with open(sys.argv[1]) as f:
-        d = json.load(f)
-    if d.get('enabled', True) and d.get('autoSync', True):
-        print('1')
-    else:
-        print('0')
-except Exception:
-    print('0')
-" "$TAW_CFG" 2>/dev/null || echo "0")
+    if [[ -n "$TAW_BIN" && -f "$TAW_CFG" ]] && command -v jq >/dev/null 2>&1; then
+        TAW_ACTIVE=$(jq -r 'if (if has("enabled") then .enabled else true end) and (if has("autoSync") then .autoSync else true end) then "1" else "0" end' "$TAW_CFG" 2>/dev/null || echo "0")
 
         if [[ "$TAW_ACTIVE" == "1" ]]; then
             ADAPTED_RESULT=$("$TAW_BIN" transform "$WALLPAPER_PATH" 2>/dev/null || true)
@@ -138,54 +127,40 @@ fi
 
 # ── Sync active wallpaper into theme.json ───────────────────────────────────
 # Keep theme.json pointing to the original wallpaper so theme switches preserve it.
-if [[ "$IS_CACHE_VARIANT" -eq 0 ]] && [[ -f "${PERSIST_DIR}/theme.json" ]]; then
-    python3 -c "
-import json, os, sys
-p = sys.argv[1]
-wp = sys.argv[2]
-try:
-    with open(p, 'r', encoding='utf-8') as f:
-        d = json.load(f)
-    if d.get('wallpaper') != wp:
-        d['wallpaper'] = wp
-        tmp = p + '.tmp.' + str(os.getpid())
-        with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump(d, f, indent=2, ensure_ascii=False)
-            f.write('\n')
-        os.replace(tmp, p)
-except Exception:
-    pass
-" "${PERSIST_DIR}/theme.json" "$WALLPAPER_PATH" 2>/dev/null || true
+if [[ "$IS_CACHE_VARIANT" -eq 0 ]] && [[ -f "${PERSIST_DIR}/theme.json" ]] && command -v jq >/dev/null 2>&1; then
+    cur_wp=$(jq -r '.wallpaper // ""' "${PERSIST_DIR}/theme.json" 2>/dev/null || echo "")
+    if [[ "$cur_wp" != "$WALLPAPER_PATH" ]]; then
+        tmp_theme="${PERSIST_DIR}/theme.json.tmp.$$"
+        if jq --arg wp "$WALLPAPER_PATH" '.wallpaper = $wp' "${PERSIST_DIR}/theme.json" > "$tmp_theme" 2>/dev/null; then
+            mv -f "$tmp_theme" "${PERSIST_DIR}/theme.json"
+        else
+            rm -f "$tmp_theme" 2>/dev/null || true
+        fi
+    fi
 fi
 
 # ── Sync active wallpaper and last adapted variant into TAW config ──────────
-if [[ "$IS_CACHE_VARIANT" -eq 0 ]]; then
-    python3 -c "
-import json, os, sys
-cfg_path = sys.argv[1]
-wp = sys.argv[2]
-adapted = sys.argv[3]
-try:
-    data = {}
-    if os.path.isfile(cfg_path):
-        with open(cfg_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-    changed = False
-    if data.get('originalWallpaper') != wp:
-        data['originalWallpaper'] = wp
-        changed = True
-    if adapted and data.get('lastAdaptedWallpaper') != adapted:
-        data['lastAdaptedWallpaper'] = adapted
-        changed = True
-    if changed:
-        tmp = cfg_path + '.tmp.' + str(os.getpid())
-        with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-            f.write('\n')
-        os.replace(tmp, cfg_path)
-except Exception:
-    pass
-" "${PERSIST_DIR}/adaptive-wallpaper.json" "$WALLPAPER_PATH" "$ADAPTED_VARIANT" 2>/dev/null || true
+if [[ "$IS_CACHE_VARIANT" -eq 0 ]] && command -v jq >/dev/null 2>&1; then
+    taw_file="${PERSIST_DIR}/adaptive-wallpaper.json"
+    tmp_taw="${taw_file}.tmp.$$"
+    base_json="{}"
+    if [[ -f "$taw_file" ]]; then
+        base_json="$(cat "$taw_file" 2>/dev/null || echo "{}")"
+    fi
+    changed_flag=$(printf '%s' "$base_json" | jq -r --arg wp "$WALLPAPER_PATH" --arg ad "$ADAPTED_VARIANT" '
+        if (type != "object") then "0"
+        elif (.originalWallpaper // "") != $wp or ($ad != "" and (.lastAdaptedWallpaper // "") != $ad) then "1"
+        else "0" end
+    ' 2>/dev/null || echo "0")
+    if [[ "$changed_flag" == "1" ]]; then
+        if printf '%s' "$base_json" | jq --arg wp "$WALLPAPER_PATH" --arg ad "$ADAPTED_VARIANT" '
+            .originalWallpaper = $wp | if $ad != "" then .lastAdaptedWallpaper = $ad else . end
+        ' > "$tmp_taw" 2>/dev/null; then
+            mv -f "$tmp_taw" "$taw_file"
+        else
+            rm -f "$tmp_taw" 2>/dev/null || true
+        fi
+    fi
 fi
 
 # ── Retint Waybar to suit the new wallpaper ─────────────────────────────────
